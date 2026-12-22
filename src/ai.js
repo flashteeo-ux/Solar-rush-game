@@ -1,0 +1,305 @@
+import { tracks } from './course.js'
+
+export const rivalNames = [
+  'Rook',
+  'Vega',
+  'Nyx',
+  'Orion',
+  'Echo',
+  'Sable',
+  'Kai',
+  'Lux',
+  'Frost',
+  'Nova',
+  'Kira',
+  'Jett',
+  'Apex'
+]
+
+// Each track has a table of lane rewards per encounter. The fourth value
+// is an estimate of how much clean manual boost the player used on approach.
+// Never reuse unbounded arrays or non-numeric weights from localStorage.
+const clip = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
+export function readLearning(saved) {
+  return tracks.map((track, i) => {
+    const data = saved?.[i]
+    if (
+      !data ||
+      data.seed !== track.seed ||
+      !Array.isArray(data.rows) ||
+      !Number.isSafeInteger(data.races) ||
+      data.races < 1
+    )
+      return null
+    const rows = data.rows
+      .slice(0, Math.ceil(track.length / 60))
+      .map((row) =>
+        Array.from({ length: 4 }, (_, j) =>
+          Number.isFinite(row?.[j]) ? clip(row[j], j === 3 ? 0 : -1) : 0
+        )
+      )
+    return { seed: track.seed, races: Math.min(1000000, data.races), rows }
+  })
+}
+export function train(game, learning) {
+  if (game.solo || game.online || !game.enemies.length) return
+  const memory = learning?.[game.variant]
+  game.trainingLevel = Math.min(10, memory?.races || 0)
+  game.policy = memory?.rows ?? []
+}
+
+export function learn(game, learning) {
+  if (
+    game.solo ||
+    game.online ||
+    !game.player.finish ||
+    !game.enemies.length ||
+    game.trained ||
+    !learning
+  )
+    return
+  game.trained = true
+  const previous = learning[game.variant]
+  // Update after the finish line so restarting a race is reproducible.
+  // All pilots contribute. Scores are means per action, not sums, so a
+  // congested lane is not automatically considered the fastest route.
+  const rows = game.layout.map((row, j) => {
+    const old = previous?.rows[j] ?? [0, 0, 0, 0]
+    const sums = [0, 0, 0],
+      samples = [0, 0, 0]
+    for (const pilot of game.enemies) {
+      const result = pilot.observations[j]
+      if (!result) continue
+      sums[result.lane] += result.reward
+      samples[result.lane]++
+    }
+    const scores = sums.map((total, lane) =>
+      samples[lane] ? old[lane] * 0.7 + (total / samples[lane]) * 0.3 : old[lane]
+    )
+    const approach = game.approaches[j]
+    const clean = approach && !row.hit && (!row.pad || row.used)
+    const technique = clean ? approach.boost / approach.frames : 0
+    scores.push(old[3] * 0.8 + technique * 0.2)
+    return scores.map((x) => Math.round(x * 1000) / 1000 || 0)
+  })
+  learning[game.variant] = {
+    seed: game.track.seed,
+    races: Math.min(1000000, (previous?.races ?? 0) + 1),
+    rows
+  }
+}
+
+// A pilot's preferred side, energy reserve and appetite for contested lines
+// stay with the pilot even when eliminations change their array index.
+const styles = [
+  { name: 'patient', risk: 0.28, reserve: 44, side: -1 },
+  { name: 'sprinter', risk: 0.78, reserve: 12, side: 1 },
+  { name: 'technician', risk: 0.47, reserve: 29, side: 1 },
+  { name: 'challenger', risk: 0.9, reserve: 21, side: -1 }
+]
+
+// Stagger the front row and leave the launch lane open for a clean start.
+export function grid(pilot) {
+  return rivalNames.map((name, i) => {
+    const column = 1 + (i % 2)
+    const row = Math.floor(i / 2)
+    const x = [0, -6.5, 6.5][column]
+    return {
+      ...pilot(x, 6 + row * 10 + (column === 2 ? 2 : 0)),
+      name,
+      style: styles[i % styles.length],
+      rethink: 0,
+      passUntil: 0,
+      passLane: null,
+      slingshotUntil: 0,
+      skill: ((i * 5) % 13) / 12,
+      energy: 65,
+      index: 0,
+      lane: column,
+      observations: [],
+      crossing: false
+    }
+  })
+}
+
+// Pick once on entering each segment. The learned policy rewards high
+// exit speeds, clean pad pickups and low contact. Look ahead one row so
+// that setting up for a tight opening can outweigh the nearest pickup.
+function chooseLane(g, r, i, lanes, next, launch, elite) {
+  const following = g.layout[r.index + 1]
+  // Leave the launch pattern stable to discourage moving across a packed grid.
+  const weights = r.index ? g.policy[r.index] : null
+  const gap = next.s - r.s
+  const rookie = g.skill === 'rookie'
+  const curve = g.course(next.s + 12).dx - g.course(next.s - 12).dx
+  let score = -Infinity
+  for (let lane = 0; lane < 3; lane++) {
+    if (next.walls.includes(lane)) continue
+    const travel = Math.abs(lanes[lane] - r.x) / 6.75
+    const pickup = next.pad && lane === next.lane
+    let value = (pickup ? 0.15 + 0.52 * r.skill : 0) + 0.73 * (weights?.[lane] ?? 0)
+    // Plan the exit for the following bend. A turbo strip or a single
+    // safe lane still takes priority over clipping the apex.
+    if (!launch) {
+      value += (lane - 1) * clip(curve * 0.72, -0.13, 0.13)
+      if (pickup) value += elite ? 0.33 : rookie ? -0.13 : 0.09 * r.style.risk
+      else if (lane === 1 + r.style.side) value += 0.035
+    }
+    value -= travel * (gap < 117 ? 0.7 : 0.29)
+    if (following && following.s - next.s < 210)
+      value -= 0.15 * r.skill * Math.abs(lane - following.lane)
+    for (const other of g.enemies) {
+      if (other === r || other.s < r.s || other.s - r.s > 21 || other.lane !== lane) continue
+      value -= 0.82 * (1 - (other.s - r.s) / 27)
+    }
+    // Different pilots explore different lines even on the same track.
+    value += 0.16 * Math.sin(4 * i + 3.1 * lane + 0.17 * next.s + (r.index ? g.trainingLevel : 0))
+    if (value > score) {
+      r.lane = lane
+      score = value
+    }
+  }
+}
+
+// Sample a fraction of a second ahead and commit to a passing line.
+// A gap closing on either side vetoes a pass. Decisions run on a slower,
+// staggered clock than steering, so the cost stays bounded in large fields.
+function planPass(g, r, next, gap, lanes, elite) {
+  const risk = r.style.risk
+  const dodge = g.combat && r.evadeUntil > g.time
+  const look = elite ? 0.42 : 0.27 + 0.11 * risk
+  if (!dodge && (r.index === 0 || gap < 109 || r.impact)) return
+  if (dodge && next?.walls.length && gap < 42) return
+  let blocked = false
+  for (const car of g.field) {
+    if (car === r || car.finish) continue
+    const ds = car.s - r.s
+    if (ds <= 0 || ds > 42 || Math.abs(car.x - r.x) > 4.8) continue
+    const closing = r.v - car.v
+    if (ds - closing * look < 12 + risk * 6 && closing > -1) {
+      blocked = true
+      break
+    }
+  }
+  if (!dodge && !blocked) return
+  let best = -Infinity,
+    target = null
+  for (let l = 0; l < 3; l++) {
+    const x = lanes[l],
+      dx = x - r.x
+    if (Math.abs(dx) < 3.5 || Math.abs(dx) > 10.2) continue
+    if (dodge && Math.abs(x - r.evadeX) < 4) continue
+    if (next?.walls.includes(l) && gap < 110) continue
+    let space = 38
+    for (const car of g.field) {
+      if (car === r || car.finish) continue
+      const ds = car.s - r.s
+      if (Math.abs(ds) > 65) continue
+      const dsThen = ds + (car.v - r.v) * look
+      if (Math.abs(car.x + car.vx * look * 0.5 - x) < 5.35)
+        space = Math.min(space, Math.abs(dsThen), Math.abs(ds))
+    }
+    if (space < 12 - 4 * risk) continue
+    const evade = dodge && Number.isFinite(r.evadeX) ? Math.abs(x - r.evadeX) : 0
+    const score = evade + space - 3 * Math.abs(l - r.lane) + r.style.side * Math.sign(dx)
+    if (score > best) {
+      target = l
+      best = score
+    }
+  }
+  if (target === null) return
+  r.passLane = target
+  r.passUntil = g.time + (dodge ? 0.43 : 0.39 + 0.1 * risk)
+  if (dodge) r.evadeUntil = 0
+  if (!dodge && r.energy > r.style.reserve && gap > 136) r.slingshotUntil = g.time + 0.64
+}
+
+export function drive(g, r, i, dt, lanes) {
+  if (r.finish) {
+    r.s += r.v * dt
+    return
+  }
+  // In Sport rocket races the two strongest drivers set the pace.
+  const rookie = g.skill === 'rookie',
+    elite = g.skill === 'elite' || (!rookie && !!g.combat && r.skill >= 11 / 12)
+  const launch = r.s < 1100 && !elite && !rookie && !g.combat
+  const next = g.layout[r.index]
+  const gap = next ? next.s - r.s : Infinity
+  if (next && r.next !== next) {
+    r.next = next
+    r.crossing = false
+    r.contact = false
+    chooseLane(g, r, i, lanes, next, launch, elite)
+  }
+  if (!launch && g.time >= r.rethink && g.time >= r.passUntil) {
+    r.rethink = g.time + (elite ? 0.076 : rookie ? 0.18 : 0.115) + (i % 5) * 0.008
+    planPass(g, r, next, gap, lanes, elite)
+  }
+  const passing = g.time < r.passUntil && (gap > 75 || !next?.walls.length)
+  const line = passing ? r.passLane : r.lane
+  let target = lanes[line] + (elite ? 0.22 : rookie ? 0.75 : 0.46) * Math.sin(0.015 * r.s + i * 2)
+  // In the crowded start formation, leave room in the two launch
+  // channels and delay the first slingshot until the pack opens up.
+  if (launch && r.index > 0 && (gap > 117 || !next?.walls.length)) {
+    for (const other of g.field) {
+      const ds = other.s - r.s
+      if (other === r || other.finish || ds < 0 || ds > 20 || Math.abs(other.x - target) > 4.9) continue
+      target = clip(other.x + (other.x > 0 ? -5.8 : 5.8), -7, 7)
+      break
+    }
+  }
+  const limit = rookie ? 13 + 3 * r.skill : elite ? 20 + 1.8 * r.skill : 17 + 3 * r.skill
+  r.vx += (clip((target - r.x) * 4.6, -limit, limit) - r.vx) * dt * (7 + 2 * r.skill)
+  if (next?.pad && gap <= 9 && !r.crossing && Math.abs(r.x - lanes[next.lane]) < 2.85) {
+    r.crossing = true
+    r.padTimer = 0.86
+    r.energy = clip(r.energy + 30, 0, 100)
+  }
+  const lesson = g.policy[r.index]?.[3] ?? 0
+  const urgency = 0.1 + 0.22 * r.skill + 0.03 * g.difficulty + 0.33 * lesson
+  const urge = r.s > 280 && ((r.s + 137 * i) % (505 + 21 * i)) / (505 + 21 * i) < urgency
+  // Apex studies the player's clean boost windows. Commit energy on
+  // straights, keeping a reserve for a pass rather than rubber-banding.
+  const attack =
+    r.boss && (lesson > 0.25 || r.energy >= 58 || (gap > 85 && g.player.s - r.s > -8 && r.energy > 14))
+  const push =
+    (urge ||
+      attack ||
+      g.time < r.slingshotUntil ||
+      (elite && r.s > 185 && (r.energy > 34 || (gap > 45 && gap < 105 && r.energy > 15))) ||
+      g.track.length - r.s < 120 + 2.5 * r.energy) &&
+    !r.impact &&
+    r.padTimer <= 0 &&
+    r.energy > (r.boost ? 0.02 : 5)
+  r.energy = clip(r.energy + dt * (push ? -30 : 3), 0, 100)
+  r.boost = (r.padTimer > 0 || push) && !r.impact
+  const top = rookie
+    ? 64 + 12 * r.skill + g.difficulty
+    : elite
+      ? 85 + 4 * r.skill
+      : r.boss
+        ? 87 + 0.1 * g.trainingLevel
+        : 78 + 8 * r.skill + g.difficulty + 2 * Math.sin(0.009 * r.s + i * 4)
+  const turbo = rookie ? 104 + 10 * r.skill : elite ? 124 + 2 * r.skill : launch || r.boss ? 129 : 124
+  const response = r.boost ? 3.75 : r.v > top ? 1.65 : 1.22
+  r.v += ((r.boost ? turbo : top) - r.v) * dt * response
+  g.move(r, dt)
+  r.x = clip(r.x, -8.4, 8.4)
+  if (!next) return
+  if (
+    r.immune <= 0 &&
+    Math.abs(next.s - r.s) < 3.7 &&
+    next.walls.some((lane) => lane !== next.hitLane && Math.abs(r.x - lanes[lane]) < 3.65)
+  ) {
+    r.v *= 0.4
+    r.boost = false
+    r.impact = 0.38
+    r.immune = 1
+  }
+  if (next.s - r.s < -6) {
+    const reward = r.impact
+      ? -1
+      : clip((r.v - 87) / 55 - (r.contact ? 0.33 : 0) + (r.crossing ? 0.56 : next.pad ? -0.2 : 0), -1, 1)
+    r.observations[r.index++] = { lane: r.lane, reward }
+  }
+}

@@ -1,0 +1,54 @@
+#worldFilter {
+  font: 700 16px var(--sport);
+  color: white;
+  background: #282638;
+  border: 1px solid #ffffff40;
+  padding: 7px 12px;
+  border-radius: 2px;
+  position: absolute;
+  right: 72px;
+  top: 36px;
+  max-width: 40%;
+}
+@media (max-width: 740px), (max-height: 500px) {
+  #worldFilter {
+    position: static;
+    margin-bottom: 6px;
+    max-width: 100%;
+    font-size: 15px;
+    padding: 4px 8px;
+  }
+}
+.eventList {
+  display: grid;
+  gap: 7px;
+}
+.eventList button {
+  width: 100%;
+  background: #ffffff0b;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 16px;
+  line-height: 1.3;
+  font-size: 15px;
+  color: #d0d0df;
+}
+.eventList button b {
+  color: white;
+  display: block;
+  font: italic 800 23px var(--sport);
+  text-transform: uppercase;
+}
+.eventList button svg {
+  font-size: 26px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.eventList button:is(:hover, :focus-visible) {
+  background: #5c5578;
+}
+.eventList button:hover b {
+  color: var(--gold);
+}

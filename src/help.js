@@ -1,0 +1,21 @@
+export const help = `
+  <p>Dein Gleiter beschleunigt automatisch. Halte den Turbo zum Überholen gedrückt.</p>
+  <table aria-label="Tastenbelegung im Rennen">
+    <thead>
+      <tr><th scope="col">Aktion</th><th scope="col">Tastatur</th><th scope="col">Gamepad</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Lenken</th><td><kbd>A</kbd> <kbd>D</kbd> oder <span style="white-space:nowrap"><kbd>←</kbd> <kbd>→</kbd></span></td><td>Linker Stick oder Steuerkreuz</td></tr>
+      <tr><th scope="row">Bremsen</th><td><kbd>S</kbd> oder <kbd>↓</kbd></td><td><kbd>LT</kbd> oder <kbd>B</kbd></td></tr>
+      <tr><th scope="row">Turbo</th><td><kbd>Leertaste</kbd> oder <kbd>Shift</kbd></td><td><kbd>RT</kbd> oder <kbd>A</kbd></td></tr>
+      <tr><th scope="row">Pause</th><td><kbd>Esc</kbd></td><td><kbd>Start</kbd></td></tr>
+      <tr><th scope="row">Neustart</th><td><kbd>R</kbd></td><td>Im Pausenmenü</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Raketenrennen</strong> · E oder X/RB feuert auf den markierten Gegner. Q oder Y/LB aktiviert das Schild. Wechsle bei Alarm die Spur. Jedes Turbofeld gibt dir eine Rakete.</p>
+  <p><strong>Touch</strong> · Mit dem linken Daumen lenkst du. Rechts hältst du Bremse oder Turbo gedrückt.</p>
+  <p><strong>Türkise Pfeile</strong> geben dir Schub und laden den Turbo auf. Weiche den roten Barrieren aus, sonst verlierst du Tempo.</p>
+  <p>Im <strong>Windschatten</strong> eines KI-Gegners lädt dein Turbo schneller auf. Mit C wechselst du die Kamera.</p>
+  <p><strong>Stunts</strong> folgen der Strecke. Lenke auch in der Luft und halte dich im Looping mittig, um die Turbofelder mitzunehmen.</p>
+  <p><strong>Online</strong> fliegt ihr gleichzeitig und ohne Kontakt. Esc bietet den Ausstieg an. Die Uhr läuft dabei weiter.</p>
+`

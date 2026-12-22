@@ -1,0 +1,204 @@
+#photo {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(8px, 2vmin, 26px);
+  pointer-events: auto;
+  touch-action: none;
+}
+#lens {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#lens:active {
+  cursor: grabbing;
+}
+#lens.grid {
+  background:
+    linear-gradient(to right, transparent calc(100% - 1px), #fff6 0) 0 0/33.333333% 100%,
+    linear-gradient(to bottom, transparent calc(100% - 1px), #fff6 0) 0 0/100% 33.333333%;
+}
+#photo header,
+.photoShelf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#photo header {
+  background: linear-gradient(to right, #120f23de, transparent 68%);
+  padding-left: 14px;
+  border-left: 4px solid var(--ice);
+}
+#photo header strong {
+  margin-right: auto;
+  text-transform: uppercase;
+  font: italic 900 clamp(18px, 4vmin, 35px) var(--sport);
+}
+#photo button {
+  min-height: 40px;
+  background: #1a162aee;
+  padding: 0 14px;
+  color: white;
+  font: italic 800 18px var(--sport);
+}
+#photo button:hover,
+#photo button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+#photo button[aria-pressed='true'] {
+  color: var(--ice);
+  box-shadow: inset 0 -3px var(--ice);
+}
+#photo button.primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+#photo button:disabled {
+  opacity: 0.65;
+}
+#photoMessage {
+  position: absolute;
+  top: calc(52px + 3vmin);
+  align-self: center;
+  padding: 6px 12px;
+  background: #110f21cc;
+  font-size: 14px;
+  pointer-events: none;
+}
+#photoMessage:empty {
+  display: none;
+}
+#photo .photoShelf {
+  align-self: center;
+  width: min(100%, 880px);
+  background: #151121ee;
+  border-top: 2px solid var(--gold);
+  display: grid;
+  grid-template-columns: auto auto;
+  padding: 10px;
+  gap: 9px;
+}
+#photo .looks,
+#photo .adjust,
+#photo .expose {
+  display: flex;
+  gap: 6px;
+}
+#photo .adjust {
+  grid-column: 1/-1;
+  grid-row: 1;
+  gap: 18px;
+}
+#photo .adjust label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  gap: 6px;
+}
+#photo .adjust input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--gold);
+  touch-action: none;
+  margin: 0;
+}
+#photo .looks button {
+  background: #ffffff10;
+  flex: 1;
+}
+#photo .expose {
+  justify-content: end;
+}
+@media (max-width: 780px) {
+  #photo button {
+    padding: 0 9px;
+    font-size: 16px;
+    min-height: 35px;
+  }
+  #photo .adjust label {
+    display: block;
+    font-size: 13px;
+  }
+  #photo .adjust input {
+    display: block;
+    margin-top: 4px;
+  }
+  #photo .adjust {
+    gap: 10px;
+  }
+  #photo .photoShelf {
+    padding: 7px;
+    gap: 6px;
+  }
+}
+@media (max-width: 580px) {
+  #photo .photoShelf {
+    grid-template-columns: 1fr;
+  }
+  #photo .expose button {
+    flex: 1;
+  }
+  #photo button {
+    padding: 0 5px;
+    font-size: 15px;
+  }
+  #photo .looks button {
+    font-size: 14px;
+    padding: 0 3px;
+  }
+  #photo .looks {
+    gap: 3px;
+  }
+}
+@media (max-height: 440px) {
+  #photo .photoShelf {
+    padding: 4px;
+    gap: 4px;
+  }
+  #photo button {
+    min-height: 30px;
+  }
+  #photoMessage {
+    top: 43px;
+  }
+  #photo .adjust label {
+    display: flex;
+  }
+  #photo .adjust input {
+    margin: 0;
+  }
+}
+#photo .photoShelf {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#photo .looks button {
+  min-width: 0;
+  padding-inline: 3px;
+}
+@media (max-width: 680px) {
+  #photo .photoShelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #photo .expose button {
+    flex: 1;
+  }
+}
+@media (max-width: 390px) {
+  #photo .looks button {
+    font-size: 12px;
+    padding: 0;
+  }
+  #photo .expose button {
+    font-size: 13px;
+    min-width: 0;
+  }
+}

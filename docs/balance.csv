@@ -1,0 +1,501 @@
+Strecke;Fahrweise;Platz;Zeit (s);Treffer;Turbofelder;Streckenziel erreicht
+Sol Canyon;Ohne Eingabe;14;46,466;9;3;nein
+Sol Canyon;Nur Turbo;12;40,388;9;6;nein
+Sol Canyon;Einsteiger;11;39,232;6;11;ja
+Sol Canyon;Präzises Lenken;12;39,940;2;11;ja
+Sol Canyon;Lenken und Turbo;1;32,500;0;11;ja
+Neon Rift;Ohne Eingabe;14;53,446;9;8;nein
+Neon Rift;Nur Turbo;11;48,194;11;6;nein
+Neon Rift;Einsteiger;6;46,356;6;17;nein
+Neon Rift;Präzises Lenken;5;44,775;0;17;ja
+Neon Rift;Lenken und Turbo;1;36,139;0;17;ja
+Helio Peaks;Ohne Eingabe;14;66,769;14;6;nein
+Helio Peaks;Nur Turbo;14;57,714;15;5;nein
+Helio Peaks;Einsteiger;12;55,626;12;22;nein
+Helio Peaks;Präzises Lenken;7;52,983;0;22;nein
+Helio Peaks;Lenken und Turbo;1;42,408;0;22;ja
+Neon Harbor;Ohne Eingabe;14;63,654;16;5;nein
+Neon Harbor;Nur Turbo;14;52,525;16;9;nein
+Neon Harbor;Einsteiger;14;53,372;18;21;ja
+Neon Harbor;Präzises Lenken;5;48,163;0;21;ja
+Neon Harbor;Lenken und Turbo;1;40,587;1;21;ja
+Velocity Bay;Ohne Eingabe;14;46,184;11;3;nein
+Velocity Bay;Nur Turbo;13;38,839;8;3;ja
+Velocity Bay;Einsteiger;12;38,969;3;12;ja
+Velocity Bay;Präzises Lenken;13;38,568;0;12;ja
+Velocity Bay;Lenken und Turbo;1;29,515;0;12;ja
+Ember Dunes;Ohne Eingabe;14;48,936;7;2;nein
+Ember Dunes;Nur Turbo;12;43,362;12;4;nein
+Ember Dunes;Einsteiger;9;41,788;5;12;ja
+Ember Dunes;Präzises Lenken;9;40,660;0;12;ja
+Ember Dunes;Lenken und Turbo;1;35,320;0;12;ja
+Prism Gate;Ohne Eingabe;14;50,836;9;6;nein
+Prism Gate;Nur Turbo;10;43,716;6;5;ja
+Prism Gate;Einsteiger;13;44,933;5;14;nein
+Prism Gate;Präzises Lenken;9;43,410;0;13;ja
+Prism Gate;Lenken und Turbo;1;34,593;0;14;ja
+Cloud Atlas;Ohne Eingabe;14;53,562;5;6;nein
+Cloud Atlas;Nur Turbo;7;46,924;5;4;nein
+Cloud Atlas;Einsteiger;14;50,603;14;13;nein
+Cloud Atlas;Präzises Lenken;9;48,226;1;13;ja
+Cloud Atlas;Lenken und Turbo;1;39,295;0;13;ja
+Copper Mesa;Ohne Eingabe;14;50,753;7;8;nein
+Copper Mesa;Nur Turbo;8;44,010;7;7;nein
+Copper Mesa;Einsteiger;9;44,608;6;17;ja
+Copper Mesa;Präzises Lenken;13;45,841;0;17;ja
+Copper Mesa;Lenken und Turbo;1;34,805;0;17;ja
+Polar Drift;Ohne Eingabe;14;61,318;8;4;nein
+Polar Drift;Nur Turbo;8;51,767;6;4;nein
+Polar Drift;Einsteiger;12;54,051;13;15;nein
+Polar Drift;Präzises Lenken;6;51,594;0;15;nein
+Polar Drift;Lenken und Turbo;1;42,329;0;15;ja
+Rain District;Ohne Eingabe;14;54,076;8;9;nein
+Rain District;Nur Turbo;12;48,153;6;8;nein
+Rain District;Einsteiger;14;50,192;12;16;ja
+Rain District;Präzises Lenken;10;47,637;0;16;ja
+Rain District;Lenken und Turbo;1;39,667;0;16;ja
+Ion Depths;Ohne Eingabe;14;62,078;10;9;ja
+Ion Depths;Nur Turbo;14;57,415;12;6;nein
+Ion Depths;Einsteiger;10;54,642;12;21;ja
+Ion Depths;Präzises Lenken;8;52,592;0;21;ja
+Ion Depths;Lenken und Turbo;1;44,525;0;21;ja
+Cobalt Pass;Ohne Eingabe;14;57,770;7;6;nein
+Cobalt Pass;Nur Turbo;10;51,224;6;4;nein
+Cobalt Pass;Einsteiger;10;51,712;8;15;ja
+Cobalt Pass;Präzises Lenken;10;51,206;0;15;ja
+Cobalt Pass;Lenken und Turbo;1;41,328;0;15;ja
+Mirage Run;Ohne Eingabe;14;61,029;13;8;nein
+Mirage Run;Nur Turbo;9;50,468;8;8;nein
+Mirage Run;Einsteiger;14;54,379;8;15;nein
+Mirage Run;Präzises Lenken;13;52,839;0;15;ja
+Mirage Run;Lenken und Turbo;1;43,511;0;15;ja
+Jade Rift;Ohne Eingabe;14;69,158;13;5;nein
+Jade Rift;Nur Turbo;14;62,718;14;4;nein
+Jade Rift;Einsteiger;13;58,035;14;21;nein
+Jade Rift;Präzises Lenken;6;54,051;0;21;nein
+Jade Rift;Lenken und Turbo;1;46,124;0;21;ja
+Solaris City;Ohne Eingabe;14;70,369;16;10;nein
+Solaris City;Nur Turbo;14;61,243;17;7;nein
+Solaris City;Einsteiger;11;59,787;10;21;ja
+Solaris City;Präzises Lenken;12;59,324;1;21;ja
+Solaris City;Lenken und Turbo;1;46,954;0;21;ja
+Titan Gorge;Ohne Eingabe;14;65,264;7;8;nein
+Titan Gorge;Nur Turbo;13;59,164;8;6;nein
+Titan Gorge;Einsteiger;12;58,620;11;19;ja
+Titan Gorge;Präzises Lenken;11;57,571;0;19;ja
+Titan Gorge;Lenken und Turbo;1;47,292;0;19;ja
+Silver Peak;Ohne Eingabe;14;70,097;9;7;nein
+Silver Peak;Nur Turbo;12;60,648;11;7;nein
+Silver Peak;Einsteiger;12;60,711;8;20;ja
+Silver Peak;Präzises Lenken;11;60,824;1;20;ja
+Silver Peak;Lenken und Turbo;1;48,122;0;20;ja
+Binary Port;Ohne Eingabe;14;69,891;9;9;nein
+Binary Port;Nur Turbo;14;62,456;9;6;nein
+Binary Port;Einsteiger;12;62,060;12;25;ja
+Binary Port;Präzises Lenken;8;57,722;0;25;ja
+Binary Port;Lenken und Turbo;1;49,538;0;25;ja
+Crater Lake;Ohne Eingabe;14;71,587;12;10;nein
+Crater Lake;Nur Turbo;14;65,600;15;7;nein
+Crater Lake;Einsteiger;13;64,593;12;24;nein
+Crater Lake;Präzises Lenken;8;61,254;0;23;nein
+Crater Lake;Lenken und Turbo;1;49,773;0;24;ja
+Obsidian Sky;Ohne Eingabe;14;74,482;10;9;nein
+Obsidian Sky;Nur Turbo;13;65,603;14;11;ja
+Obsidian Sky;Einsteiger;14;66,998;13;23;ja
+Obsidian Sky;Präzises Lenken;10;62,918;0;23;ja
+Obsidian Sky;Lenken und Turbo;1;51,638;0;23;ja
+Helix Prime;Ohne Eingabe;14;78,511;10;6;nein
+Helix Prime;Nur Turbo;10;66,952;9;10;nein
+Helix Prime;Einsteiger;14;71,024;7;20;nein
+Helix Prime;Präzises Lenken;10;68,212;1;20;ja
+Helix Prime;Lenken und Turbo;1;56,656;0;20;ja
+Inferno Ridge;Ohne Eingabe;14;83,831;16;9;nein
+Inferno Ridge;Nur Turbo;8;68,101;11;10;nein
+Inferno Ridge;Einsteiger;14;72,739;18;25;ja
+Inferno Ridge;Präzises Lenken;7;67,565;0;26;ja
+Inferno Ridge;Lenken und Turbo;1;54,883;0;26;ja
+Zenith Zero;Ohne Eingabe;14;88,572;11;13;nein
+Zenith Zero;Nur Turbo;12;78,743;13;12;nein
+Zenith Zero;Einsteiger;14;80,411;15;26;ja
+Zenith Zero;Präzises Lenken;11;77,012;0;26;ja
+Zenith Zero;Lenken und Turbo;1;65,705;0;26;ja
+Luna Dock;Ohne Eingabe;14;50,470;8;6;nein
+Luna Dock;Nur Turbo;8;43,811;6;5;nein
+Luna Dock;Einsteiger;8;44,876;6;13;ja
+Luna Dock;Präzises Lenken;8;44,104;0;13;ja
+Luna Dock;Lenken und Turbo;1;35,878;0;13;ja
+Tycho Rim;Ohne Eingabe;14;54,436;6;6;nein
+Tycho Rim;Nur Turbo;13;51,129;9;2;nein
+Tycho Rim;Einsteiger;11;48,670;8;15;nein
+Tycho Rim;Präzises Lenken;11;48,762;0;15;ja
+Tycho Rim;Lenken und Turbo;1;38,435;0;15;ja
+Sea of Dust;Ohne Eingabe;14;84,392;16;5;ja
+Sea of Dust;Nur Turbo;12;72,038;14;8;ja
+Sea of Dust;Einsteiger;11;70,294;11;22;ja
+Sea of Dust;Präzises Lenken;7;68,887;1;22;ja
+Sea of Dust;Lenken und Turbo;1;55,516;0;22;ja
+Apollo Run;Ohne Eingabe;14;67,385;10;10;nein
+Apollo Run;Nur Turbo;11;60,750;10;8;nein
+Apollo Run;Einsteiger;12;60,324;11;21;ja
+Apollo Run;Präzises Lenken;12;60,322;1;20;ja
+Apollo Run;Lenken und Turbo;1;47,383;0;21;ja
+Moonfall;Ohne Eingabe;14;81,327;16;10;nein
+Moonfall;Nur Turbo;14;74,044;15;6;nein
+Moonfall;Einsteiger;10;68,622;11;26;ja
+Moonfall;Präzises Lenken;9;66,894;0;26;ja
+Moonfall;Lenken und Turbo;1;55,053;0;26;ja
+Umbra Crater;Ohne Eingabe;14;93,498;13;9;ja
+Umbra Crater;Nur Turbo;13;83,593;15;9;ja
+Umbra Crater;Einsteiger;12;81,385;11;28;ja
+Umbra Crater;Präzises Lenken;10;79,622;1;28;ja
+Umbra Crater;Lenken und Turbo;1;65,070;0;28;ja
+Mare Nox;Ohne Eingabe;14;93,508;14;11;nein
+Mare Nox;Nur Turbo;13;80,226;12;15;nein
+Mare Nox;Einsteiger;13;80,011;14;31;ja
+Mare Nox;Präzises Lenken;9;76,625;0;31;ja
+Mare Nox;Lenken und Turbo;1;65,191;0;31;ja
+Dark Orbit;Ohne Eingabe;14;90,428;17;14;ja
+Dark Orbit;Nur Turbo;14;78,790;10;13;ja
+Dark Orbit;Einsteiger;13;77,441;14;32;ja
+Dark Orbit;Präzises Lenken;8;73,365;0;32;ja
+Dark Orbit;Lenken und Turbo;1;62,717;0;32;ja
+Coral Key;Ohne Eingabe;14;58,926;8;6;nein
+Coral Key;Nur Turbo;5;48,243;7;7;nein
+Coral Key;Einsteiger;10;51,280;7;16;ja
+Coral Key;Präzises Lenken;11;51,212;0;17;ja
+Coral Key;Lenken und Turbo;1;39,845;0;17;ja
+Reef Line;Ohne Eingabe;14;50,899;5;5;nein
+Reef Line;Nur Turbo;11;47,377;8;1;nein
+Reef Line;Einsteiger;11;46,731;9;12;ja
+Reef Line;Präzises Lenken;8;45,288;0;12;ja
+Reef Line;Lenken und Turbo;1;35,933;0;13;ja
+Tidal Pool;Ohne Eingabe;14;68,312;7;7;ja
+Tidal Pool;Nur Turbo;14;65,302;16;5;ja
+Tidal Pool;Einsteiger;12;63,181;13;18;ja
+Tidal Pool;Präzises Lenken;9;60,963;0;18;ja
+Tidal Pool;Lenken und Turbo;1;48,787;0;18;ja
+Blue Hole;Ohne Eingabe;14;71,813;7;7;nein
+Blue Hole;Nur Turbo;10;63,046;11;7;nein
+Blue Hole;Einsteiger;9;62,956;9;21;ja
+Blue Hole;Präzises Lenken;6;60,730;0;21;ja
+Blue Hole;Lenken und Turbo;1;50,138;0;21;ja
+Manta Dive;Ohne Eingabe;14;80,203;14;7;ja
+Manta Dive;Nur Turbo;14;71,290;16;5;ja
+Manta Dive;Einsteiger;12;68,076;9;23;ja
+Manta Dive;Präzises Lenken;12;67,284;1;23;ja
+Manta Dive;Lenken und Turbo;1;52,593;0;24;ja
+Deep Current;Ohne Eingabe;14;84,076;13;8;nein
+Deep Current;Nur Turbo;14;76,645;16;6;nein
+Deep Current;Einsteiger;14;73,569;15;24;ja
+Deep Current;Präzises Lenken;8;69,740;0;24;ja
+Deep Current;Lenken und Turbo;1;59,566;0;24;ja
+Riptide;Ohne Eingabe;14;93,756;16;8;nein
+Riptide;Nur Turbo;14;81,026;14;10;nein
+Riptide;Einsteiger;14;80,633;21;30;nein
+Riptide;Präzises Lenken;7;74,830;0;31;ja
+Riptide;Lenken und Turbo;1;62,437;0;31;ja
+Abyssal Rift;Ohne Eingabe;14;94,652;13;8;ja
+Abyssal Rift;Nur Turbo;14;82,846;12;7;ja
+Abyssal Rift;Einsteiger;13;81,378;15;30;ja
+Abyssal Rift;Präzises Lenken;10;77,840;0;30;ja
+Abyssal Rift;Lenken und Turbo;1;64,686;0;30;ja
+Cinder Rail;Ohne Eingabe;14;46,371;9;6;nein
+Cinder Rail;Nur Turbo;9;40,561;8;3;nein
+Cinder Rail;Einsteiger;14;42,602;7;9;ja
+Cinder Rail;Präzises Lenken;13;41,687;0;10;ja
+Cinder Rail;Lenken und Turbo;1;32,444;0;10;ja
+Lava Tube;Ohne Eingabe;14;50,824;7;8;ja
+Lava Tube;Nur Turbo;14;47,737;10;6;ja
+Lava Tube;Einsteiger;13;47,058;6;15;ja
+Lava Tube;Präzises Lenken;11;45,830;0;15;ja
+Lava Tube;Lenken und Turbo;1;37,656;0;15;ja
+Ember Crown;Ohne Eingabe;14;66,564;8;10;nein
+Ember Crown;Nur Turbo;10;59,247;9;7;nein
+Ember Crown;Einsteiger;11;60,379;8;21;ja
+Ember Crown;Präzises Lenken;7;57,462;0;21;ja
+Ember Crown;Lenken und Turbo;1;46,309;0;21;ja
+Magma Vein;Ohne Eingabe;14;68,025;11;6;nein
+Magma Vein;Nur Turbo;12;60,298;14;5;nein
+Magma Vein;Einsteiger;10;59,162;12;17;nein
+Magma Vein;Präzises Lenken;10;58,591;0;17;ja
+Magma Vein;Lenken und Turbo;1;47,065;0;17;ja
+Ashfall;Ohne Eingabe;14;68,587;11;6;ja
+Ashfall;Nur Turbo;12;58,366;12;5;ja
+Ashfall;Einsteiger;11;58,743;9;19;ja
+Ashfall;Präzises Lenken;10;56,570;0;19;ja
+Ashfall;Lenken und Turbo;1;45,969;0;19;ja
+Caldera;Ohne Eingabe;14;87,271;12;8;nein
+Caldera;Nur Turbo;14;79,643;21;6;nein
+Caldera;Einsteiger;13;75,636;15;27;ja
+Caldera;Präzises Lenken;5;72,283;0;27;ja
+Caldera;Lenken und Turbo;1;58,863;0;27;ja
+Firestorm;Ohne Eingabe;14;82,454;12;12;nein
+Firestorm;Nur Turbo;8;69,588;6;11;nein
+Firestorm;Einsteiger;13;73,940;15;25;ja
+Firestorm;Präzises Lenken;9;69,762;0;25;ja
+Firestorm;Lenken und Turbo;1;57,727;0;25;ja
+Rupture;Ohne Eingabe;14;93,040;14;11;ja
+Rupture;Nur Turbo;13;81,781;13;9;ja
+Rupture;Einsteiger;13;82,363;17;27;ja
+Rupture;Präzises Lenken;8;78,216;0;27;ja
+Rupture;Lenken und Turbo;1;64,701;0;27;ja
+Frost Gate;Ohne Eingabe;14;51,730;8;6;nein
+Frost Gate;Nur Turbo;7;44,259;7;5;nein
+Frost Gate;Einsteiger;10;45,789;6;14;nein
+Frost Gate;Präzises Lenken;10;45,813;0;14;ja
+Frost Gate;Lenken und Turbo;1;35,585;0;14;ja
+White Sands;Ohne Eingabe;14;53,864;7;5;ja
+White Sands;Nur Turbo;10;47,172;8;4;ja
+White Sands;Einsteiger;11;48,249;5;13;ja
+White Sands;Präzises Lenken;9;47,069;0;13;ja
+White Sands;Lenken und Turbo;1;37,827;0;13;ja
+Ice Arch;Ohne Eingabe;14;59,823;9;9;nein
+Ice Arch;Nur Turbo;7;50,777;9;8;nein
+Ice Arch;Einsteiger;11;53,815;11;17;ja
+Ice Arch;Präzises Lenken;11;53,336;0;18;ja
+Ice Arch;Lenken und Turbo;1;40,926;0;18;ja
+Glacier Run;Ohne Eingabe;14;70,187;11;10;nein
+Glacier Run;Nur Turbo;10;61,399;10;7;nein
+Glacier Run;Einsteiger;14;64,512;13;19;ja
+Glacier Run;Präzises Lenken;13;63,487;0;19;ja
+Glacier Run;Lenken und Turbo;1;49,914;0;19;ja
+Aurora Bay;Ohne Eingabe;14;66,573;8;8;ja
+Aurora Bay;Nur Turbo;13;59,315;9;7;ja
+Aurora Bay;Einsteiger;10;58,997;11;21;ja
+Aurora Bay;Präzises Lenken;10;58,065;0;21;ja
+Aurora Bay;Lenken und Turbo;1;48,272;0;21;ja
+Arctic Gale;Ohne Eingabe;14;85,466;16;12;nein
+Arctic Gale;Nur Turbo;13;73,614;16;9;nein
+Arctic Gale;Einsteiger;13;73,955;17;27;ja
+Arctic Gale;Präzises Lenken;7;70,095;0;27;ja
+Arctic Gale;Lenken und Turbo;1;57,343;0;27;ja
+Winter Halo;Ohne Eingabe;14;80,842;10;7;ja
+Winter Halo;Nur Turbo;13;71,344;13;7;ja
+Winter Halo;Einsteiger;13;72,281;16;23;ja
+Winter Halo;Präzises Lenken;7;66,928;0;24;ja
+Winter Halo;Lenken und Turbo;1;55,003;0;24;ja
+Zero Kelvin;Ohne Eingabe;14;95,246;19;12;nein
+Zero Kelvin;Nur Turbo;14;82,292;16;10;nein
+Zero Kelvin;Einsteiger;14;81,742;16;30;ja
+Zero Kelvin;Präzises Lenken;7;76,215;0;31;ja
+Zero Kelvin;Lenken und Turbo;1;63,113;0;31;ja
+Sky Station;Ohne Eingabe;14;53,814;4;5;nein
+Sky Station;Nur Turbo;5;46,332;7;6;nein
+Sky Station;Einsteiger;11;48,469;5;13;ja
+Sky Station;Präzises Lenken;6;46,774;0;14;ja
+Sky Station;Lenken und Turbo;1;37,940;0;14;ja
+Relay One;Ohne Eingabe;14;65,023;9;10;ja
+Relay One;Nur Turbo;8;57,607;12;8;ja
+Relay One;Einsteiger;9;58,414;12;20;ja
+Relay One;Präzises Lenken;7;56,212;0;20;ja
+Relay One;Lenken und Turbo;1;44,952;0;20;ja
+Gravity Well;Ohne Eingabe;14;68,995;9;8;nein
+Gravity Well;Nur Turbo;11;61,345;10;5;nein
+Gravity Well;Einsteiger;14;63,906;6;17;ja
+Gravity Well;Präzises Lenken;9;60,690;0;17;ja
+Gravity Well;Lenken und Turbo;1;49,598;0;17;ja
+Dock Seven;Ohne Eingabe;14;75,927;8;8;ja
+Dock Seven;Nur Turbo;14;69,635;10;7;ja
+Dock Seven;Einsteiger;9;66,492;11;24;ja
+Dock Seven;Präzises Lenken;11;66,446;1;23;ja
+Dock Seven;Lenken und Turbo;1;53,160;0;24;ja
+Star Bridge;Ohne Eingabe;14;75,475;10;10;nein
+Star Bridge;Nur Turbo;13;68,838;10;8;nein
+Star Bridge;Einsteiger;12;67,376;12;26;ja
+Star Bridge;Präzises Lenken;8;64,907;0;26;ja
+Star Bridge;Lenken und Turbo;1;54,616;0;26;ja
+Halo Array;Ohne Eingabe;14;81,849;11;11;nein
+Halo Array;Nur Turbo;12;73,247;12;11;nein
+Halo Array;Einsteiger;11;72,813;10;24;nein
+Halo Array;Präzises Lenken;11;72,388;0;24;ja
+Halo Array;Lenken und Turbo;1;59,912;0;24;ja
+Singularity;Ohne Eingabe;14;85,709;20;12;ja
+Singularity;Nur Turbo;14;75,845;16;9;ja
+Singularity;Einsteiger;14;72,899;15;28;ja
+Singularity;Präzises Lenken;11;71,591;0;29;ja
+Singularity;Lenken und Turbo;1;58,641;0;29;ja
+Orbital Lock;Ohne Eingabe;14;88,164;6;13;nein
+Orbital Lock;Nur Turbo;12;80,667;16;11;nein
+Orbital Lock;Einsteiger;11;78,338;10;31;ja
+Orbital Lock;Präzises Lenken;11;78,072;0;31;ja
+Orbital Lock;Lenken und Turbo;1;62,075;0;31;ja
+Dune Light;Ohne Eingabe;14;56,361;11;7;ja
+Dune Light;Nur Turbo;11;50,125;11;4;ja
+Dune Light;Einsteiger;9;49,592;7;14;ja
+Dune Light;Präzises Lenken;9;48,675;0;14;ja
+Dune Light;Lenken und Turbo;1;39,222;0;14;ja
+Dust Bowl;Ohne Eingabe;14;69,998;12;7;nein
+Dust Bowl;Nur Turbo;11;60,964;11;5;nein
+Dust Bowl;Einsteiger;12;61,244;9;18;ja
+Dust Bowl;Präzises Lenken;9;58,317;0;19;ja
+Dust Bowl;Lenken und Turbo;1;47,171;0;19;ja
+Echo Mesa;Ohne Eingabe;14;78,003;16;8;nein
+Echo Mesa;Nur Turbo;10;66,443;7;4;nein
+Echo Mesa;Einsteiger;12;66,524;11;21;nein
+Echo Mesa;Präzises Lenken;8;64,190;0;21;ja
+Echo Mesa;Lenken und Turbo;1;52,255;0;21;ja
+Dry River;Ohne Eingabe;14;74,305;13;6;ja
+Dry River;Nur Turbo;14;65,040;14;7;ja
+Dry River;Einsteiger;13;64,443;10;20;ja
+Dry River;Präzises Lenken;7;61,028;0;20;ja
+Dry River;Lenken und Turbo;1;50,466;0;20;ja
+Copper Road;Ohne Eingabe;14;77,912;10;8;nein
+Copper Road;Nur Turbo;14;70,792;12;6;nein
+Copper Road;Einsteiger;12;66,930;10;25;ja
+Copper Road;Präzises Lenken;8;64,763;0;26;ja
+Copper Road;Lenken und Turbo;1;54,494;0;26;ja
+Amber Arch;Ohne Eingabe;14;78,431;14;10;nein
+Amber Arch;Nur Turbo;14;70,468;14;7;nein
+Amber Arch;Einsteiger;11;66,948;10;25;ja
+Amber Arch;Präzises Lenken;8;65,697;0;25;ja
+Amber Arch;Lenken und Turbo;1;54,600;0;25;ja
+Sandstorm;Ohne Eingabe;14;88,458;14;15;ja
+Sandstorm;Nur Turbo;14;84,123;22;9;ja
+Sandstorm;Einsteiger;14;80,187;19;30;ja
+Sandstorm;Präzises Lenken;11;76,770;1;31;ja
+Sandstorm;Lenken und Turbo;1;61,813;0;31;ja
+Red Horizon;Ohne Eingabe;14;89,370;10;13;nein
+Red Horizon;Nur Turbo;14;83,474;12;9;nein
+Red Horizon;Einsteiger;12;78,550;15;33;ja
+Red Horizon;Präzises Lenken;9;76,325;0;33;ja
+Red Horizon;Lenken und Turbo;1;63,644;0;33;ja
+Opal Gate;Ohne Eingabe;14;51,936;6;6;ja
+Opal Gate;Nur Turbo;13;48,782;11;5;ja
+Opal Gate;Einsteiger;10;46,841;6;14;ja
+Opal Gate;Präzises Lenken;7;45,234;0;14;ja
+Opal Gate;Lenken und Turbo;1;37,974;0;14;ja
+Quartz Run;Ohne Eingabe;14;61,748;9;7;nein
+Quartz Run;Nur Turbo;9;53,322;8;5;nein
+Quartz Run;Einsteiger;13;55,280;12;17;ja
+Quartz Run;Präzises Lenken;7;52,817;0;17;ja
+Quartz Run;Lenken und Turbo;1;42,767;0;17;ja
+Crystal Vault;Ohne Eingabe;14;66,029;6;9;nein
+Crystal Vault;Nur Turbo;7;57,895;10;11;nein
+Crystal Vault;Einsteiger;13;61,731;14;20;ja
+Crystal Vault;Präzises Lenken;11;59,091;0;20;ja
+Crystal Vault;Lenken und Turbo;1;47,084;0;20;ja
+Jade Mirror;Ohne Eingabe;14;70,999;11;7;ja
+Jade Mirror;Nur Turbo;12;60,573;9;8;ja
+Jade Mirror;Einsteiger;12;60,140;8;22;ja
+Jade Mirror;Präzises Lenken;8;58,716;0;22;ja
+Jade Mirror;Lenken und Turbo;1;47,480;0;22;ja
+Amethyst;Ohne Eingabe;14;69,882;11;7;nein
+Amethyst;Nur Turbo;11;60,623;14;8;nein
+Amethyst;Einsteiger;12;60,988;11;19;ja
+Amethyst;Präzises Lenken;8;58,869;0;19;ja
+Amethyst;Lenken und Turbo;1;47,754;0;19;ja
+Shardline;Ohne Eingabe;14;79,468;12;9;ja
+Shardline;Nur Turbo;10;67,615;14;11;ja
+Shardline;Einsteiger;13;69,267;10;25;ja
+Shardline;Präzises Lenken;6;66,331;0;25;ja
+Shardline;Lenken und Turbo;1;53,746;0;25;ja
+Onyx Prism;Ohne Eingabe;14;80,949;12;11;nein
+Onyx Prism;Nur Turbo;12;71,625;16;11;nein
+Onyx Prism;Einsteiger;11;69,948;17;29;ja
+Onyx Prism;Präzises Lenken;5;66,313;0;29;ja
+Onyx Prism;Lenken und Turbo;1;55,383;0;29;ja
+Diamond Core;Ohne Eingabe;14;91,643;14;15;nein
+Diamond Core;Nur Turbo;14;80,598;17;12;nein
+Diamond Core;Einsteiger;13;79,703;18;32;nein
+Diamond Core;Präzises Lenken;7;75,518;0;32;ja
+Diamond Core;Lenken und Turbo;1;63,336;0;32;ja
+Metro East;Ohne Eingabe;14;46,175;6;4;ja
+Metro East;Nur Turbo;10;40,645;6;3;ja
+Metro East;Einsteiger;10;41,394;5;11;ja
+Metro East;Präzises Lenken;9;40,577;0;11;ja
+Metro East;Lenken und Turbo;1;33,380;0;11;ja
+Cloud Nine;Ohne Eingabe;14;64,932;10;4;nein
+Cloud Nine;Nur Turbo;11;56,206;10;7;nein
+Cloud Nine;Einsteiger;12;55,519;7;18;ja
+Cloud Nine;Präzises Lenken;9;53,965;0;18;ja
+Cloud Nine;Lenken und Turbo;1;44,124;0;18;ja
+Arcade Row;Ohne Eingabe;14;61,164;8;7;ja
+Arcade Row;Nur Turbo;12;54,095;9;7;ja
+Arcade Row;Einsteiger;13;55,599;8;16;ja
+Arcade Row;Präzises Lenken;12;54,893;0;15;ja
+Arcade Row;Lenken und Turbo;1;44,475;0;16;ja
+Signal Hill;Ohne Eingabe;14;66,825;15;7;nein
+Signal Hill;Nur Turbo;10;56,038;10;7;nein
+Signal Hill;Einsteiger;6;54,027;9;21;ja
+Signal Hill;Präzises Lenken;6;52,963;0;21;ja
+Signal Hill;Lenken und Turbo;1;42,930;0;21;ja
+Holo Park;Ohne Eingabe;14;70,194;8;5;nein
+Holo Park;Nur Turbo;10;61,105;11;7;nein
+Holo Park;Einsteiger;10;60,710;12;21;nein
+Holo Park;Präzises Lenken;9;60,217;1;20;ja
+Holo Park;Lenken und Turbo;1;48,070;0;21;ja
+Overpass;Ohne Eingabe;14;74,341;13;8;ja
+Overpass;Nur Turbo;14;66,883;12;3;ja
+Overpass;Einsteiger;10;62,433;10;22;ja
+Overpass;Präzises Lenken;9;61,394;0;22;ja
+Overpass;Lenken und Turbo;1;49,574;0;22;ja
+Gridlock;Ohne Eingabe;14;78,294;13;14;nein
+Gridlock;Nur Turbo;13;70,112;12;10;nein
+Gridlock;Einsteiger;14;71,105;15;27;ja
+Gridlock;Präzises Lenken;9;66,299;0;27;ja
+Gridlock;Lenken und Turbo;1;53,984;0;27;ja
+Midnight Run;Ohne Eingabe;14;84,966;11;11;nein
+Midnight Run;Nur Turbo;12;74,007;14;10;nein
+Midnight Run;Einsteiger;13;75,417;15;28;ja
+Midnight Run;Präzises Lenken;12;72,600;0;28;ja
+Midnight Run;Lenken und Turbo;1;58,062;0;29;ja
+Solstice;Ohne Eingabe;14;67,151;10;12;nein
+Solstice;Nur Turbo;11;60,582;11;8;nein
+Solstice;Einsteiger;12;60,679;9;21;ja
+Solstice;Präzises Lenken;13;60,894;0;21;ja
+Solstice;Lenken und Turbo;1;47,391;0;21;ja
+Redshift;Ohne Eingabe;14;71,217;12;7;nein
+Redshift;Nur Turbo;12;62,174;9;7;nein
+Redshift;Einsteiger;10;61,354;7;18;nein
+Redshift;Präzises Lenken;8;59,412;0;18;ja
+Redshift;Lenken und Turbo;1;49,654;0;19;ja
+Antares;Ohne Eingabe;14;70,074;8;6;ja
+Antares;Nur Turbo;14;64,438;10;5;ja
+Antares;Einsteiger;14;63,984;13;19;ja
+Antares;Präzises Lenken;12;61,575;0;19;ja
+Antares;Lenken und Turbo;1;49,886;0;19;ja
+Nova Port;Ohne Eingabe;14;81,709;10;9;nein
+Nova Port;Nur Turbo;14;76,420;14;5;nein
+Nova Port;Einsteiger;14;73,016;9;23;ja
+Nova Port;Präzises Lenken;12;71,458;0;24;ja
+Nova Port;Lenken und Turbo;1;58,525;0;24;ja
+Superflare;Ohne Eingabe;14;84,143;13;11;nein
+Superflare;Nur Turbo;14;76,679;19;8;nein
+Superflare;Einsteiger;11;72,335;13;26;ja
+Superflare;Präzises Lenken;10;70,502;0;27;ja
+Superflare;Lenken und Turbo;1;58,459;0;27;ja
+Eventide;Ohne Eingabe;14;84,313;15;7;ja
+Eventide;Nur Turbo;14;73,531;13;8;ja
+Eventide;Einsteiger;14;71,295;13;25;ja
+Eventide;Präzises Lenken;10;69,677;0;26;ja
+Eventide;Lenken und Turbo;1;57,512;0;26;ja
+Skyfall;Ohne Eingabe;14;94,727;16;10;nein
+Skyfall;Nur Turbo;14;83,814;17;9;nein
+Skyfall;Einsteiger;13;81,050;16;30;ja
+Skyfall;Präzises Lenken;9;78,206;0;30;ja
+Skyfall;Lenken und Turbo;1;63,535;0;30;ja
+Lightyear;Ohne Eingabe;14;90,781;13;14;ja
+Lightyear;Nur Turbo;14;81,062;11;11;ja
+Lightyear;Einsteiger;14;80,527;13;27;ja
+Lightyear;Präzises Lenken;11;78,580;0;27;ja
+Lightyear;Lenken und Turbo;1;63,334;0;28;ja
+Perihelion;Ohne Eingabe;14;98,317;20;7;nein
+Perihelion;Nur Turbo;14;84,017;16;9;nein
+Perihelion;Einsteiger;13;81,479;13;30;ja
+Perihelion;Präzises Lenken;8;77,688;1;30;ja
+Perihelion;Lenken und Turbo;1;63,510;0;30;ja
+Nebula Rush;Ohne Eingabe;14;90,161;10;13;nein
+Nebula Rush;Nur Turbo;8;76,356;11;15;nein
+Nebula Rush;Einsteiger;12;79,647;16;32;ja
+Nebula Rush;Präzises Lenken;6;75,535;0;32;ja
+Nebula Rush;Lenken und Turbo;1;62,415;0;32;ja
+Pulsar;Ohne Eingabe;14;96,588;14;4;ja
+Pulsar;Nur Turbo;14;85,419;14;3;ja
+Pulsar;Einsteiger;13;80,441;13;28;ja
+Pulsar;Präzises Lenken;9;77,446;0;28;ja
+Pulsar;Lenken und Turbo;1;63,108;0;28;ja
+Beyond Zero;Ohne Eingabe;14;92,777;14;11;nein
+Beyond Zero;Nur Turbo;14;83,188;12;8;nein
+Beyond Zero;Einsteiger;12;79,449;13;31;ja
+Beyond Zero;Präzises Lenken;7;76,705;0;31;ja
+Beyond Zero;Lenken und Turbo;1;64,640;0;31;ja

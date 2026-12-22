@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#211826" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%231a1523'/%3E%3Cpath d='M8 9h10l10 15-10 15H8l10-15zm14 0h10l10 15-10 15H22l10-15z' fill='%23ffdf18'/%3E%3C/svg%3E"
+    />
+    <title>Solar Rush 5 · Infinity</title>
+  </head>
+  <body>
+    <canvas id="game" aria-label="Solar Rush, 3D-Rennstrecke"></canvas>
+    <div id="shade"></div>
+    <main id="lobby" hidden>
+      <div id="home">
+        <h1><img src="./src/logo.svg" alt="Solar Rush" /></h1>
+        <nav aria-label="Hauptmenü">
+          <button class="strip primary" data-do="start">
+            <span data-i="race"></span><span id="startLabel">Rennen starten</span
+            ><span data-i="fast"></span>
+          </button>
+          <button class="strip onlineBtn" data-do="online">
+            <span data-i="globe"></span>Online<em>Ranglisten</em>
+          </button>
+          <button class="strip" data-do="atlas"><span data-i="track"></span>Strecke wählen</button>
+          <button class="strip cupBtn" data-do="modes">
+            <span data-i="trophy"></span>Spielmodi<em id="cupLabel"></em>
+          </button>
+          <button class="strip" data-do="garage"><span data-i="car"></span>Hangar</button>
+          <button class="strip rocketBtn" data-do="rocket">
+            <span data-i="rocket"></span>Raketenrennen
+          </button>
+        </nav>
+      </div>
+      <button id="career" data-do="career" title="Karriere">
+        <span data-i="trophy"></span><span id="rank"></span><i><b></b></i>
+      </button>
+      <div id="record"><span data-i="time"></span><b>Bestzeit</b><strong id="best"></strong></div>
+      <section id="track" aria-label="Streckenauswahl">
+        <button class="sq" data-do="prev" aria-label="Vorherige Strecke">
+          <span data-i="prev"></span>
+        </button>
+        <div class="route" aria-live="polite">
+          <div class="meta"><b id="index"></b><i></i><span id="distance"></span></div>
+          <strong id="title"></strong>
+          <div id="routeBadges"></div>
+        </div>
+        <button class="sq" data-do="next" aria-label="Nächste Strecke">
+          <span data-i="next"></span>
+        </button>
+      </section>
+    </main>
+    <aside id="top" hidden>
+      <button class="sq" data-do="controls" aria-label="Steuerung" title="Steuerung">
+        <span data-i="game"></span>
+      </button>
+      <button class="sq" data-do="sound" aria-label="Ton" title="Ton (M)"></button>
+      <button class="sq" data-do="settings" aria-label="Einstellungen" title="Einstellungen">
+        <span data-i="menu"></span>
+      </button>
+      <button class="sq" data-do="fullscreen" aria-label="Vollbild" title="Vollbild (F)">
+        <span data-i="expand"></span>
+      </button>
+    </aside>
+    <aside id="garage" hidden></aside>
+    <div id="hud" hidden>
+      <div id="hit"></div>
+      <div id="pos"></div>
+      <div id="lapInfo"></div>
+      <div id="radar"></div>
+      <div id="timing">
+        <div id="time"></div>
+        <div id="progress"><i></i></div>
+      </div>
+      <button class="sq" id="pause" data-do="pause" aria-label="Pause">
+        <span data-i="pause"></span>
+      </button>
+      <strong id="countdown"></strong>
+      <div id="notice"></div>
+      <div id="arsenal" hidden>
+        <strong id="danger"></strong>
+        <button data-hold="shield" aria-label="Schutzschild">
+          <span data-i="shield"></span><kbd>Q</kbd><b id="chargeLabel"></b><i></i>
+        </button>
+        <button data-hold="fire" aria-label="Rakete abfeuern">
+          <span data-i="rocket"></span><kbd>E</kbd><b id="ammoLabel"></b><i></i>
+        </button>
+      </div>
+      <div id="hints">
+        <span><kbd>←</kbd> <kbd>→</kbd> Lenken</span><span><kbd>Leertaste</kbd> Turbo</span
+        ><span><kbd>Esc</kbd> Pause</span>
+      </div>
+      <div id="speed"><strong></strong><span>km/h</span></div>
+      <div id="power">
+        <b><span data-i="boost"></span>Turbo</b>
+        <div id="energy"><i></i></div>
+      </div>
+      <div id="driving">
+        <div>
+          <button data-hold="left" aria-label="Links"><span data-i="prev"></span></button
+          ><button data-hold="right" aria-label="Rechts"><span data-i="next"></span></button>
+        </div>
+        <div>
+          <button data-hold="brake" aria-label="Bremse"><span data-i="brake"></span></button
+          ><button data-hold="boost" aria-label="Turbo"><span data-i="boost"></span></button>
+        </div>
+      </div>
+    </div>
+    <div id="modal" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section>
+    </div>
+    <div id="loading">
+      <div>
+        <img src="./src/logo.svg" alt="Solar Rush" />
+        <p>Triebwerke starten …</p>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

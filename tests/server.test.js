@@ -1,0 +1,98 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { raceApi, handle } from '../server/api.js'
+import { openDB } from '../server/sqlite.js'
+import { encode, decode } from '../src/protocol.js'
+import { Race, STEP, lanes, clamp } from '../src/race.js'
+import { tracks } from '../src/course.js'
+
+function setup(t) {
+  const db = openDB()
+  t.after(() => db.close())
+  return (pilot, op, now, params = {}) =>
+    raceApi(db, { op, track: 4, kit: 1, key: pilot.repeat(64), ...params }, now)
+}
+test('Room host, capacity, private listing, synchronized launch, stale packets and forged times', async (t) => {
+  const send = setup(t)
+  const { code } = await send('1', 'create', 1000)
+  assert.equal((await send('2', 'board', 1200)).rooms.length, 0)
+  await assert.rejects(send('1', 'go', 1300, { code }))
+  for (const id of '2345678') await send(id, 'join', 1400, { code })
+  await assert.rejects(send('9', 'join', 1500, { code }))
+  await assert.rejects(send('2', 'go', 1500, { code }))
+  const { start } = await send('1', 'go', 1600, { code })
+  assert.equal((await send('2', 'sync', 1700, { code })).start, start)
+  await assert.rejects(send('9', 'join', 1800, { code }))
+  const packet = { code, from: 0, inputs: Array(120).fill(356), finish: 1, ms: 1, s: 9999 }
+  await assert.rejects(send('3', 'drive', start - 10, packet))
+  await assert.rejects(send('2', 'drive', start + 300, { ...packet, inputs: [999999] }))
+  await send('2', 'drive', start + 500, packet)
+  const { players, id } = await send('2', 'drive', start + 500, packet)
+  assert.equal(players.find((p) => p.id === id).tick, 60)
+  assert.equal((await send('4', 'board', start + 700)).scores.length, 0)
+  await assert.rejects(send('2', 'drive', start + 12000, packet))
+})
+test('Each ranked course matches the client simulation, despite lost acknowledgements. Only best result counts.', async (t) => {
+  const send = setup(t)
+  let clock = 1
+  for (const track of tracks.keys()) {
+    for (const fast of [true, false]) {
+      const { start, code, id } = await send('a', 'trial', clock, { track })
+      const race = new Race(track, undefined, true)
+      race.chassis = 1
+      let from = 0,
+        my
+      while (!race.player.finish && from < 20000) {
+        const inputs = []
+        for (let i = 0; i < 240 && !race.player.finish; i++) {
+          const next = race.layout.find((e) => e.s > race.player.s - 6)
+          const cmd = encode({
+            steer: clamp(
+              ((next ? lanes[next.lane] : 0) - race.player.x - 0.09 * race.player.vx) * 0.5,
+              -1,
+              1
+            ),
+            boost: fast
+          })
+          inputs.push(cmd)
+          race.step(STEP, decode(cmd))
+        }
+        const stamp = start + Math.ceil(race.time * 1000) + 10
+        if (!from) await send('a', 'drive', stamp, { code, from, inputs })
+        my = (await send('a', 'drive', stamp, { code, from, inputs })).players.find((r) => r.id === id)
+        from += inputs.length
+        assert.equal(my.tick, from)
+        assert.ok(Math.abs(my.p.s - race.player.s) < 1e-6)
+      }
+      assert.ok(my.finish > 0)
+      assert.equal(my.finish, Math.round(1000 * race.player.finish))
+      const { scores } = await send('b', 'board', start + 150000, { track })
+      assert.equal(scores.length, 1)
+      if (fast) assert.equal(scores[0].ms, my.finish)
+      else assert.ok(scores[0].ms <= my.finish)
+      clock += 320000
+    }
+  }
+})
+test('Reject cross-origin submissions', async () => {
+  const res = await handle(
+    new Request('https://race.test/api/race', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://unknown.test' },
+      body: '{}'
+    })
+  )
+  assert.equal(res.status, 403)
+})
+
+test('Abandoned lobbies do not fill slots, and an inactive host is not advertised', async (t) => {
+  const send = setup(t)
+  const { code } = await send('1', 'create', 10000, { listed: true })
+  for (const id of '2345678') await send(id, 'join', 12000, { code })
+  await send('2', 'sync', 31000, { code })
+  assert.equal((await send('9', 'board', 33000)).rooms.length, 0)
+  await assert.rejects(send('9', 'join', 33000, { code }))
+  await send('1', 'sync', 33500, { code })
+  const joined = await send('9', 'join', 34000, { code })
+  assert.equal(joined.players.length, 3)
+})

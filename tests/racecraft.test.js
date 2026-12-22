@@ -1,0 +1,84 @@
+import test from 'node:test'
+import { strict as assert } from 'node:assert'
+import { drive } from '../src/ai.js'
+import { Race, STEP, lanes } from '../src/race.js'
+
+function scenario() {
+  const g = new Race(0)
+  const [r, traffic] = g.enemies
+  g.enemies = [r, traffic]
+  g.field = [r, traffic, g.player]
+  g.layout = []
+  Object.assign(r, { s: 1200, x: 0, v: 95, index: 1, lane: 1 })
+  Object.assign(g.player, { s: 1220, x: 0, v: 57 })
+  Object.assign(traffic, { s: 1180, x: lanes[0], v: 140 })
+  return { g, r, traffic }
+}
+
+test('A faster car approaching on the left forces a committed pass on the right', () => {
+  const { g, r } = scenario()
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passLane, 2)
+  assert.ok(r.vx > 0 && r.boost && r.slingshotUntil > 0)
+  g.player.s = 900
+  for (let i = 0; i < 30; i++) {
+    g.time += STEP
+    drive(g, r, 0, STEP, lanes)
+    assert.equal(r.passLane, 2)
+    assert.ok(r.passUntil > g.time)
+  }
+})
+
+test('A blocked pass or a narrow gate prevents a last-second lane change', () => {
+  const { g, r, traffic } = scenario()
+  g.field.push({ ...traffic, x: lanes[2] })
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passLane, null)
+  g.field.pop()
+  g.combat = {}
+  g.time = 0.25
+  r.evadeUntil = 0.8
+  g.layout[1] = { s: 1230, lane: 1, walls: [0, 2] }
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passLane, null)
+})
+
+test('Missile avoidance chooses a clear lane away from aim, only during combat', () => {
+  const { g, r, traffic } = scenario()
+  g.player.s = traffic.s = 900
+  r.evadeUntil = 0.6
+  r.evadeX = -3
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passLane, null)
+  g.combat = {}
+  g.time = 0.15
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passLane, 2)
+  assert.equal(r.evadeUntil, 0)
+  assert.equal(r.slingshotUntil, 0)
+})
+
+test('Driver styles retain different battery reserves before a pass', () => {
+  const { g, r, traffic } = scenario()
+  r.energy = 30
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.slingshotUntil, 0)
+  const other = scenario()
+  other.r.style = traffic.style
+  other.r.energy = 30
+  drive(other.g, other.r, 0, STEP, lanes)
+  assert.ok(other.r.slingshotUntil > 0)
+})
+
+test('Identical starts separate the three levels, with Sport the default', () => {
+  function distance(skill) {
+    const g = new Race(0)
+    g.skill = skill
+    for (let i = 0; i < 15 / STEP; i++) g.step(STEP, {})
+    return g.enemies.reduce((sum, r) => sum + r.s, 0)
+  }
+  const sport = distance('sport')
+  assert.equal(distance(), sport)
+  assert.ok(distance('rookie') < sport)
+  assert.ok(sport < distance('elite'))
+})

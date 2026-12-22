@@ -1,0 +1,145 @@
+#modal section:has(#net) {
+  width: min(534px, 94vw);
+}
+#net .net-pair,
+.net-head,
+.net-id,
+.net-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#net .net-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#net .net-pair .strip {
+  font-size: clamp(15px, 3.7vw, 20px);
+}
+#roomKey {
+  min-width: 0;
+  box-sizing: border-box;
+  width: 96%;
+  padding: 8px 14px;
+  background: #100e1e;
+  color: white;
+  letter-spacing: 2px;
+  font: 700 18px var(--sport);
+  text-transform: uppercase;
+  border: 1px solid #fff4;
+  user-select: text;
+  margin: 6px auto 0;
+}
+.net-id,
+.net-head {
+  font: 800 18px var(--sport);
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.net-id {
+  color: #7af3ff;
+  margin-bottom: 12px;
+}
+.net-head {
+  margin-top: 18px;
+  margin-bottom: 6px;
+}
+#net button:not(.strip):not(.option),
+#net a:not(.strip) {
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.net-row {
+  font-size: clamp(13px, 3.2vw, 16px);
+  padding: 9px 3px;
+  border-top: 1px solid #fff2;
+  font-variant-numeric: tabular-nums;
+}
+.net-row i {
+  width: 1.25em;
+}
+.net-row strong {
+  flex: 1;
+}
+.net-row.mine {
+  color: var(--gold);
+}
+#modal #net p {
+  margin: 12px 0 4px;
+  line-height: 1.35;
+}
+#netError {
+  color: #ffa192;
+}
+#netError:empty {
+  display: none;
+}
+#net button:disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+#net a.strip {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+@media (max-width: 400px) {
+  .net-row span {
+    display: none;
+  }
+  .net-head,
+  .net-id {
+    font-size: 16px;
+  }
+}
+#net .net-leagues .strip::before {
+  background: #244d5c;
+  border-bottom-color: #4acadd;
+}
+#net summary {
+  cursor: pointer;
+  padding: 0.65em 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.net-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #7af3ff;
+  font-weight: 700;
+  margin: 20px 0;
+}
+.net-search::before {
+  content: '';
+  display: block;
+  width: 1em;
+  height: 1em;
+  border: 3px solid #7af3ff44;
+  border-top-color: #7af3ff;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .net-search::before {
+    animation: net-spin 1s infinite linear;
+  }
+}
+@keyframes net-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 420px) {
+  #net .net-pair .strip {
+    font-size: clamp(13px, 3.9vw, 16px);
+    padding: 0 0.2em;
+  }
+  #net .net-pair {
+    gap: 4px;
+  }
+}

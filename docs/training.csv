@@ -1,0 +1,601 @@
+Strecke;Lauf;Mittlerer Fortschritt der 13 Gegner nach 20 s (m);Spielerplatz
+Sol Canyon;1;1786,86;1
+Sol Canyon;2;1792,20;1
+Sol Canyon;3;1824,96;1
+Sol Canyon;4;1838,40;1
+Sol Canyon;5;1834,03;1
+Sol Canyon;6;1855,83;1
+Neon Rift;1;1774,44;1
+Neon Rift;2;1810,06;1
+Neon Rift;3;1824,08;1
+Neon Rift;4;1864,12;1
+Neon Rift;5;1869,56;1
+Neon Rift;6;1877,65;1
+Helio Peaks;1;1792,74;1
+Helio Peaks;2;1876,36;1
+Helio Peaks;3;1853,92;1
+Helio Peaks;4;1889,01;1
+Helio Peaks;5;1917,95;1
+Helio Peaks;6;1921,71;1
+Neon Harbor;1;1858,26;1
+Neon Harbor;2;1894,39;1
+Neon Harbor;3;1911,92;1
+Neon Harbor;4;1943,75;1
+Neon Harbor;5;1930,59;1
+Neon Harbor;6;1956,01;1
+Velocity Bay;1;1849,57;1
+Velocity Bay;2;1863,22;1
+Velocity Bay;3;1916,47;1
+Velocity Bay;4;1926,18;1
+Velocity Bay;5;1910,21;1
+Velocity Bay;6;1909,35;1
+Ember Dunes;1;1844,79;1
+Ember Dunes;2;1840,39;1
+Ember Dunes;3;1866,07;1
+Ember Dunes;4;1879,29;1
+Ember Dunes;5;1916,46;1
+Ember Dunes;6;1900,83;1
+Prism Gate;1;1866,42;1
+Prism Gate;2;1915,78;1
+Prism Gate;3;1933,23;1
+Prism Gate;4;1941,25;1
+Prism Gate;5;1931,45;1
+Prism Gate;6;1961,91;1
+Cloud Atlas;1;1809,22;1
+Cloud Atlas;2;1807,09;1
+Cloud Atlas;3;1862,66;1
+Cloud Atlas;4;1853,26;1
+Cloud Atlas;5;1842,45;1
+Cloud Atlas;6;1860,89;1
+Copper Mesa;1;1921,69;1
+Copper Mesa;2;1949,13;1
+Copper Mesa;3;1951,17;1
+Copper Mesa;4;1965,97;1
+Copper Mesa;5;1964,14;1
+Copper Mesa;6;1983,78;1
+Polar Drift;1;1858,35;1
+Polar Drift;2;1885,40;1
+Polar Drift;3;1895,89;1
+Polar Drift;4;1930,09;1
+Polar Drift;5;1903,47;1
+Polar Drift;6;1950,37;1
+Rain District;1;1900,97;1
+Rain District;2;1898,89;1
+Rain District;3;1916,19;1
+Rain District;4;1940,46;1
+Rain District;5;1981,94;1
+Rain District;6;1977,93;1
+Ion Depths;1;1918,61;1
+Ion Depths;2;1934,97;1
+Ion Depths;3;1962,41;1
+Ion Depths;4;1950,74;1
+Ion Depths;5;1972,92;1
+Ion Depths;6;1969,08;1
+Cobalt Pass;1;1837,97;1
+Cobalt Pass;2;1838,29;1
+Cobalt Pass;3;1851,77;1
+Cobalt Pass;4;1844,51;1
+Cobalt Pass;5;1876,60;1
+Cobalt Pass;6;1867,43;1
+Mirage Run;1;1858,29;1
+Mirage Run;2;1878,68;1
+Mirage Run;3;1873,71;1
+Mirage Run;4;1878,30;1
+Mirage Run;5;1908,27;1
+Mirage Run;6;1893,39;1
+Jade Rift;1;1885,59;1
+Jade Rift;2;1886,56;1
+Jade Rift;3;1929,35;1
+Jade Rift;4;1949,05;2
+Jade Rift;5;1983,63;2
+Jade Rift;6;1955,85;3
+Solaris City;1;1926,85;1
+Solaris City;2;1957,68;1
+Solaris City;3;1985,78;1
+Solaris City;4;2004,40;1
+Solaris City;5;1993,32;1
+Solaris City;6;2002,96;1
+Titan Gorge;1;1894,21;1
+Titan Gorge;2;1895,82;1
+Titan Gorge;3;1921,14;1
+Titan Gorge;4;1928,74;1
+Titan Gorge;5;1974,17;1
+Titan Gorge;6;1993,98;1
+Silver Peak;1;1909,11;1
+Silver Peak;2;1941,08;1
+Silver Peak;3;1940,92;1
+Silver Peak;4;2000,00;1
+Silver Peak;5;2001,80;1
+Silver Peak;6;2004,70;1
+Binary Port;1;1938,93;1
+Binary Port;2;1980,80;1
+Binary Port;3;1992,45;1
+Binary Port;4;2043,33;1
+Binary Port;5;2034,40;1
+Binary Port;6;2039,80;1
+Crater Lake;1;1977,54;1
+Crater Lake;2;1937,04;1
+Crater Lake;3;1988,94;1
+Crater Lake;4;2012,09;1
+Crater Lake;5;2004,54;1
+Crater Lake;6;2010,60;1
+Obsidian Sky;1;1934,81;1
+Obsidian Sky;2;1976,92;1
+Obsidian Sky;3;1976,16;1
+Obsidian Sky;4;2024,90;1
+Obsidian Sky;5;2011,94;1
+Obsidian Sky;6;1986,62;1
+Helix Prime;1;1948,09;1
+Helix Prime;2;1980,65;1
+Helix Prime;3;1942,18;1
+Helix Prime;4;1970,17;1
+Helix Prime;5;1980,32;1
+Helix Prime;6;2000,06;1
+Inferno Ridge;1;1919,06;1
+Inferno Ridge;2;1945,01;1
+Inferno Ridge;3;1960,27;1
+Inferno Ridge;4;1976,21;1
+Inferno Ridge;5;1999,69;1
+Inferno Ridge;6;1981,61;1
+Zenith Zero;1;1934,26;1
+Zenith Zero;2;1956,69;1
+Zenith Zero;3;1952,01;1
+Zenith Zero;4;1994,54;1
+Zenith Zero;5;1969,29;1
+Zenith Zero;6;1977,11;1
+Luna Dock;1;1843,23;1
+Luna Dock;2;1819,02;1
+Luna Dock;3;1846,17;1
+Luna Dock;4;1857,29;1
+Luna Dock;5;1880,62;1
+Luna Dock;6;1862,22;1
+Tycho Rim;1;1854,68;1
+Tycho Rim;2;1840,32;1
+Tycho Rim;3;1877,75;1
+Tycho Rim;4;1894,97;1
+Tycho Rim;5;1898,16;1
+Tycho Rim;6;1870,49;1
+Sea of Dust;1;1826,00;1
+Sea of Dust;2;1888,11;1
+Sea of Dust;3;1910,56;1
+Sea of Dust;4;1927,98;1
+Sea of Dust;5;1942,79;1
+Sea of Dust;6;1944,20;1
+Apollo Run;1;1897,40;1
+Apollo Run;2;1913,18;1
+Apollo Run;3;1958,13;1
+Apollo Run;4;1939,61;1
+Apollo Run;5;1960,21;1
+Apollo Run;6;1948,29;1
+Moonfall;1;1910,98;1
+Moonfall;2;1953,30;1
+Moonfall;3;1980,55;1
+Moonfall;4;1942,62;1
+Moonfall;5;1994,59;1
+Moonfall;6;2001,52;1
+Umbra Crater;1;1941,99;1
+Umbra Crater;2;1951,54;1
+Umbra Crater;3;1967,36;1
+Umbra Crater;4;1979,37;1
+Umbra Crater;5;2019,52;1
+Umbra Crater;6;2025,97;1
+Mare Nox;1;1934,66;1
+Mare Nox;2;1910,31;1
+Mare Nox;3;1964,59;1
+Mare Nox;4;1949,84;1
+Mare Nox;5;1978,53;1
+Mare Nox;6;2005,93;1
+Dark Orbit;1;1983,11;1
+Dark Orbit;2;1984,24;1
+Dark Orbit;3;1965,76;1
+Dark Orbit;4;1973,46;1
+Dark Orbit;5;2014,43;1
+Dark Orbit;6;2044,44;1
+Coral Key;1;1822,49;1
+Coral Key;2;1852,54;1
+Coral Key;3;1853,72;1
+Coral Key;4;1880,04;1
+Coral Key;5;1889,98;1
+Coral Key;6;1922,44;1
+Reef Line;1;1795,22;1
+Reef Line;2;1850,15;1
+Reef Line;3;1865,04;1
+Reef Line;4;1867,02;1
+Reef Line;5;1875,95;1
+Reef Line;6;1859,88;1
+Tidal Pool;1;1835,77;1
+Tidal Pool;2;1864,63;1
+Tidal Pool;3;1891,40;1
+Tidal Pool;4;1900,39;1
+Tidal Pool;5;1907,60;1
+Tidal Pool;6;1900,47;1
+Blue Hole;1;1868,74;1
+Blue Hole;2;1895,04;1
+Blue Hole;3;1937,24;1
+Blue Hole;4;1937,21;1
+Blue Hole;5;1924,61;1
+Blue Hole;6;1959,25;1
+Manta Dive;1;1920,34;1
+Manta Dive;2;1925,83;1
+Manta Dive;3;1954,28;1
+Manta Dive;4;1968,45;1
+Manta Dive;5;1987,89;1
+Manta Dive;6;2004,42;1
+Deep Current;1;1888,66;1
+Deep Current;2;1946,14;1
+Deep Current;3;1947,87;1
+Deep Current;4;1937,41;1
+Deep Current;5;1934,56;1
+Deep Current;6;1958,34;1
+Riptide;1;1938,80;1
+Riptide;2;1940,59;1
+Riptide;3;1996,67;1
+Riptide;4;2018,39;1
+Riptide;5;2017,78;1
+Riptide;6;1983,76;1
+Abyssal Rift;1;1935,10;1
+Abyssal Rift;2;1958,84;1
+Abyssal Rift;3;1950,02;1
+Abyssal Rift;4;1992,52;1
+Abyssal Rift;5;1996,24;1
+Abyssal Rift;6;1974,53;1
+Cinder Rail;1;1794,20;1
+Cinder Rail;2;1805,36;1
+Cinder Rail;3;1839,24;1
+Cinder Rail;4;1842,66;1
+Cinder Rail;5;1884,22;1
+Cinder Rail;6;1877,13;1
+Lava Tube;1;1867,90;1
+Lava Tube;2;1922,56;1
+Lava Tube;3;1942,27;1
+Lava Tube;4;1939,93;1
+Lava Tube;5;1952,37;1
+Lava Tube;6;1980,68;1
+Ember Crown;1;1866,93;1
+Ember Crown;2;1908,45;1
+Ember Crown;3;1905,26;1
+Ember Crown;4;1925,31;1
+Ember Crown;5;1952,64;1
+Ember Crown;6;1922,66;1
+Magma Vein;1;1853,51;1
+Magma Vein;2;1851,97;1
+Magma Vein;3;1870,81;1
+Magma Vein;4;1891,41;1
+Magma Vein;5;1884,38;1
+Magma Vein;6;1900,53;1
+Ashfall;1;1898,02;1
+Ashfall;2;1901,77;1
+Ashfall;3;1928,78;1
+Ashfall;4;1946,01;1
+Ashfall;5;1960,55;1
+Ashfall;6;1970,89;1
+Caldera;1;1902,88;1
+Caldera;2;1951,63;1
+Caldera;3;1963,11;1
+Caldera;4;1985,36;1
+Caldera;5;1997,09;1
+Caldera;6;1992,47;1
+Firestorm;1;1909,13;1
+Firestorm;2;1949,12;1
+Firestorm;3;1966,67;1
+Firestorm;4;1980,30;1
+Firestorm;5;2001,26;1
+Firestorm;6;2019,31;1
+Rupture;1;1909,26;1
+Rupture;2;1948,45;1
+Rupture;3;1958,19;1
+Rupture;4;1980,81;1
+Rupture;5;1990,28;1
+Rupture;6;1988,78;1
+Frost Gate;1;1771,56;1
+Frost Gate;2;1819,94;1
+Frost Gate;3;1850,36;1
+Frost Gate;4;1847,82;1
+Frost Gate;5;1870,30;1
+Frost Gate;6;1900,01;1
+White Sands;1;1832,09;1
+White Sands;2;1838,25;1
+White Sands;3;1863,61;1
+White Sands;4;1911,16;1
+White Sands;5;1912,83;1
+White Sands;6;1912,18;1
+Ice Arch;1;1835,49;1
+Ice Arch;2;1915,39;1
+Ice Arch;3;1910,86;1
+Ice Arch;4;1903,80;1
+Ice Arch;5;1905,13;1
+Ice Arch;6;1930,07;1
+Glacier Run;1;1874,38;1
+Glacier Run;2;1903,20;1
+Glacier Run;3;1941,79;1
+Glacier Run;4;1966,13;1
+Glacier Run;5;1970,24;1
+Glacier Run;6;1993,21;1
+Aurora Bay;1;1900,86;1
+Aurora Bay;2;1910,68;1
+Aurora Bay;3;1915,41;1
+Aurora Bay;4;1960,04;1
+Aurora Bay;5;1971,94;1
+Aurora Bay;6;1983,55;2
+Arctic Gale;1;1927,59;1
+Arctic Gale;2;1964,20;1
+Arctic Gale;3;1997,74;1
+Arctic Gale;4;2002,83;1
+Arctic Gale;5;1986,77;1
+Arctic Gale;6;2000,91;1
+Winter Halo;1;1901,48;1
+Winter Halo;2;1925,11;1
+Winter Halo;3;1937,24;1
+Winter Halo;4;1945,62;1
+Winter Halo;5;1976,67;1
+Winter Halo;6;1982,75;1
+Zero Kelvin;1;1967,59;1
+Zero Kelvin;2;1992,20;1
+Zero Kelvin;3;1975,85;1
+Zero Kelvin;4;2030,94;1
+Zero Kelvin;5;2025,13;1
+Zero Kelvin;6;2013,98;1
+Sky Station;1;1847,49;1
+Sky Station;2;1873,44;1
+Sky Station;3;1900,27;1
+Sky Station;4;1906,47;1
+Sky Station;5;1903,49;1
+Sky Station;6;1908,54;1
+Relay One;1;1880,41;1
+Relay One;2;1895,72;1
+Relay One;3;1939,15;1
+Relay One;4;1913,77;1
+Relay One;5;1947,22;1
+Relay One;6;1994,63;1
+Gravity Well;1;1851,14;1
+Gravity Well;2;1897,06;1
+Gravity Well;3;1893,73;1
+Gravity Well;4;1914,25;1
+Gravity Well;5;1930,17;1
+Gravity Well;6;1940,25;1
+Dock Seven;1;1876,82;1
+Dock Seven;2;1969,73;1
+Dock Seven;3;1991,15;1
+Dock Seven;4;2007,64;1
+Dock Seven;5;2007,32;1
+Dock Seven;6;1997,83;1
+Star Bridge;1;1903,17;1
+Star Bridge;2;1922,60;1
+Star Bridge;3;1955,81;1
+Star Bridge;4;1987,41;1
+Star Bridge;5;1996,40;1
+Star Bridge;6;1994,77;1
+Halo Array;1;1924,48;1
+Halo Array;2;1935,12;1
+Halo Array;3;1950,90;1
+Halo Array;4;1967,33;1
+Halo Array;5;1948,68;1
+Halo Array;6;2001,96;1
+Singularity;1;1896,15;1
+Singularity;2;1939,49;1
+Singularity;3;1958,16;1
+Singularity;4;2004,19;1
+Singularity;5;1972,05;1
+Singularity;6;2001,12;1
+Orbital Lock;1;1932,33;1
+Orbital Lock;2;1957,64;1
+Orbital Lock;3;1984,03;1
+Orbital Lock;4;2002,63;1
+Orbital Lock;5;1999,44;1
+Orbital Lock;6;2000,54;1
+Dune Light;1;1846,38;1
+Dune Light;2;1862,64;1
+Dune Light;3;1898,68;1
+Dune Light;4;1910,36;1
+Dune Light;5;1903,47;1
+Dune Light;6;1893,77;1
+Dust Bowl;1;1874,24;1
+Dust Bowl;2;1889,93;1
+Dust Bowl;3;1885,01;1
+Dust Bowl;4;1896,63;1
+Dust Bowl;5;1894,88;1
+Dust Bowl;6;1911,12;1
+Echo Mesa;1;1874,15;1
+Echo Mesa;2;1884,70;1
+Echo Mesa;3;1906,13;1
+Echo Mesa;4;1881,11;1
+Echo Mesa;5;1921,60;1
+Echo Mesa;6;1932,30;1
+Dry River;1;1847,30;1
+Dry River;2;1847,38;1
+Dry River;3;1865,35;1
+Dry River;4;1862,49;1
+Dry River;5;1891,32;1
+Dry River;6;1893,45;1
+Copper Road;1;1919,99;1
+Copper Road;2;1967,33;1
+Copper Road;3;2003,49;1
+Copper Road;4;1985,27;1
+Copper Road;5;2032,91;1
+Copper Road;6;2035,08;1
+Amber Arch;1;1924,32;1
+Amber Arch;2;1968,71;1
+Amber Arch;3;1975,27;1
+Amber Arch;4;1986,88;1
+Amber Arch;5;1989,02;1
+Amber Arch;6;2017,14;1
+Sandstorm;1;1959,33;1
+Sandstorm;2;1988,10;1
+Sandstorm;3;1990,15;1
+Sandstorm;4;2035,06;1
+Sandstorm;5;2040,31;1
+Sandstorm;6;2039,55;1
+Red Horizon;1;1994,81;1
+Red Horizon;2;2024,58;1
+Red Horizon;3;2043,83;1
+Red Horizon;4;2028,94;1
+Red Horizon;5;2057,75;1
+Red Horizon;6;2071,51;1
+Opal Gate;1;1844,19;1
+Opal Gate;2;1849,84;1
+Opal Gate;3;1856,51;1
+Opal Gate;4;1863,15;1
+Opal Gate;5;1886,24;1
+Opal Gate;6;1879,81;1
+Quartz Run;1;1852,67;1
+Quartz Run;2;1882,76;1
+Quartz Run;3;1900,42;1
+Quartz Run;4;1906,76;1
+Quartz Run;5;1919,42;1
+Quartz Run;6;1942,78;1
+Crystal Vault;1;1853,07;1
+Crystal Vault;2;1854,07;1
+Crystal Vault;3;1903,88;1
+Crystal Vault;4;1901,72;1
+Crystal Vault;5;1901,32;1
+Crystal Vault;6;1944,92;1
+Jade Mirror;1;1893,88;1
+Jade Mirror;2;1901,91;1
+Jade Mirror;3;1932,67;1
+Jade Mirror;4;1936,23;1
+Jade Mirror;5;1951,15;1
+Jade Mirror;6;1926,96;1
+Amethyst;1;1927,80;1
+Amethyst;2;1933,57;1
+Amethyst;3;1951,98;1
+Amethyst;4;1977,55;1
+Amethyst;5;1988,42;1
+Amethyst;6;1999,18;1
+Shardline;1;1907,27;1
+Shardline;2;1922,18;1
+Shardline;3;1928,30;1
+Shardline;4;1932,61;1
+Shardline;5;1962,86;1
+Shardline;6;1979,96;1
+Onyx Prism;1;1898,40;1
+Onyx Prism;2;1925,95;1
+Onyx Prism;3;1961,31;1
+Onyx Prism;4;1965,23;1
+Onyx Prism;5;1994,67;1
+Onyx Prism;6;2009,75;1
+Diamond Core;1;1913,55;1
+Diamond Core;2;1972,44;1
+Diamond Core;3;1946,92;1
+Diamond Core;4;1983,61;1
+Diamond Core;5;1988,09;1
+Diamond Core;6;1987,89;1
+Metro East;1;1808,67;1
+Metro East;2;1782,80;1
+Metro East;3;1801,74;1
+Metro East;4;1823,46;1
+Metro East;5;1863,57;1
+Metro East;6;1859,37;1
+Cloud Nine;1;1843,97;1
+Cloud Nine;2;1882,00;1
+Cloud Nine;3;1906,63;1
+Cloud Nine;4;1933,55;1
+Cloud Nine;5;1916,59;1
+Cloud Nine;6;1915,03;1
+Arcade Row;1;1858,32;1
+Arcade Row;2;1904,79;1
+Arcade Row;3;1937,78;1
+Arcade Row;4;1956,78;1
+Arcade Row;5;1972,49;1
+Arcade Row;6;1969,76;1
+Signal Hill;1;1876,20;1
+Signal Hill;2;1906,01;1
+Signal Hill;3;1924,74;1
+Signal Hill;4;1918,21;1
+Signal Hill;5;1954,02;1
+Signal Hill;6;1969,41;1
+Holo Park;1;1870,75;1
+Holo Park;2;1936,61;1
+Holo Park;3;1956,74;1
+Holo Park;4;1966,67;1
+Holo Park;5;1962,62;1
+Holo Park;6;2005,95;1
+Overpass;1;1903,29;1
+Overpass;2;1961,56;1
+Overpass;3;1958,36;1
+Overpass;4;1978,55;1
+Overpass;5;2010,12;1
+Overpass;6;2024,90;1
+Gridlock;1;1950,85;1
+Gridlock;2;1960,81;1
+Gridlock;3;1981,29;1
+Gridlock;4;1974,10;1
+Gridlock;5;2018,61;1
+Gridlock;6;2013,98;1
+Midnight Run;1;1937,40;1
+Midnight Run;2;1956,29;1
+Midnight Run;3;1961,50;1
+Midnight Run;4;1976,24;1
+Midnight Run;5;2013,31;1
+Midnight Run;6;2019,25;1
+Solstice;1;1901,88;1
+Solstice;2;1941,12;1
+Solstice;3;1971,97;1
+Solstice;4;1972,51;1
+Solstice;5;1986,34;1
+Solstice;6;1972,43;1
+Redshift;1;1885,35;1
+Redshift;2;1893,67;1
+Redshift;3;1933,86;1
+Redshift;4;1930,38;1
+Redshift;5;1951,89;1
+Redshift;6;1949,28;3
+Antares;1;1890,18;1
+Antares;2;1887,51;1
+Antares;3;1912,53;1
+Antares;4;1966,15;1
+Antares;5;1972,15;1
+Antares;6;1988,01;1
+Nova Port;1;1933,37;1
+Nova Port;2;1958,20;1
+Nova Port;3;1979,89;1
+Nova Port;4;1999,81;1
+Nova Port;5;2026,23;1
+Nova Port;6;2016,24;1
+Superflare;1;1908,81;1
+Superflare;2;1927,67;1
+Superflare;3;1958,49;1
+Superflare;4;1973,08;2
+Superflare;5;1968,75;1
+Superflare;6;2005,37;4
+Eventide;1;1865,90;1
+Eventide;2;1905,11;1
+Eventide;3;1934,73;1
+Eventide;4;1946,50;1
+Eventide;5;1933,89;1
+Eventide;6;1974,57;1
+Skyfall;1;1874,59;1
+Skyfall;2;1943,77;1
+Skyfall;3;1951,56;1
+Skyfall;4;1936,76;1
+Skyfall;5;1975,18;1
+Skyfall;6;1966,58;1
+Lightyear;1;1934,30;1
+Lightyear;2;1986,10;1
+Lightyear;3;1989,79;1
+Lightyear;4;1981,58;1
+Lightyear;5;2026,77;1
+Lightyear;6;2031,32;1
+Perihelion;1;1928,74;1
+Perihelion;2;1975,53;1
+Perihelion;3;2022,14;1
+Perihelion;4;2017,59;1
+Perihelion;5;2023,71;1
+Perihelion;6;2063,01;1
+Nebula Rush;1;1920,79;1
+Nebula Rush;2;1958,12;1
+Nebula Rush;3;1989,74;1
+Nebula Rush;4;2012,14;1
+Nebula Rush;5;1983,95;1
+Nebula Rush;6;2011,99;1
+Pulsar;1;1955,36;1
+Pulsar;2;1965,89;1
+Pulsar;3;2016,39;1
+Pulsar;4;2034,22;1
+Pulsar;5;2026,17;1
+Pulsar;6;2044,73;1
+Beyond Zero;1;1947,90;1
+Beyond Zero;2;1940,73;1
+Beyond Zero;3;1967,84;1
+Beyond Zero;4;1975,88;1
+Beyond Zero;5;1963,98;1
+Beyond Zero;6;1996,66;1

@@ -1,0 +1,39 @@
+{
+  "name": "solar-rush",
+  "version": "5.0.0",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "vite",
+    "start": "node server/local.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "format": "prettier --write server/*.js src/*.js src/*.css tests/*.js tests/*.mjs vite.config.js index.html",
+    "balance": "node tests/balance.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test:network": "node tests/network.mjs",
+    "test:touch": "node tests/touch.mjs",
+    "test:ghost": "node tests/ghost-browser.mjs",
+    "test:visual": "node tests/look.mjs",
+    "test:tour": "node tests/tour.mjs",
+    "test:workshop": "node tests/workshop.mjs",
+    "test:upgrade": "node tests/upgrade.mjs",
+    "test:rocket": "node tests/rocket.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "private": true
+}

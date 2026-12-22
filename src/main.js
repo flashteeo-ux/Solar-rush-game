@@ -1,0 +1,937 @@
+import { extraModes } from './extra.js'
+import { sponsorScreen, sponsorAction, sponsorReward } from './sponsor.js'
+import './sponsor.css'
+import { observe, remember, twinRun } from './twin.js'
+import { makeChase, chaseStatus, chaseSummary } from './chase.js'
+import { train, learn } from './ai.js'
+import { atlasScreen, trackBadges, dialog } from './panels.js'
+import { onlineHub } from './online.js'
+import { editorScreen } from './editor.js'
+import { photoMode } from './photo.js'
+import './photo.css'
+import './editor.css'
+import { mountWorkshop } from './workshop.js'
+import { award, contractsScreen } from './career.js'
+import { modeStatus } from './modes.js'
+import { modeScreen, knockoutScreen, isSpecial } from './events.js'
+import './workshop.css'
+import './career.css'
+import './events.css'
+import { complete, cupLength } from './cup.js'
+import { cupScreen, careerScreen } from './panels.js'
+import { dailyRace } from './daily.js'
+import { dailyScreen } from './panels.js'
+import { sampleReplay } from './replay.js'
+import './style.css'
+import './panels.css'
+import './season.css'
+import './infinity.css'
+import { initCombat, tickCombat } from './combat.js'
+import { combatHud, combatBrief, skills } from './infinity.js'
+import { Race, STEP, clamp } from './race.js'
+import { tracks } from './course.js'
+import { icon } from './icons.js'
+import { createWorld } from './scene.js'
+import { loadProfile, formatTime, getRecord, record, save, unlocked } from './profile.js'
+import { AudioEngine } from './audio.js'
+import { setupInput } from './input.js'
+import { objective } from './challenges.js'
+import {
+  settingsScreen,
+  closeDialog,
+  creditsScreen,
+  helpScreen,
+  pauseScreen,
+  finishScreen,
+  garageScreen
+} from './panels.js'
+
+const $ = (s) => document.querySelector(s)
+const $$ = (s) => document.querySelectorAll(s)
+const show = (id, visible) => ($(id).hidden = !visible)
+const profile = loadProfile()
+const audio = new AudioEngine()
+const online = onlineHub(profile, launchOnline, (lost) => {
+  if (lost) {
+    setMode('finish')
+  } else {
+    home()
+    overlay = 'online'
+  }
+})
+function launchOnline(room) {
+  game = new Race(room.track, event, true)
+  game.online = room
+  game.chassis = profile.chassis
+  game.wide = profile.wide
+  audio.setTrack(game.track.theme, game.track.world)
+  world.setTrack(game)
+  start()
+  return game
+}
+const driving = () => mode === 'countdown' || mode === 'race'
+let world, game, input
+let mode = 'loading',
+  overlay = '',
+  pausedMode
+let time = 0,
+  menu = 1,
+  count = 0,
+  noticeUntil = 0,
+  turbo = 0,
+  rotation = 0,
+  preview = profile.paint
+let lastFrame = 0,
+  carry = 0,
+  lastPaint = 0,
+  slow = 0,
+  scale = 1
+const controls = {}
+
+function sound() {
+  audio.setSound(profile.sound && !profile.mute)
+  audio.setMusic(profile.music && !profile.mute)
+  const enabled = !profile.mute && (profile.music || profile.sound)
+  const button = $('[data-do=sound]')
+  button.innerHTML = icon(enabled ? 'sound' : 'mute')
+  button.setAttribute('aria-pressed', String(enabled))
+  button.title = (enabled ? 'Stummschalten' : 'Ton einschalten') + ' (M)'
+}
+function showTrack() {
+  $('#rank').textContent = 'Level ' + String(1 + Math.floor(profile.xp / 500)).padStart(2, '0')
+  $('#career b').style.width = (profile.xp % 500) / 5 + '%'
+  $('#cupLabel').textContent =
+    profile.rounds.length === cupLength
+      ? 'Finale'
+      : profile.rounds.length
+        ? profile.rounds.length + '/' + cupLength
+        : 'Cup'
+
+  $('#index').textContent =
+    'Strecke ' + String(profile.index + 1).padStart(2, '0') + ' / ' + tracks.length
+  $('#distance').textContent = (game.track.length / 1000).toFixed(1).replace('.', ',') + ' km'
+  $('#title').textContent = game.track.name
+  $('#best').textContent = formatTime(getRecord(profile)?.time)
+  $('#routeBadges').innerHTML = trackBadges(profile)
+  $('#startLabel').textContent = profile.solo ? 'Zeitfahren' : 'Rennen starten'
+}
+function selectTrack(n) {
+  const index = (n + tracks.length) % tracks.length
+  const rebuild = game?.custom || game?.daily || game?.variant !== index
+  profile.index = index
+  game = new Race(index, event, profile.solo)
+  game.chassis = profile.chassis
+  game.wide = profile.wide
+  audio.setTrack(game.track.theme, game.track.world)
+  if (rebuild) world.setTrack(game)
+  showTrack()
+}
+function setMode(next) {
+  mode = next
+  document.body.dataset.mode = mode
+  show('#lobby', mode === 'menu')
+  show('#top', mode === 'menu' || mode === 'garage')
+  show('#garage', mode === 'garage')
+  show('#hud', driving())
+  $('#shade').style.opacity = mode === 'menu' || mode === 'garage' ? '1' : '0'
+  audio.setMode(mode === 'garage' ? 'menu' : mode)
+  input.reset()
+  document.activeElement?.blur()
+  lastPaint = 0
+}
+function home() {
+  overlay = ''
+  closeDialog()
+  rotation = 0
+  turbo = 0
+  menu = 1
+  online.cancel()
+  if (game.chase || game.twin || game.cup || game.daily || game.custom || game.online || isSpecial(game))
+    selectTrack(profile.index)
+  game.reset()
+  world.paint(profile.paint, profile.workshop)
+  showTrack()
+  setMode('menu')
+}
+function referenceRun() {
+  if (game.twin) return game.twin
+  if (game.chase) return null
+  if (game.online || game.custom || isSpecial(game)) return null
+  if (game.daily) return profile.daily?.day === game.daily ? profile.daily.run : null
+  return game.cup ? profile.records[game.variant] : getRecord(profile)
+}
+let sprint
+function start(skip = false) {
+  overlay = ''
+  closeDialog()
+  world.paint(profile.paint, profile.workshop)
+  menu = skip ? 0 : 1
+  rotation = 0
+  turbo = 0
+  game.reset()
+  game.skill = profile.skill
+  if (game.armed) initCombat(game)
+  $('#arsenal').hidden = !game.armed
+  document.body.classList.toggle('armed', !!game.armed)
+  game.airborne = false
+  game.cockpit = profile.cockpit
+  train(game, profile.learning)
+  game.ghost = game.solo ? referenceRun()?.replay : null
+  count = game.online ? (game.online.at - performance.now()) / 1000 : skip ? 1.45 : 3.15
+  lastFrame = 0
+  carry = 0
+  setMode('countdown')
+  $('#lapInfo').textContent = game.cup
+    ? 'GP · ' + (game.variant + 1) + '/' + cupLength
+    : game.online
+      ? 'Live · ' + game.track.name
+      : game.track.name
+  $('#radar').innerHTML = (game.online?.players || game.field)
+    .map((_, i) => '<i class="p' + i + '"></i>')
+    .join('')
+  $('#radar').hidden = game.online ? game.online.players.length < 2 : game.solo
+  controls.notice.textContent = game.chase
+    ? game.pursuit
+      ? 'Entkomme der Polizei'
+      : 'Erreiche den Kontrollpunkt'
+    : game.twin
+      ? 'Schlage deinen KI-Zwilling'
+      : game.custom
+        ? 'Testflug · Eigene Strecke'
+        : game.online
+          ? 'Online · Ohne Kontakt'
+          : game.daily
+            ? 'Silber · 25 Sekunden'
+            : objective(game.variant)
+  if (Object.hasOwn(extraModes, game.rule)) controls.notice.textContent = extraModes[game.rule][1]
+  if (game.armed) {
+    controls.notice.textContent = navigator.maxTouchPoints
+      ? 'Rakete und Schild antippen'
+      : 'E · Rakete   Q · Schild'
+    $('#lapInfo').textContent = 'Raketen · ' + skills[game.skill]
+  }
+  controls.notice.className = 'goal'
+  controls.count.textContent = ''
+  noticeUntil = time + count
+  hud()
+}
+function pause(automatic = false) {
+  if (!driving()) return
+  if (game.online) {
+    if (automatic) return
+    if (overlay === 'retire') {
+      overlay = ''
+      closeDialog()
+      return
+    }
+    overlay = 'retire'
+    dialog(
+      'Aussteigen?',
+      '<p>Das Online-Rennen läuft weiter.</p><button class="strip primary" data-do="back">Weiterfahren</button><button class="strip" data-do="home">Rennen verlassen</button>',
+      true,
+      'Online'
+    )
+    return
+  }
+  pausedMode = mode
+  setMode('pause')
+  pauseScreen(game)
+}
+function resume() {
+  if (mode !== 'pause') return
+  overlay = ''
+  closeDialog()
+  lastFrame = 0
+  setMode(pausedMode)
+}
+function message(text, cls = '', duration = 0.95) {
+  controls.notice.textContent = text
+  controls.notice.className = cls
+  noticeUntil = time + duration
+}
+function event(name, value) {
+  audio.play(name)
+  if (name === 'split') {
+    const delta = game.time - referenceRun()?.splits[value]
+    if (Number.isFinite(delta))
+      message(
+        (delta > 0 ? '+' : '') + delta.toFixed(3).replace('.', ',') + ' s',
+        delta > 0 ? 'loss' : 'gain',
+        1.4
+      )
+    else message((value + 1) * 25 + ' %  ·  ' + formatTime(game.time), '', 1.1)
+  }
+  if (name === 'strike') message('Treffer · ' + value, 'gain')
+  if (name === 'missileHit') message('Raketentreffer', 'loss')
+  if (name === 'block') message('Abgewehrt!', 'gain')
+  if (name === 'dodge') message('Ausgewichen!', 'gain')
+  if (name === 'hit') message(value + '!', 'loss', 0.73)
+  if (name === 'pad') message('Turbo +30', 'gain', 0.74)
+  if (name === 'drift') message(value ? 'Drift +' + value : 'Drift · Turbo voll', 'gain', 0.8)
+  if (name === 'knockout') {
+    setMode('finish')
+    knockoutScreen(game)
+    return
+  }
+  if (name === 'cut') message(value + ' übrig', 'gain', 0.85)
+  if (game.chase && (name === 'caught' || name === 'finish')) {
+    setMode('finish')
+    const relay = game.chase === 'relay'
+    const passed = name === 'finish'
+    const title = relay
+      ? passed
+        ? 'Etappe geschafft'
+        : 'Zeit abgelaufen'
+      : passed
+        ? 'Entkommen'
+        : 'Gestellt'
+    dialog(
+      title,
+      '<p>' +
+        chaseSummary(game) +
+        '</p>' +
+        (relay && passed
+          ? '<button class="strip primary" data-do="continueRelay">Nächste Etappe</button>'
+          : '') +
+        '<button data-do="restart" class="strip">Erneut versuchen</button><button class="strip" data-do="home">Hauptmenü</button>',
+      false,
+      game.track.name
+    )
+    return
+  }
+  if (name === 'finish') {
+    if (game.twin) {
+      setMode('finish')
+      const delta = game.player.finish - game.twin.time
+      dialog(
+        delta < 0 ? 'Zwilling besiegt' : delta > 0 ? 'Zwilling gewinnt' : 'Gleichstand',
+        '<p>Du · ' +
+          formatTime(game.player.finish) +
+          '</p><p>KI-Zwilling · ' +
+          formatTime(game.twin.time) +
+          '</p><button class="strip primary" data-do="restart">Nochmal</button><button class="strip" data-do="home">Hauptmenü</button>',
+        false,
+        game.track.name
+      )
+      return
+    }
+    if (game.custom) {
+      setMode('finish')
+      dialog(
+        'Testflug',
+        '<p>' +
+          formatTime(game.player.finish) +
+          ' · ' +
+          game.pads +
+          ' Turbofelder · ' +
+          game.hits +
+          ' Treffer</p><button data-do="restart" class="strip primary">Nochmal</button><button data-do="editAgain" class="strip">Zum Editor</button><button class="strip" data-do="home">Hauptmenü</button>',
+        false,
+        game.track.name
+      )
+      return
+    }
+    if (game.online) {
+      overlay = ''
+      setMode('finish')
+      online.showResult()
+      return
+    }
+    remember(profile, game)
+    learn(game, profile.learning)
+    const xp = complete(profile, game) + award(profile, game)
+    const cr = sponsorReward(profile, game)
+    const previous = referenceRun()
+    let result
+    if (game.daily) {
+      const best = !previous || game.player.finish < previous.time
+      if (best)
+        profile.daily = {
+          day: game.daily,
+          run: { time: game.player.finish, splits: game.splitTimes, replay: game.replay }
+        }
+      result = { best, previous: previous?.time, saved: save(profile) }
+    } else if (isSpecial(game)) result = { saved: save(profile) }
+    else result = record(profile, game)
+    result.baseline = previous
+    result.cr = cr
+    result.xp = xp
+    result.profile = profile
+    setMode('finish')
+    if (result.best) audio.play('best')
+    finishScreen(game, result)
+  }
+}
+function settings() {
+  overlay = 'settings'
+  settingsScreen(profile, mode === 'pause')
+}
+function back() {
+  if (game.photo) {
+    game.photo.close()
+    return
+  }
+  if (mode === 'garage' && !overlay && $('#workshop')) {
+    $('#done').click()
+    return
+  }
+  if (overlay === 'online') online.cancel()
+  if (overlay === 'credits') {
+    settings()
+    return
+  }
+  if (overlay) {
+    overlay = ''
+    if (mode === 'pause') pauseScreen(game)
+    else closeDialog()
+    return
+  }
+  if (mode === 'pause') resume()
+  else if (mode === 'garage' || mode === 'finish') home()
+  else if (driving()) pause()
+}
+function garage(paint) {
+  preview = paint
+  world.paint(paint, paint === profile.paint ? profile.workshop : null)
+  garageScreen(profile, paint)
+  mountWorkshop(
+    profile,
+    () => {
+      world.paint(profile.paint, profile.workshop)
+      save(profile)
+    },
+    paint
+  )
+}
+function changeResolution() {
+  scale = profile.quality === 2 ? 0.64 : 1
+  slow = 0
+  world.resize(scale)
+}
+function action(name, id) {
+  if (mode === 'loading' || (game?.photo && name !== 'back')) return
+  if (name === 'photo' && mode === 'pause' && !game.online) {
+    closeDialog()
+    overlay = 'photo'
+    photoMode(game, () => {
+      overlay = ''
+      pauseScreen(game)
+    })
+    return
+  }
+  if (name === 'twin') {
+    const twin = twinRun(profile, profile.index, profile.chassis)
+    if (!twin) {
+      dialog(
+        'Training nötig',
+        '<p>Fahre zuerst ein klassisches Rennen oder ein Zeitfahren auf ' +
+          game.track.name +
+          '. Dein Zwilling lernt dabei aus deiner Spurwahl und deinem Turboeinsatz.</p><button class="strip primary" data-do="start">Training starten</button><button class="strip" data-do="modes">Spielmodi</button>',
+        true,
+        'KI-Zwilling'
+      )
+      return
+    }
+    game = new Race(profile.index, event, true)
+    game.twin = twin
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    start()
+    return
+  }
+  if (name === 'pursuit' || name === 'relay' || name === 'continueRelay') {
+    const leg = name === 'continueRelay'
+    game = makeChase(
+      leg ? 'relay' : name,
+      leg ? (game.variant + 1) % tracks.length : profile.index,
+      event,
+      leg ? game : undefined
+    )
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    audio.setTrack(game.track.theme, game.track.world)
+    world.setTrack(game)
+    start()
+    return
+  }
+  if (name === 'editor' || name === 'editAgain') {
+    if (name === 'editAgain') home()
+    overlay = 'editor'
+    editorScreen(profile, dialog, (g) => {
+      game = g
+      game.emit = event
+      game.chassis = profile.chassis
+      game.wide = profile.wide
+      audio.setTrack(game.track.theme, game.track.world)
+      world.setTrack(game)
+      start()
+    })
+    return
+  }
+  if (name === 'sound') {
+    if (!profile.sound && !profile.music) {
+      profile.sound = profile.music = true
+      profile.mute = false
+    } else profile.mute = !profile.mute
+    sound()
+    save(profile)
+    if (driving()) message(profile.mute ? 'Ton aus' : 'Ton an')
+    return
+  }
+  if (name === 'fullscreen') {
+    const res = document.fullscreenElement
+      ? document.exitFullscreen?.()
+      : document.documentElement.requestFullscreen?.()
+    res?.catch(() => {
+      $('[data-do=fullscreen]').hidden = true
+    })
+    return
+  }
+  if (name === 'back') {
+    back()
+    return
+  }
+  if (name === 'pause') {
+    pause()
+    return
+  }
+  if (name === 'resume') {
+    resume()
+    return
+  }
+  if (name === 'home') {
+    home()
+    return
+  }
+  if (name === 'online') {
+    overlay = 'online'
+    online.open()
+    return
+  }
+  if (name === 'atlas') {
+    overlay = 'atlas'
+    atlasScreen(profile)
+    return
+  }
+  if (name === 'pick') {
+    selectTrack(id)
+    save(profile)
+    back()
+    return
+  }
+  if (name === 'contracts') {
+    overlay = 'contracts'
+    contractsScreen(profile, dialog)
+    return
+  }
+  if (name === 'modes') {
+    overlay = 'modes'
+    modeScreen(profile)
+    return
+  }
+  if ([...Object.keys(extraModes), 'boss', 'team', 'elimination'].includes(name)) {
+    game = new Race(profile.index, event, false)
+    game.rule = name
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    start()
+    return
+  }
+  if (name === 'rocket') {
+    overlay = 'brief'
+    combatBrief(profile, dialog)
+    return
+  }
+  if (name === 'launchRocket') {
+    game = new Race(profile.index, event, false)
+    game.armed = true
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    start()
+    return
+  }
+  if (name === 'daily') {
+    overlay = 'daily'
+    sprint = dailyRace(event)
+    dailyScreen(profile, sprint)
+    return
+  }
+  if (name === 'launchDaily') {
+    game = sprint
+    game.wide = profile.wide
+    audio.setTrack(game.track.theme, game.track.world)
+    world.setTrack(game)
+    start()
+    return
+  }
+  if (name === 'cup') {
+    overlay = 'cup'
+    cupScreen(profile)
+    return
+  }
+  if (name === 'career') {
+    overlay = 'career'
+    careerScreen(profile)
+    return
+  }
+  if (name === 'runCup') {
+    if (profile.rounds.length === cupLength) profile.rounds = []
+    const solo = profile.solo
+    profile.solo = false
+    selectTrack(profile.rounds.length)
+    profile.solo = solo
+    game.cup = true
+    start()
+    return
+  }
+  if (name === 'kit') {
+    profile.chassis = id
+    game.chassis = id
+    save(profile)
+    garage(preview)
+    document.querySelector('[data-do=kit][data-id="' + id + '"]').focus({ preventScroll: true })
+    return
+  }
+  if (name === 'camera') {
+    const next = profile.cockpit ? 0 : profile.wide ? 2 : 1
+    profile.cockpit = game.cockpit = next === 2
+    profile.wide = game.wide = next === 1
+    save(profile)
+    if (overlay === 'settings') {
+      settings()
+      $('[data-do=camera]').focus({ preventScroll: true })
+    } else if (driving()) message(game.cockpit ? 'Cockpit' : game.wide ? 'Weite Kamera' : 'Nahkamera')
+    return
+  }
+  if (name === 'start') {
+    start()
+    return
+  }
+  if (name === 'restart') {
+    if (game.online || (game.cup && mode === 'finish')) return
+    start(true)
+    return
+  }
+  if (name === 'advance') {
+    const rule = game.armed ? 'launchRocket' : isSpecial(game) ? game.rule : null
+    selectTrack(profile.index + 1)
+    save(profile)
+    if (rule) return action(rule)
+    start()
+    return
+  }
+  if (name === 'prev' || name === 'next') {
+    if (mode === 'menu' && !overlay) {
+      selectTrack(profile.index + (name === 'prev' ? -1 : 1))
+      save(profile)
+    }
+    return
+  }
+  if (name === 'settings') {
+    settings()
+    return
+  }
+  if (name === 'controls') {
+    overlay = 'help'
+    helpScreen()
+    return
+  }
+  if (name === 'credits') {
+    overlay = 'credits'
+    creditsScreen()
+    return
+  }
+  if (name === 'skill' && (overlay === 'settings' || overlay === 'brief')) {
+    const keys = Object.keys(skills)
+    profile.skill = keys[(keys.indexOf(profile.skill) + 1) % keys.length]
+    save(profile)
+    if (overlay === 'brief') combatBrief(profile, dialog)
+    else settings()
+    $('#modal [data-do=skill]').focus({ preventScroll: true })
+    return
+  }
+  if (overlay === 'settings') {
+    if (name === 'sfx' || name === 'music') {
+      const key = name === 'music' ? 'music' : 'sound'
+      if (profile.mute) {
+        profile.sound = profile.music = false
+        profile.mute = false
+      }
+      profile[key] = !profile[key]
+      sound()
+    }
+    if (name === 'solo' && mode === 'menu') {
+      profile.solo = !profile.solo
+      selectTrack(profile.index)
+    }
+    if (name === 'quality') {
+      profile.quality = (profile.quality + 1) % 3
+      changeResolution()
+    }
+    save(profile)
+    settings()
+    $('[data-do=' + name + ']')?.focus({ preventScroll: true })
+    return
+  }
+  if (mode === 'garage' && name === 'sponsors') {
+    overlay = 'sponsors'
+    sponsorScreen(profile, dialog)
+    return
+  }
+  if (mode === 'garage' && overlay === 'sponsors' && ['signSponsor', 'sponsorPaint'].includes(name)) {
+    if (sponsorAction(profile, name, id)) {
+      save(profile)
+      garage(profile.paint)
+      if (name === 'signSponsor') sponsorScreen(profile, dialog)
+      else {
+        closeDialog()
+        overlay = ''
+      }
+    }
+    return
+  }
+  if (name === 'garage') {
+    setMode('garage')
+    garage(profile.paint)
+  }
+  if (name === 'preview') {
+    garage(id)
+    $('[data-do=preview][data-id="' + id + '"]').focus({ preventScroll: true })
+  }
+  if (name === 'equip' && unlocked(profile, preview)) {
+    profile.workshop.enabled = false
+    profile.paint = preview
+    save(profile)
+    home()
+  }
+}
+function keyboard(e) {
+  if (
+    (['INPUT', 'SELECT'].includes(e.target.tagName) || e.target.closest?.('#workshop')) &&
+    e.code !== 'Escape'
+  )
+    return
+  if (e.ctrlKey || e.metaKey || e.altKey || mode === 'loading') return
+  audio.unlock()
+  if (e.repeat) return
+  let name
+  if (e.code === 'KeyM') name = 'sound'
+  if (e.code === 'KeyF') name = 'fullscreen'
+  if (e.code === 'Escape') name = 'back'
+  if (!overlay) {
+    if (e.code === 'KeyC' && driving()) name = 'camera'
+    if (e.code === 'KeyP') name = driving() ? 'pause' : 'resume'
+    if (e.code === 'KeyR' && (driving() || mode === 'pause' || mode === 'finish')) name = 'restart'
+    if (mode === 'menu') {
+      if (e.code === 'ArrowLeft') name = 'prev'
+      if (e.code === 'ArrowRight') name = 'next'
+      if ((e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'BUTTON') name = 'start'
+    }
+    if (mode === 'garage' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+      e.preventDefault()
+      action('preview', (preview + (e.code === 'ArrowLeft' ? -1 : 1) + 6) % 6)
+      return
+    }
+  }
+  if (name) {
+    e.preventDefault()
+    audio.play('click')
+    action(name)
+  }
+}
+function bind() {
+  input = setupInput(action, driving)
+  addEventListener('pointerdown', () => audio.unlock(), { passive: true })
+  addEventListener('keydown', keyboard)
+  addEventListener('click', (e) => {
+    const b = e.target.closest('[data-do]')
+    if (b) {
+      audio.unlock()
+      action(b.dataset.do, Number(b.dataset.id))
+      audio.play('click')
+    } else if (e.target === $('#modal') && mode !== 'finish') back()
+  })
+  addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'mouse' && e.target.matches('button')) audio.play('hover')
+  })
+  addEventListener('blur', () => {
+    input.reset()
+    pause(true)
+  })
+  document.addEventListener('visibilitychange', () => {
+    lastFrame = 0
+    if (document.hidden) {
+      pause(true)
+      audio.ctx?.suspend().catch(() => {})
+    }
+  })
+  addEventListener('pagehide', (e) => {
+    if (!e.persisted) audio.dispose()
+  })
+  document.addEventListener('fullscreenchange', () => {
+    const button = $('[data-do=fullscreen]')
+    button.innerHTML = icon(document.fullscreenElement ? 'shrink' : 'expand')
+    button.title = (document.fullscreenElement ? 'Vollbild beenden' : 'Vollbild') + ' (F)'
+  })
+  if (!document.fullscreenEnabled) $('[data-do=fullscreen]').hidden = true
+  if (navigator.maxTouchPoints > 0) document.body.classList.add('touch')
+}
+function hud() {
+  const r = game.player
+  const pos =
+    game.rule === 'stunt'
+      ? 'Stunt'
+      : game.chase
+        ? game.pursuit
+          ? 'Flucht'
+          : 'Staffel'
+        : game.twin
+          ? 'Zwilling'
+          : game.online?.players.length === 1
+            ? 'Ranglauf'
+            : game.solo && !game.online
+              ? game.ghost
+                ? 'Geist'
+                : 'Solo'
+              : game.position + '<i> / ' + (game.online?.players.length || game.field.length) + '</i>'
+  if (controls.pos.dataset.value !== pos) {
+    controls.pos.innerHTML = pos
+    controls.pos.dataset.value = pos
+  }
+  if (game.chase) $('#lapInfo').textContent = chaseStatus(game)
+  if (game.armed) combatHud(game)
+  else if (isSpecial(game)) {
+    $('#lapInfo').textContent = modeStatus(game)
+    const dots = $('#radar').children
+    for (let i = 0; i < dots.length; i++) dots[i].hidden = i >= game.field.length
+  }
+  if (!game.solo || game.online)
+    for (const [i, pilot] of game.field.entries()) {
+      const dot = $('#radar').children[i]
+      if (game.rule === 'team' && i > 0) dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
+      dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
+    }
+  controls.speed.textContent = Math.round(r.v * 3.6)
+  controls.hit.style.opacity = r.impact * 2
+  controls.time.textContent = game.time ? formatTime(game.time) : '00:00,000'
+  controls.progress.style.transform = 'scaleX(' + Math.min(r.s / game.track.length, 1) + ')'
+  controls.energy.style.transform = 'scaleX(' + game.energy / 100 + ')'
+  controls.power.classList.toggle('charging', r.boost)
+  const numeral =
+    mode === 'countdown'
+      ? String(Math.max(1, Math.min(game.online ? 5 : 3, Math.ceil(count))))
+      : game.time < 0.65
+        ? 'Los!'
+        : ''
+  if (controls.count.textContent !== numeral) {
+    controls.count.textContent = numeral
+    if (mode === 'countdown') audio.play('count')
+    if (numeral)
+      controls.count.animate(
+        [{ transform: 'translate(-50%,-50%) scale(1.42)' }, { transform: 'translate(-50%,-50%)' }],
+        230
+      )
+  }
+  if (time > noticeUntil) {
+    const next = game.track.stunts?.find((a) => a.s >= r.s && a.s - r.s < 155)
+    controls.notice.textContent = next
+      ? (next.type === 'loop' ? 'Looping' : 'Sprung') +
+        ' · ' +
+        Math.ceil((next.s - r.s) / 10) * 10 +
+        ' m'
+      : game.draft > 0.72
+        ? 'Windschatten'
+        : ''
+    controls.notice.className = 'gain'
+  }
+}
+
+function frame(now) {
+  const cmd = input.read()
+  const dt = lastFrame ? clamp((now - lastFrame) * 0.001, 0, 0.18) : 0
+  lastFrame = now
+  const frozen = mode === 'pause' || mode === 'finish'
+  if (!frozen) time += dt
+  if (mode === 'garage') rotation += dt * 0.48
+  if (mode === 'countdown') {
+    input.consume()
+    count = game.online ? (game.online.at - performance.now()) / 1000 : count - dt
+    const u = clamp((count - 1.82) / 1.33, 0, 1)
+    menu = u * u * (3 - 2 * u)
+    if (count <= 0) {
+      mode = 'race'
+      document.body.dataset.mode = mode
+      audio.setMode(mode)
+      audio.play('go')
+      carry = -count
+    }
+  } else if (mode === 'race') carry += dt
+  if (mode === 'race') {
+    if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
+    while (carry >= STEP && mode === 'race') {
+      if (!game.online) observe(game, cmd)
+      game.step(STEP, game.online ? online.step(cmd) : cmd)
+      if (game.armed && mode === 'race') tickCombat(game, STEP, cmd)
+      input.consume()
+      sampleReplay(game)
+      carry -= STEP
+    }
+    if (game.online) online.update(dt)
+    const air = game.track.stunts.some(
+      (a) =>
+        a.type === 'jump' &&
+        game.player.s > a.s + a.length * 0.18 &&
+        game.player.s < a.s + a.length * 0.82
+    )
+    if (game.airborne !== air) {
+      audio.play(air ? 'jump' : 'land')
+      game.airborne = air
+    }
+    turbo += ((game.player.boost ? 1 : 0) - turbo) * (1 - Math.exp(-dt * 8))
+    audio.update(game.player.v / 134, game.player.boost, cmd.steer, game.player.s / game.track.length)
+    if (profile.quality === 0 && scale > 0.55 && game.time > 0.5) {
+      slow = Math.max(0, slow + (dt > 0.041 ? 1 : -0.65))
+      if (slow > 12) {
+        scale = Math.max(0.55, scale - 0.15)
+        world.resize(scale)
+        slow = 0
+      }
+    }
+  }
+  if (driving()) hud()
+  // Keep controllers responsive on menus without redrawing a frozen scene.
+  if (game.photo || driving() || now - lastPaint > (frozen || overlay ? 450 : 32) || lastPaint === 0) {
+    world.render(game, time, menu, mode === 'garage', rotation, turbo)
+    lastPaint = now
+  }
+  requestAnimationFrame(frame)
+}
+
+async function boot() {
+  $$('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)))
+  for (const name of ['speed', 'pos', 'hit', 'time', 'energy', 'progress', 'power', 'notice', 'count']) {
+    const selector = {
+      speed: '#speed strong',
+      energy: '#energy i',
+      progress: '#progress i',
+      count: '#countdown'
+    }[name]
+    controls[name] = $(selector || '#' + name)
+  }
+  world = await createWorld($('#game'))
+  bind()
+  sound()
+  changeResolution()
+  selectTrack(profile.index)
+  home()
+  world.render(game, 0, 1)
+  show('#loading', false)
+  document.body.dataset.ready = 'true'
+  if (/^([A-Z2-9]{6})$/.test(new URL(location.href).searchParams.get('room') || '')) action('online')
+  requestAnimationFrame(frame)
+}
+boot().catch((error) => {
+  console.error(error)
+  $('#loading p').textContent =
+    'Spiel konnte nicht starten. Bitte aktiviere WebGL 2 und die Grafikbeschleunigung im Browser.'
+})

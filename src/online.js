@@ -1,0 +1,407 @@
+import { dialog } from './panels.js'
+import { tracks } from './course.js'
+import { formatTime } from './profile.js'
+import { encode, decode, callsign } from './protocol.js'
+import { clamp } from './race.js'
+import './online.css'
+
+const $ = (s) => document.querySelector(s)
+const ms = (t) => formatTime(t / 1000)
+const hulls = ['Solaris', 'Falcon', 'Titan']
+const liveURL = 'https://github.com/flashteeo-ux/Solar-rush-game#eigener-server-und-entwicklung'
+const action = (id, label, primary = false) =>
+  '<button class="strip ' + (primary ? 'primary' : '') + '" data-net="' + id + '">' + label + '</button>'
+let key
+function identity() {
+  if (key) return key
+  try {
+    key = localStorage.getItem('solar-pilot')
+  } catch {}
+  if (!/^[a-f0-9]{64}$/.test(key || '')) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+      b.toString(16).padStart(2, '0')
+    ).join('')
+    try {
+      localStorage.setItem('solar-pilot', key)
+    } catch {}
+  }
+  return key
+}
+
+async function api(payload) {
+  const sent = performance.now()
+  const response = await fetch('/api/race', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, key: identity() }),
+    signal: AbortSignal.timeout(5200)
+  })
+  if (!response.headers.get('content-type')?.includes('application/json')) throw Error('Server offline')
+  const result = await response.json()
+  if (!response.ok) throw Object.assign(Error(result.error), { status: response.status })
+  if (result.start) result.at = sent + (performance.now() - sent) / 2 + result.start - result.now
+  return result
+}
+function scoreRows(rows, id) {
+  let place = 1
+  return rows
+    .map((r, i) => {
+      if (i && rows[i - 1].ms !== r.ms) place = i + 1
+      return `<div class="net-row ${r.id === id ? 'mine' : ''}"><i>${place}</i><strong>${callsign(r.id)}${r.id === id ? ' · Du' : ''}</strong><span>${hulls[r.kit]}</span><b>${ms(r.ms)}</b></div>`
+    })
+    .join('')
+}
+export function onlineHub(profile, launch, stop) {
+  let invitation = new URL(location.href).searchParams.get('room')
+  let serial = 0,
+    timer,
+    room,
+    game,
+    pending = false,
+    active = false
+  let v = profile.index,
+    board,
+    packet = [],
+    ack = 0,
+    finished = false,
+    results = false,
+    lastGood = 0
+  function cancel() {
+    clearTimeout(timer)
+    serial++
+    active = false
+    pending = false
+    if (room && !finished) api({ op: 'leave', code: room.code }).catch(() => {})
+    room = game = null
+    results = false
+    packet = []
+    ack = 0
+    finished = false
+  }
+  function later(fn, delay) {
+    clearTimeout(timer)
+    timer = setTimeout(fn, delay)
+  }
+  function panel(title, body, label = 'World Series') {
+    dialog(title, '<div id="net">' + body + '<p id="netError" role="status"></p></div>', !game, label)
+    $('#net').onclick = (e) => {
+      const b = e.target.closest('[data-net]')
+      if (b) act(b.dataset.net)
+    }
+    $('#net').onkeydown = (e) => {
+      if (e.target.id === 'roomKey' && e.key === 'Enter') {
+        e.preventDefault()
+        act('join')
+      }
+    }
+  }
+  function error(e) {
+    if ($('#netError'))
+      $('#netError').textContent = e.status
+        ? e.message
+        : 'Keine Verbindung zum Rennserver. Bitte erneut versuchen.'
+  }
+  function menu() {
+    panel(
+      tracks[v].name,
+      `
+      <div class="net-id"><span>${callsign(board.id)}</span><span>${hulls[profile.chassis]} · ${tracks[v].length / 1000} km</span></div>
+      ${action('quick', 'Schnellduell · 1 gegen 1', true)}
+      <div class="net-pair">${action('create', 'Offener Raum')}${action('private', 'Privater Raum')}</div>
+
+      <div class="net-pair"><input id="roomKey" aria-label="Raumcode" placeholder="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">${action('join', 'Beitreten')}</div>
+      <div class="net-pair net-leagues">${action('trial', 'Weltranglauf')}${action('week', 'Wochenliga')}</div>
+      <div class="net-head">Offene Räume<button data-net="refresh">Aktualisieren</button></div>
+      ${board.rooms.map((r) => `<button data-net="${r.code}" class="option">${tracks[r.track].name} · ${r.size}/8 <b>Mitfahren</b></button>`).join('') || '<p>Kein offener Raum. Eröffne das erste Rennen.</p>'}
+      <div class="net-head">Weltrangliste<button data-net="scores">Top 50</button></div>
+      ${scoreRows(board.scores.slice(0, 3), board.id) || '<p>Hier ist noch kein Pilot im Ziel.</p>'}
+      <p>Online zählen alle Rennen und Weltrangläufe. Dein automatisch vergebener Rufname, der Gleiter und deine Bestzeit sind in der Rangliste sichtbar. Deine Pilotenkennung bleibt in diesem Browser.</p>
+      `,
+      'Online · bis zu 8 Piloten'
+    )
+  }
+  async function open(index = profile.index) {
+    cancel()
+    active = true
+    v = index
+    const generation = serial
+    if (location.protocol === 'file:') {
+      panel(
+        'Online spielen',
+        '<p>Öffne die Serverversion für Live-Rennen und die gemeinsame Rangliste.</p><a class="strip primary" href="' +
+          liveURL +
+          '">Server einrichten</a>'
+      )
+      return
+    }
+    panel('Online', '<p>Rangliste wird geladen …</p>')
+    try {
+      const b = await api({ op: 'board', track: v })
+      if (serial !== generation) return
+      board = b
+      menu()
+      if (invitation && /^[A-Z2-9]{6}$/.test(invitation)) {
+        $('#roomKey').value = invitation
+        $('#roomKey').focus()
+        invitation = null
+      }
+    } catch (e) {
+      if (serial !== generation) return
+      panel(
+        'Online',
+        action('refresh', 'Erneut verbinden', true) +
+          '<a href="' +
+          liveURL +
+          '">Server einrichten</a>'
+      )
+      error(e)
+    }
+  }
+  function weekBoard(data) {
+    const date = (stamp) =>
+      new Date(stamp).toLocaleDateString('de-DE', { timeZone: 'UTC', day: '2-digit', month: '2-digit' })
+    const p = data.personal
+    const mine = p
+      ? 'Dein Platz · ' + p.rank + ' · ' + p.points + ' Punkte'
+      : 'Dein erstes Online-Ziel bringt Punkte.'
+    const list = data.rows
+      .map(
+        (r) =>
+          `<div class="net-row ${r.id === data.id ? 'mine' : ''}"><i>${r.rank}</i><strong>${callsign(r.id)}${r.id === data.id ? ' · Du' : ''}</strong><span>${r.courses} ${r.courses === 1 ? 'Kurs' : 'Kurse'}</span><b>${r.points} Pkt.</b></div>`
+      )
+      .join('')
+    panel(
+      'Wochenliga',
+      `<div class="net-id">${mine}</div>
+    <p>Deine beste Zeit je Strecke zählt von Montag bis Sonntag (UTC). Die Punkte ändern sich mit deiner Platzierung.</p>
+    <details><summary>Wertung anzeigen</summary><p>Die ersten zehn Plätze bringen 100, 80, 60, 50, 40, 32, 25, 20, 15 oder 10 Punkte. Ab Platz 11 gibt es 5 Punkte. Bei Zeitgleichheit teilen sich Piloten einen Platz.</p></details>
+    ${action('trial', 'Weltranglauf starten', true)}
+    ${action('menu', 'Online-Menü')}
+    <div class="net-head">Top 50 · Alle Strecken</div>
+    ${list || '<p>Die neue Woche hat begonnen. Sichere dir die ersten Punkte.</p>'}`,
+      date(data.since) + ' – ' + date(data.until - 1) + ' · UTC'
+    )
+  }
+  function leaderboard() {
+    panel(
+      'Weltrangliste',
+      `<p>${board.personal ? 'Dein Platz · ' + board.personal.rank + ' · ' + ms(board.personal.ms) : 'Fahre einen Weltranglauf für deine erste Zeit.'}</p>${action('trial', 'Weltranglauf starten', true)}${action('menu', 'Online-Menü')}<div class="net-head">Top 50 · Bestzeiten</div>${scoreRows(board.scores, board.id)}`,
+      tracks[v].name
+    )
+  }
+  function lobby() {
+    if (room.quick) {
+      panel(
+        'Schnellduell',
+        `
+      <div class="net-search">Suche läuft …</div>
+      <p>Das Duell beginnt automatisch, sobald ein zweiter Pilot auf ${tracks[room.track].name} sucht. Ihr startet gleichzeitig und fliegt ohne Kontakt.</p>
+      <div id="pilots"></div>
+      ${action('refresh', 'Suche abbrechen')}`,
+        tracks[room.track].name + ' · 1 gegen 1'
+      )
+      return
+    }
+    panel(
+      'Raum ' + room.code,
+      `
+    <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
+    <div id="pilots"></div>
+    <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} Das Rennen läuft ohne Kontakt und ohne Pause.</p>
+    ${room.host ? action('go', 'Gemeinsam starten', true) : ''}
+    ${action('refresh', 'Raum verlassen')}`,
+      'Startaufstellung'
+    )
+  }
+  function accept(data) {
+    const first = !room
+    room = data
+    v = room.track
+    if (room.start) {
+      lastGood = performance.now()
+      game = launch(room)
+      game.enemies = room.players
+        .filter((p) => p.id !== room.id)
+        .map((r) => ({ ...game.player, id: r.id, kit: r.kit }))
+      game.field = [game.player, ...game.enemies]
+      sync()
+      return
+    }
+    if (first) lobby()
+    if ($('#netError')) $('#netError').textContent = ''
+    $('#pilots').innerHTML = room.players
+      .map(
+        (r) =>
+          '<div class="net-row ' +
+          (r.id === room.id ? 'mine' : '') +
+          '"><strong>' +
+          callsign(r.id) +
+          (r.id === room.id ? ' · Du' : '') +
+          '</strong><b>' +
+          hulls[r.kit] +
+          '</b></div>'
+      )
+      .join('')
+    if (room.host && !room.quick) $('[data-net=go]').disabled = room.players.length < 2
+    later(() => act('sync'), 1050)
+  }
+  async function act(op) {
+    if (!active) return
+    if (op === 'copy') {
+      try {
+        await navigator.clipboard.writeText(location.origin + location.pathname + '?room=' + room.code)
+        $('[data-net=copy]').textContent = 'Kopiert'
+      } catch {
+        if ($('#netError')) $('#netError').textContent = 'Raumcode · ' + room?.code
+      }
+      return
+    }
+    if (op === 'refresh') return open(v)
+    if (op === 'menu') return menu()
+    if (op === 'scores' && !pending) return leaderboard()
+    if (op === 'rank') {
+      stop()
+      return launchBoard(v)
+    }
+    // A host click takes priority over an in-flight lobby heartbeat.
+    // Invalidate the old response so it cannot redraw the grid after launch.
+    if (pending === 'sync' && op === 'go') serial++
+    else if (pending) return
+    const byCode = /^[A-Z2-9]{6}$/.test(op)
+    const code = byCode ? op : op === 'join' ? $('#roomKey').value.trim().toUpperCase() : room?.code
+    if (op === 'join' && !/^[A-Z2-9]{6}$/.test(code)) {
+      $('#netError').textContent = 'Gib den sechsstelligen Raumcode ein.'
+      return
+    }
+    const generation = serial
+    pending = op
+    clearTimeout(timer)
+    try {
+      const data = await api({
+        op: byCode ? 'join' : op === 'private' ? 'create' : op,
+        code,
+        listed: op === 'create',
+        track: v,
+        kit: profile.chassis
+      })
+      if (serial !== generation) {
+        if (['create', 'private', 'trial', 'join', 'quick'].includes(op) || byCode)
+          api({ op: 'leave', code: data.code }).catch(() => {})
+        return
+      }
+      pending = false
+      if (op === 'week') return weekBoard(data)
+      accept(data)
+    } catch (e) {
+      if (serial !== generation) return
+      pending = false
+      error(e)
+      if (room && [403, 404].includes(e.status)) {
+        panel('Raum geschlossen', action('refresh', 'Zurück zum Online-Menü', true))
+        error(e)
+      } else if (room) later(() => act('sync'), 1400)
+    }
+  }
+  function finishBoard() {
+    const rows = room.players
+      .filter((p) => p.finish)
+      .map((p) => ({ ...p, ms: p.finish }))
+      .sort((a, b) => a.ms - b.ms)
+    if (!results) {
+      results = true
+      panel(
+        'Ziel erreicht',
+        '<div id="finishes"></div><p id="wait"></p>' +
+          action('rank', 'Weltrangliste', true) +
+          '<button class="strip" data-do="home">Hauptmenü</button>',
+        tracks[v].name + ' · Online'
+      )
+    }
+    $('#finishes').innerHTML = scoreRows(rows, room.id)
+    const waiting = room.players.filter((p) => !p.finish && !p.stale)
+    $('#wait').textContent =
+      'Zeit vom Server bestätigt. ' +
+      (waiting.length ? waiting.length + ' noch unterwegs.' : 'Rennen abgeschlossen.')
+    if (waiting.length) later(sync, 1200)
+  }
+  async function sync() {
+    const generation = serial
+    const inputs = packet.slice(ack, ack + 600)
+    try {
+      const data = await api({
+        code: room.code,
+        op: inputs.length ? 'drive' : 'sync',
+        from: ack,
+        inputs
+      })
+      if (generation !== serial) return
+      const me = data.players.find((p) => p.id === data.id)
+      ack = me.tick
+      lastGood = performance.now()
+      room.players = data.players
+      for (const r of game.enemies) {
+        const other = data.players.find((p) => p.id === r.id)
+        r.out = !other || other.stale
+        if (r.out) {
+          r.s = -100
+          continue
+        }
+        if (other.p) {
+          r.target = other.p
+          r.tick = other.tick
+        }
+      }
+      if (me.finish) {
+        finished = true
+        if (game.player.finish) return finishBoard()
+      }
+    } catch (e) {
+      if (generation !== serial) return
+      if (
+        e.status === 410 ||
+        e.status === 404 ||
+        e.status === 403 ||
+        performance.now() - lastGood > 10500
+      ) {
+        clearTimeout(timer)
+        if (finished) return
+        stop(true)
+        panel(
+          'Verbindung verloren',
+          '<p>Das Rennen konnte nicht bestätigt werden.</p><button class="strip primary" data-do="home">Hauptmenü</button>'
+        )
+        return
+      }
+    }
+    later(sync, game.player.finish ? 180 : game.time ? 190 : 750)
+  }
+  function update(dt) {
+    for (const r of game.enemies) {
+      const p = r.target
+      if (!p || r.out) continue
+      const lead = p.finish ? 0 : clamp(game.time - r.tick / 120, 0, 0.34)
+      const s = p.s + (lead * p.v) / Math.hypot(1, game.course(p.s).dx, game.course(p.s).dy)
+      const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 15)
+      r.s += (s - r.s) * f
+      r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
+      for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
+    }
+    game.position = 1 + game.enemies.filter((r) => !r.out && r.s > game.player.s).length
+  }
+  function step(cmd) {
+    const n = encode(cmd)
+    packet.push(n)
+    return decode(n)
+  }
+  function showResult() {
+    panel(
+      'Im Ziel',
+      '<p>Server prüft deine Zeit …</p><button class="strip" data-do="home">Hauptmenü</button>'
+    )
+  }
+  async function launchBoard(index) {
+    await open(index)
+    if (active && $('#roomKey')) leaderboard()
+  }
+  return { open, cancel, update, step, showResult }
+}

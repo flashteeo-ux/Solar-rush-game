@@ -1,0 +1,182 @@
+#modal section:has(#contractBook) {
+  width: min(94vw, 736px);
+}
+#contractBook {
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  touch-action: pan-y;
+}
+.contractGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.contractCard {
+  background: linear-gradient(135deg, #2a3045, #1d2334);
+  padding: 14px;
+  border-top: 3px solid var(--ice);
+}
+.contractCard + .contractCard {
+  background: linear-gradient(135deg, #37304c, #231e32);
+  border-color: #d498ff;
+}
+#contractBook h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  font: italic 900 25px var(--sport);
+  margin: 0;
+}
+#contractBook h3 b {
+  margin-left: auto;
+  color: var(--gold);
+}
+#contractBook > h3 {
+  margin-top: 24px;
+}
+#contractBook progress {
+  appearance: none;
+  accent-color: var(--ice);
+  height: 5px;
+  border: 0;
+  width: 100%;
+  background: #ffffff20;
+}
+#contractBook progress::-webkit-progress-bar {
+  background: #ffffff20;
+}
+#contractBook progress::-webkit-progress-value {
+  background: var(--ice);
+}
+.contractTask {
+  border-top: 1px solid #fff2;
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.contractTask strong {
+  display: block;
+  min-height: 2.5em;
+}
+.contractTask > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+  margin-top: 6px;
+  color: var(--soft);
+}
+.contractTask progress {
+  flex: 1;
+  min-width: 0;
+}
+.contractTask b,
+.medalSeries b {
+  color: var(--ice);
+}
+#contractBook .cleared b,
+#contractBook .complete b,
+.medalSeries .earned {
+  color: var(--gold);
+}
+.medalSeries {
+  border-top: 1px solid #fff2;
+}
+.medalSeries summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  padding: 10px 0;
+  color: var(--soft);
+}
+.medalSeries summary::-webkit-details-marker {
+  display: none;
+}
+.medalSeries summary strong {
+  font: italic 800 20px var(--sport);
+  text-transform: uppercase;
+  color: white;
+}
+.medalSeries summary b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.medalSeries summary::after {
+  content: '+';
+  font-size: 22px;
+}
+.medalSeries[open] summary::after {
+  content: '−';
+}
+.medalSeries summary:hover strong,
+.medalSeries[open] summary strong {
+  color: var(--gold);
+}
+#contractBook svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--gold);
+}
+.medalSeries ol {
+  list-style: none;
+  margin: 0 0 15px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.medalSeries li {
+  text-align: center;
+  background: #ffffff0d;
+  color: var(--soft);
+  padding: 6px 0;
+}
+.medalSeries .earned {
+  background: #ffdf181c;
+}
+.medalSeries li span {
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .contractGrid {
+    grid-template-columns: 1fr;
+  }
+  .contractTask strong {
+    min-height: 0;
+  }
+  .medalSeries summary {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .medalSeries summary strong {
+    font-size: 17px;
+  }
+  .medalSeries ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.medalSeries summary span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+@media (max-width: 380px) {
+  #modal section:has(#contractBook) {
+    padding-inline: 14px;
+  }
+  .medalSeries summary {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+  .medalSeries summary span {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  .medalSeries summary b {
+    grid-column: 2;
+    margin-left: 0;
+  }
+}

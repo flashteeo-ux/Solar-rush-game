@@ -1,0 +1,134 @@
+#modal section:has(#layoutLab) {
+  width: min(840px, 95vw);
+  padding: clamp(14px, 3.3vmin, 32px);
+}
+#modal section:has(#layoutLab) h2 {
+  font-size: clamp(27px, 5dvh, 52px);
+}
+#layoutLab {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 22px;
+  font-size: 15px;
+}
+#layoutLab > div,
+#layoutLab label {
+  min-width: 0;
+}
+#layoutLab label {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+}
+#layoutLab input,
+#layoutLab select {
+  font: inherit;
+  color: white;
+  min-width: 0;
+  width: 100%;
+  margin-top: 5px;
+  padding: 7px;
+  background: #0c0d19;
+  border: 1px solid #fff3;
+  user-select: text;
+  -webkit-user-select: text;
+  min-height: 38px;
+}
+.labSeed,
+.labRow,
+#layoutLab .labTools {
+  display: grid;
+  gap: 5px;
+  align-items: end;
+}
+.labSeed {
+  grid-template-columns: 2fr 1fr auto;
+}
+.labRow {
+  grid-template-columns: 0.9fr repeat(3, 1fr);
+  align-items: center;
+  text-align: center;
+  min-height: 38px;
+  font-variant-numeric: tabular-nums;
+}
+#layoutLab .labTools {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 9px 0;
+}
+#layoutLab button:not(.strip) {
+  background: #ffffff10;
+  padding: 6px;
+  min-height: 38px;
+  font-size: 14px;
+}
+#layoutLab button[data-cell] {
+  font-size: 17px;
+}
+#layoutLab button:disabled {
+  opacity: 0.4;
+}
+#layoutLab button[data-cell='wall'],
+#layoutLab [data-brush='wall'][aria-pressed='true'] {
+  background: #c92d4d;
+  color: white;
+}
+#layoutLab button[data-cell='pad'],
+#layoutLab [data-brush='pad'][aria-pressed='true'] {
+  background: #53ecf4;
+  color: #101124;
+}
+#layoutLab button[data-brush='erase'][aria-pressed='true'] {
+  background: white;
+  color: #151426;
+}
+#layoutLab button:not(.strip):hover {
+  outline: 1px solid var(--gold);
+  outline-offset: -2px;
+}
+#labRows {
+  height: clamp(180px, 42dvh, 510px);
+  overflow: auto;
+  display: grid;
+  gap: 5px;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  background: #0c0d19;
+  padding: 4px;
+}
+.labHead {
+  font-size: 14px;
+  color: var(--soft);
+}
+#labCount {
+  font: italic 800 21px var(--sport);
+  color: var(--ice);
+  text-transform: uppercase;
+}
+#modal #labInfo {
+  color: var(--gold);
+  min-height: 1.25em;
+}
+@media (max-width: 680px) {
+  #layoutLab {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  #labRows {
+    height: 26dvh;
+    min-height: 154px;
+  }
+  .labSeed {
+    grid-template-columns: 1.5fr 1fr auto;
+  }
+  #layoutLab button:not(.strip) {
+    font-size: 13px;
+    padding: 4px;
+  }
+}
+@media (max-width: 640px) {
+  #modal section:has(#layoutLab) h2 {
+    font-size: clamp(20px, 6.65vw, 39px);
+    overflow-wrap: anywhere;
+  }
+}

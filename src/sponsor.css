@@ -1,0 +1,88 @@
+#sponsorShop {
+  width: 100%;
+  color: var(--gold);
+  margin-bottom: 6px;
+  padding: 0.65em 0.5em;
+  border: 1px solid #ffca5b66;
+  background: #ffca5b10;
+  font: italic 800 clamp(15px, 1.38vw, 20px) var(--sport);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+#sponsorShop:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.sponsor {
+  font-size: clamp(13px, 1.8dvh, 16px);
+}
+.sponsor p {
+  line-height: 1.36;
+  color: #dedbe7;
+  margin: 0.8em 0;
+}
+.sponsor .option {
+  padding: 0.48em 0.72em;
+  text-align: left;
+  font-size: inherit;
+  height: auto;
+  gap: 0.5em;
+}
+.sponsor .option[aria-pressed='true'] {
+  background: #41eaff13;
+  box-shadow: inset 3px 0 var(--ice);
+  color: var(--ice);
+}
+.sponsor strong {
+  display: block;
+  font: italic 800 1.23em var(--sport);
+}
+.sponsor b {
+  white-space: nowrap;
+  color: var(--gold);
+}
+.sponsor h3 {
+  display: flex;
+  justify-content: space-between;
+  font: italic 900 1.32em var(--sport);
+  margin: 1em 0 0.5em;
+}
+.sponsorOffers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.sponsorOffers button {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  background: #120f2080;
+  border: 1px solid #ffffff25;
+  padding: 0.55em;
+  font-size: inherit;
+  gap: 3px;
+  text-transform: none;
+}
+.sponsorOffers button:not(:disabled):hover {
+  border-color: var(--ice);
+  background: #41eaff15;
+}
+.sponsorOffers button:disabled {
+  cursor: default;
+}
+.sponsorOffers button:disabled b {
+  color: #bbb8ce;
+}
+.sponsorOffers i {
+  height: 14px;
+  margin-bottom: 3px;
+}
+@media (max-width: 375px) {
+  .sponsorOffers strong {
+    font-size: 1.04em;
+  }
+  .sponsorOffers button {
+    padding: 0.4em;
+  }
+}

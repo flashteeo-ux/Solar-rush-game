@@ -1,0 +1,107 @@
+# Solar Rush 5 · Infinity
+
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-5.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+
+![Velocity Bay](docs/solar-rush.png)
+
+## Neu in Infinity
+
+Wähle **Raketenrennen** auf Velocity Bay. Starte mit drei Raketen und warte auf die Zielmarkierung. Feuere beim Ausfahren aus dem Looping auf einen Rivalen. Ein Treffer kostet ihn Tempo. Bei Raketenalarm kannst du spät die Spur wechseln oder den Schild aktivieren. Turbofelder laden je eine Rakete nach, maximal vier. Der Schild hält 1,2 Sekunden und lädt danach fünf Sekunden lang.
+
+* In **Einstellungen → KI-Stärke** oder vor dem Raketenrennen wählst du Einsteiger, Sport oder Elite. Die 13 Rivalen suchen Lücken, sparen Turbo und reagieren auf Angriffe. [Fahrstile, Lernsystem und Testdaten](docs/fahrer.md)
+* Unter **Spielmodi** warten drei neue Aufgaben. Gewinne bei **Boss Rush** zwei von drei Zwischenwertungen gegen wechselnde Rivalen. Bring beim **Frachttransport** mindestens die Hälfte der Ladung rechtzeitig ins Ziel. Verbinde in der **Stunt Arena** Drifts, Turbofelder und schnelle Stunts zu einer Serie mit bis zu fünffachem Multiplikator.
+* Wähle im **Hangar → Sponsoren & Lacke** einen Vertrag. Für ein abgeschlossenes reguläres Einzelspiel erhältst du 50 Credits plus Vertragsbonus. Mit Orion bringen zwei Raketentreffer 100 zusätzliche Credits. Alle vier Sonderlacke sind rein kosmetisch. Die Speicherung erfolgt im Browser.
+* Waffen und Sonderregeln sind auf das lokale Spiel beschränkt. Klassische Bestzeiten und Online-Rangläufe bleiben getrennt. Die ZIP enthält das Offline-Spiel. Für Online-Rennen wird eine gemeinsame Serverinstanz benötigt.
+
+## Losfliegen
+
+Öffne **dist/index.html** im Projekt oder **Solar-Rush-5.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+
+Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
+
+| Aktion | Tastatur | Gamepad |
+| --- | --- | --- |
+| Lenken | A und D oder ← und → | Linker Stick oder Steuerkreuz |
+| Turbo | Leertaste oder Umschalttaste halten | A oder RT |
+| Bremsen | S oder ↓ | B oder LT |
+| Rakete und Schild | E und Q | X und Y oder RB und LB |
+| Pause oder Online-Ausstieg | Esc oder P | Start |
+| Neustart im Einzelspiel | R | Im Pausenmenü |
+| Strecke wechseln | ← oder → | LB oder RB |
+| Kamera wechseln | C | Einstellungen |
+| Ton oder Vollbild | M oder F | Menütasten auswählen |
+
+Auf dem Touchscreen lenkst du mit dem linken Daumen. Bremse und Turbo liegen rechts. Der Browser kann für den Ton eine Berührung verlangen.
+
+Mit **C** wechselst du zwischen Nahansicht, weiter Kamera und Cockpit. Unter **Pause → Fotomodus** kannst du im Einzelspiel die Kamera drehen, Höhe, Zoom und Neigung einstellen und mit **Foto speichern** ein PNG exportieren. Es gibt fünf Bildstile einschließlich Original. Browser ohne Filterunterstützung speichern das Original.
+
+## Einzelspiel und Spielmodi
+
+**Strecke wählen** öffnet 100 Kurse in zwölf Welten. Zusammen sind es 607,2 km mit 158 Loopings und 168 Sprüngen. Filtere nach Welt, Stunts oder offenen Zielen. Die ersten 24 Kurse bilden die Meisterschaft und die Grundlage für den Tagessprint.
+
+| Modus | So spielst du |
+| --- | --- |
+| Rennen | Überhole 13 KI-Piloten. Beim ersten Podium auf jedem der ersten vier Kurse erhältst du eine Lackierung. |
+| Zeitfahren | Schalte unter **Einstellungen → Modus** um. Ab der zweiten vollständigen Fahrt siehst du den Geist deiner Bestzeit. |
+| Tagessprint | Fliege 2,4 km im Solaris. Für Gold, Silber oder Bronze brauchst du höchstens 22, 25 oder 29 Sekunden. Täglich um 00:00 UTC wechselt der Kurs. |
+| Grand Prix | Sammle in 24 Rennen Punkte. Pro Lauf gibt es von Platz 1 bis 14 jeweils 25, 20, 16, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2 und 1 Punkt. Bei Gleichstand entscheidet der letzte Lauf. |
+| Teamrennen | Gold tritt gegen Cyan an. Alle sieben Platzierungen pro Team zählen. Platz 1 bringt 14 Punkte, Platz 14 einen. Ab 53 Punkten gewinnt dein Team. |
+| Eliminator | Sobald die Spitze 14, 28, 42, 56, 70 oder 84 Prozent erreicht, scheiden jeweils die letzten zwei aus. Am Ende bleiben zwei Gleiter. |
+| Duell gegen Apex | Miss dich im direkten Duell mit dem Spitzenpiloten. |
+| Verfolgung | Wechsle die Spur und nutze Turbo, wenn dir die Verfolger zu nahe kommen. Bei 100 Prozent stoppt dich die Polizei. |
+| Endlos-Staffel | Erreiche die Sektorgrenzen für mehr Zeit. Jedes Turbofeld bringt eine halbe Sekunde. Bis zu sechs Restsekunden nimmst du in die nächste Etappe mit. |
+| KI-Zwilling | Beende ein Rennen oder Zeitfahren auf diesem Kurs. Dein Zwilling lernt pro 25 Meter deine Linie, Lenkung und Nutzung von Turbo und Bremse. Fordere seinen simulierten Geist heraus. |
+
+Öffne **Spielmodi** für die Meisterschaft und die besonderen Wettbewerbe. Im Teamrennen, Eliminator und Apex-Duell liefert ein sauberer Drift bis zu zwölf Turboeinheiten. Lenke bei hoher Geschwindigkeit durch eine Kurve und lass die Lenkung wieder los. Bremsen und Bandenkontakt unterbrechen den Drift.
+
+## Hangar und Streckeneditor
+
+Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 50 weitere Designs. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
+
+Unter **Spielmodi → Streckeneditor** wählst du eine der 100 Vorlagen. Die Streckenform bleibt erhalten. Setze mit **Turbo**, **Barriere** und **Löschen** die Felder pro Spur. Ein neuer Startwert verteilt sie neu. Bis zu 50 Änderungen lassen sich zurücknehmen. **Speichern** sichert den Entwurf im Browser. Mit **Kopieren** und **Importieren** kannst du den Code weitergeben. **Testflug** startet ohne Wertung.
+
+## Karriere und KI
+
+- Die 300 Streckensterne kannst du über mehrere Fahrten sammeln. Unter **Spielmodi → Aufträge & Erfolge** findest du 200 Meilensteine in 20 Serien und je drei Tages- und Wochenaufträge. Die Tagesaufträge wechseln um Mitternacht UTC, die Wochenaufträge montags.
+- Ein gewerteter Einzelspielabschluss bringt 50 XP, jedes Turbofeld 5 und jeder neue Stern 50. Im Rennen gibt es zusätzlich viermal die Platzierungspunkte, im Tagessprint ab Silber 50 Bonus-XP. Erfolge und Aufträge zahlen automatisch XP aus. Alle 500 XP steigst du ein Level auf.
+- Die KI lernt nach vollständigen Rennen lokal pro Kurs. Sie bewertet Spurwahl, Treffer und Turboeinsatz. Auch nach Trainingsstufe 10 aktualisiert sie ihre Bewertungen. Online-Fahrten und Zeitfahren verändern die 13 Rivalen nicht. Dein persönlicher Zwilling lernt separat.
+- Der Grand Prix speichert nach jedem Lauf. Bestzeiten, Lackierungen, Karriere und gültige 24er-Cups aus Version 3 bleiben beim selben Browserprofil und Ursprung erhalten. Eine andere Adresse oder ein neuer Dateipfad kann einen eigenen Speicherstand haben.
+
+## Online fahren
+
+Wähle eine Strecke, danach **Online**. Alle, die mitfahren, brauchen Zugriff auf dieselbe Serverversion. Ein Raumcode ändert die Freigabe der Website nicht.
+
+- **Schnellduell** sucht einen zweiten Piloten auf demselben Kurs. Sobald ihr beide bereit seid, startet automatisch der Countdown.
+- **Offener Raum** erscheint in der Liste. Mit **Aktualisieren** holst du neue Räume.
+- **Privater Raum** ist nur über den sechsstelligen Code auffindbar. **Link kopieren** übernimmt den Code in den Einladungslink. Der zweite Pilot öffnet den Link und klickt auf **Beitreten**. Jeder Pilot braucht ein eigenes Gerät oder Browserprofil. Der Gastgeber startet mit zwei bis acht Piloten.
+- **Weltranglauf** startet allein auf dem gewählten Kurs. Auch private und offene Online-Rennen zählen. Der Server speichert pro Kurs und Pilotenkennung die schnellste Zeit. **Top 50** zeigt die besten Zeiten und den eigenen Rang. Zeitgleichheit ergibt denselben Rang.
+- **Wochenliga** summiert die Punkte deiner besten Online-Zeit pro Kurs von Montag bis Sonntag UTC. Die ersten zehn Plätze bringen 100, 80, 60, 50, 40, 32, 25, 20, 15 und 10 Punkte. Ab Platz elf gibt es fünf Punkte. Die Punkte ändern sich mit der Platzierung. Die dauerhaften Bestzeiten bleiben beim Wochenwechsel erhalten.
+- Das Rennen ist kontaktlos. Alle starten vom selben Punkt. Bei Überlappung werden andere Gleiter ausgeblendet. Online läuft die Uhr auch bei Esc weiter. Ein längerer Verbindungsabbruch beendet den Versuch. Ein Warteraum schließt nach fünf Minuten.
+
+Der Browser erzeugt eine zufällige Kennung. Der Server leitet daraus eine pseudonyme ID ab. Der angezeigte Rufname, das verwendete Modell und die Bestzeit sind für Mitspieler sichtbar. Wenn du die Browserdaten löschst, verlierst du die Zuordnung zur bisherigen Kennung. Es gibt keine Kontenwiederherstellung. Eine separate Serverinstallation hat ihre eigene Datenbank. Bislang gibt es keine Absicherung gegen automatisiertes Fahren oder Mehrfachkonten.
+
+## Eigener Server und Entwicklung
+
+Node.js 24 enthält die SQLite-Laufzeit. Das entpackte Projekt enthält bereits die gebaute Version. Starte mit `npm start` im Projektverzeichnis. Öffne http://localhost:3000/ oder nutze im selben Netzwerk die IP des Rechners mit Port 3000. Der Prozess bindet an alle Netzwerkschnittstellen. Verwende ihn nur im vertrauenswürdigen Netz. Für öffentlichen Betrieb braucht es HTTPS, Lasttests und Schutz gegen Missbrauch. Die Datenbank liegt in **data/league.sqlite**. Für Sicherungen den Server zuerst stoppen.
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+Mit `npm run dev` läuft die rein lokale Frontend-Entwicklung. Der Produktionsserver nutzt **dist/index.html**. Das Backend **server/api.js** prüft Eingabepakete, Spielzeit und Fortschritt mit derselben 120-Hz-Simulation wie der Client. Während des Rennens überträgt der Client die Steuerbefehle. Der Server speichert Zwischenstände für wiederholbare Anfragen und berechnet die Zielzeit. Die Bewegung entfernter Spieler wird zwischen Antworten geglättet. Die lokale SQLite-Datenbank aktualisiert **server/sqlite.js** beim Start anhand von `PRAGMA user_version`. Sichere bestehende Datenbanken vor dem Upgrade.
+
+Für einen eigenen Cloudflare Worker erzeuge nach dem Frontend-Build mit `node server/build-worker.js` das Modul **stage/worker/index.js**. Binde die D1-Datenbank als **DB** ein. Führe ausstehende Migrationen genau einmal in Reihenfolge aus. **drizzle/0000_races.sql** legt Räume, Piloten und Bestzeiten an. **drizzle/0001_weekly.sql** ergänzt die Wochenwertung und den Index für die Schnellsuche. Bei einem bestehenden v3-Schema fehlt nur die zweite Migration. Prüfe danach, ob zwei Browserprofile auf demselben Kurs ein Schnellduell starten und beide Zeiten in der Wochenliga erscheinen.
+
+- **src/course.js**, **src/flight.js** und **src/race.js** berechnen Kurse, Flugbahnen und Bewegung. **src/ai.js** verwaltet das Training.
+- **src/scene.js** verbindet Three.js, Beleuchtung, Wetter, 3D-Modelle und reduzierte Detailstufen. Reflexionen auf nassen Stadtpisten sind bei reduzierter Qualität und in Stunts deaktiviert.
+- **art/solaris.blend** enthält das bearbeitbare Basismodell. **public/models/solaris.glb** ist der Export. Die Varianten werden in **src/bodykits.js** erzeugt. `blender -b -t 2 --python art/solaris.py` überschreibt die beiden Modelldateien. Manuelle Änderungen vorher sichern.
+- **src/audio.js** erzeugt zwölf Musikvarianten, Motorgeräusche und Effekte für Absprung, Landung, Drift und Ausscheiden. Die Lizenztexte für Three.js und die Schriften stehen unter **Einstellungen → Lizenzen**.
+
+## Tests
+
+`npm test` prüft unter anderem die Übergänge an Loopings und Sprüngen, die KI, Lernfortschritte, Tagessprints, Speicherstände, Raumzugriff, doppelte Pakete und Zeitabgleich auf allen 100 Strecken. `npm run balance` und `node tests/balance.mjs --training` erzeugen neue Vergleichsdaten.
+
+Für die Browserprüfungen verwende Chromium unter /usr/bin/chromium oder setze BROWSER_PATH. Nach `npm run build` prüft `npm run test:network` zwei gleichzeitige Clients mit eigener lokaler Testdatenbank auf Port 4176. `npm run test:rocket` testet Schuss, Schild und Wechsel zum klassischen Rennen. `npm run test:browser` sperrt das Netzwerk und testet die eingebettete HTML-Datei. `node tests/tour.mjs` prüft die Bedienoberfläche mit simuliertem 3D-Renderer. `node tests/workshop.mjs` prüft das Anpassen und Wiederherstellen der Designs mit WebGL. Für weitere Tests gegen eine laufende Instanz verwende etwa `URL=http://localhost:3000/ npm run test:touch`. Das funktioniert auch für `test:ghost`, `test:upgrade` und `test:visual`. Tests auf echten Mobilgeräten, mit physischen Controllern und über mehrere Kontinente stehen aus.

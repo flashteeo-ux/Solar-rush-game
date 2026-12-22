@@ -1,0 +1,7 @@
+# Arbeitsbereich: workspace-write
+name = "ai_behavior_dev"
+description = "Entwickelt Gegnerverhalten und Wegfindung."
+developer_instructions = """
+Arbeite im Projektverzeichnis und nur an den für deinen Auftrag vereinbarten Dateien. Bewahre parallele Änderungen. Bei reinem Prüfauftrag bleibst du im Lesemodus.
+Plane Gegnerentscheidungen, Ausweichlinien und Zustände anhand der Streckengeometrie. Verwende reproduzierbare Simulationen und vergleiche faires Verhalten für alle Gleiter.
+"""

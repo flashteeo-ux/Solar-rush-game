@@ -1,0 +1,156 @@
+nav .strip.rocketBtn {
+  color: #fff;
+}
+nav .strip.rocketBtn:before {
+  background: linear-gradient(120deg, #ac2243, #641a40);
+  border-color: #ff8793;
+}
+nav .strip.rocketBtn [data-i] {
+  color: #ffede3;
+}
+nav .strip.rocketBtn:hover:before {
+  background: #dc2745;
+}
+.brief5 > div {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border-top: 1px solid #fff2;
+  padding: 14px 0;
+  font: 500 16px/1.3 var(--text, sans-serif);
+}
+.brief5 svg {
+  color: #ff6f62;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+.brief5 strong {
+  font: italic 800 23px var(--sport);
+  display: block;
+  text-transform: uppercase;
+}
+.brief5 > div + div svg {
+  color: var(--ice);
+}
+#modal .salvo,
+.coach b {
+  color: var(--gold);
+}
+#arsenal {
+  display: flex;
+  position: absolute;
+  left: 50%;
+  bottom: var(--pad);
+  transform: translateX(-50%);
+  gap: 0.6em;
+  align-items: center;
+}
+#arsenal button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  background: #101427ea;
+  position: relative;
+  border: 1px solid #83faff;
+  color: #86ffff;
+  padding: 0.6em 0.9em;
+  font: italic 800 clamp(16px, 2.6vmin, 24px) var(--sport);
+  min-width: 7.25em;
+  white-space: nowrap;
+  transform: skew(-7deg);
+  touch-action: none;
+}
+#arsenal kbd {
+  border: 1px solid #fff6;
+  border-radius: 3px;
+  padding: 0 4px;
+  color: white;
+  font: 700 14px var(--sport);
+}
+#arsenal button + button {
+  color: #ff9478;
+  border-color: #ff785e;
+}
+#arsenal button.held {
+  color: var(--ink);
+  background: var(--gold);
+}
+#arsenal i {
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  left: 0;
+  right: 0;
+  background: currentColor;
+  transform-origin: left;
+}
+#arsenal svg {
+  font-size: 1.3em;
+}
+#danger {
+  position: absolute;
+  bottom: calc(100% + 0.65em);
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #86ffff;
+  font-size: 0.9em;
+  background: #0a0c22ec;
+  padding: 0.18em 0.65em;
+}
+#danger:empty {
+  display: none;
+}
+.incoming #danger {
+  color: white;
+  background: #d52437;
+}
+body.armed #hints {
+  display: none !important;
+}
+@media (max-width: 730px) {
+  #arsenal button {
+    min-width: 5.4em;
+    padding: 8px 6px;
+  }
+  #arsenal kbd {
+    display: none;
+  }
+}
+.touch #arsenal kbd {
+  display: none;
+}
+.touch #arsenal {
+  bottom: 4dvh;
+  font-size: 16px;
+}
+.touch #arsenal button {
+  min-width: 4.6em;
+  padding: 0.5em;
+  min-height: 48px;
+}
+@media (max-aspect-ratio: 13/10) {
+  .touch #arsenal {
+    bottom: calc(6dvh + clamp(52px, min(19vw, 19dvh), 102px));
+    width: 92vw;
+    justify-content: space-between;
+  }
+  .touch #arsenal button {
+    min-width: 0;
+    width: 38vw;
+  }
+  .touch.armed #speed,
+  .touch.armed #power {
+    bottom: calc(8dvh + 50px + clamp(52px, min(19vw, 19dvh), 102px));
+    font-size: 0.76em;
+  }
+  .touch #danger {
+    bottom: calc(100% + 4.5em);
+  }
+}
+@media (max-width: 520px) {
+  body:not(.touch) #arsenal {
+    bottom: calc(var(--pad) + 60px);
+  }
+}
