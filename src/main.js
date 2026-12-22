@@ -129,7 +129,16 @@ function selectTrack(n) {
   if (rebuild) world.setTrack(game)
   showTrack()
 }
+let clockFallback
 function setMode(next) {
+  clearInterval(clockFallback)
+  // Some devices deliver animation frames very slowly while compiling shaders.
+  // Keep recording the same input stream even when a frame has been delayed.
+  if (next === 'countdown' && game.online)
+    clockFallback = setInterval(() => {
+      const now = performance.now()
+      if (driving() && now - lastFrame > 60) frame(now, true)
+    }, 50)
   mode = next
   document.body.dataset.mode = mode
   show('#lobby', mode === 'menu')
@@ -851,7 +860,8 @@ function hud() {
   }
 }
 
-function frame(now) {
+function frame(now, simulationOnly = false) {
+  now = Math.max(lastFrame, now)
   const cmd = input.read()
   const dt = lastFrame ? clamp((now - lastFrame) * 0.001, 0, 0.18) : 0
   lastFrame = now
@@ -904,6 +914,7 @@ function frame(now) {
     }
   }
   if (driving()) hud()
+  if (simulationOnly) return
   // Keep controllers responsive on menus without redrawing a frozen scene.
   if (game.photo || driving() || now - lastPaint > (frozen || overlay ? 450 : 32) || lastPaint === 0) {
     world.render(game, time, menu, mode === 'garage', rotation, turbo)

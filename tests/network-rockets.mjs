@@ -23,11 +23,14 @@ if (!process.env.URL) {
 }
 const browser = await chromium.launch({
   executablePath: process.env.BROWSER_PATH || '/usr/bin/chromium',
-  args: ['--enable-unsafe-swiftshader']
+  args: ['--enable-unsafe-swiftshader', '--disable-gpu-compositing']
 })
 try {
   const make = async (code) => {
-    const page = await browser.newPage({ deviceScaleFactor: 0.5, viewport: { width: 640, height: 420 } })
+    const page = await browser.newPage({
+      deviceScaleFactor: 0.35,
+      viewport: { width: 640, height: 420 }
+    })
     page.setDefaultTimeout(120000)
     page.on('pageerror', (e) => {
       errors.push(e.message)
@@ -39,6 +42,14 @@ try {
     await page.addInitScript(() =>
       localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 0, quality: 2, mute: true }))
     )
+    if (process.env.SLOW_FRAMES)
+      await page.addInitScript(() => {
+        const render = window.requestAnimationFrame.bind(window)
+        window.requestAnimationFrame = (cb) => {
+          if (document.body?.dataset.mode === 'race') return setTimeout(() => cb(performance.now()), 450)
+          return render(cb)
+        }
+      })
     await page.goto(
       (process.env.URL || 'http://127.0.0.1:' + port + '/') + (code ? '?room=' + code : '')
     )
@@ -69,8 +80,7 @@ try {
     [a, b].map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
   )
   console.log('Race started')
-  await a.keyboard.down('e')
-  await b.keyboard.down('q')
+  await Promise.all([a.keyboard.down('e'), b.keyboard.down('q')])
   await a.waitForFunction(() => parseInt(document.querySelector('#ammoLabel').textContent) < 3)
   await b.waitForFunction(() => document.querySelector('#chargeLabel').textContent !== 'Schild')
   console.log('Fired and shielded')
