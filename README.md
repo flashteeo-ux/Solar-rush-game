@@ -113,7 +113,7 @@ Für einen eigenen Cloudflare Worker erzeuge nach dem Frontend-Build mit `node s
 
 ## Tests
 
-Für den Spezialmodus prüft `node --test tests/netcombat.test.js` unter anderem Wiederholungen von Paketen, Salven, Ausweichen und die Trennung von Ranglisten. `npm run test:network-rockets` startet zwei Chromium-Profile mit einer temporären SQLite-Datenbank und prüft den Beitritt per Link sowie beide Zielanzeigen. Auf Systemen ohne Grafikbeschleunigung ersetzt `npm run test:network-logic` nur die 3D-Darstellung und führt denselben Browsertest aus.
+Für den Spezialmodus prüft `node --test tests/netcombat.test.js` unter anderem Wiederholungen von Paketen, Salven, Ausweichen und die Trennung von Ranglisten. `npm run test:network-rockets` startet zwei Chromium-Profile mit einer temporären SQLite-Datenbank und prüft den Beitritt per Link sowie beide Zielanzeigen. Auf Systemen ohne Grafikbeschleunigung ersetzt `npm run test:network-logic` nur die 3D-Darstellung und führt denselben Browsertest aus. Mit `SLOW_FRAMES=1 npm run test:network-rockets` bleiben die 3D-Szenen aktiv. Dabei liegen zwischen Grafikframes im Rennen mindestens 3,2 Sekunden. Der zweite Pilot setzt am Start Turbo ein, damit beide Gleiter unterschiedliche Positionen haben.
 
 `npm test` prüft unter anderem die Übergänge an Loopings und Sprüngen, die KI, Lernfortschritte, Tagessprints, Speicherstände, Raumzugriff, doppelte Pakete und Zeitabgleich auf allen 100 Strecken. `npm run balance` und `node tests/balance.mjs --training` erzeugen neue Vergleichsdaten.
 

@@ -46,7 +46,8 @@ try {
       await page.addInitScript(() => {
         const render = window.requestAnimationFrame.bind(window)
         window.requestAnimationFrame = (cb) => {
-          if (document.body?.dataset.mode === 'race') return setTimeout(() => cb(performance.now()), 450)
+          if (['menu', 'countdown', 'race'].includes(document.body?.dataset.mode))
+            return setTimeout(() => cb(performance.now()), 3200)
           return render(cb)
         }
       })
@@ -80,9 +81,15 @@ try {
     [a, b].map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
   )
   console.log('Race started')
-  await Promise.all([a.keyboard.down('e'), b.keyboard.down('q')])
-  await a.waitForFunction(() => parseInt(document.querySelector('#ammoLabel').textContent) < 3)
-  await b.waitForFunction(() => document.querySelector('#chargeLabel').textContent !== 'Schild')
+  await Promise.all([a.keyboard.down('e'), b.keyboard.down('q'), b.keyboard.down('Space')])
+  await b.waitForTimeout(1600)
+  await b.keyboard.up('Space')
+  await a.waitForFunction(() => parseInt(document.querySelector('#ammoLabel').textContent) < 3, null, {
+    polling: 100
+  })
+  await b.waitForFunction(() => document.querySelector('#chargeLabel').textContent !== 'Schild', null, {
+    polling: 100
+  })
   console.log('Fired and shielded')
   await a.screenshot({ path: dir + '/rockets.png' })
   await Promise.all([a, b].map((p) => p.waitForSelector('#finishes .net-row:nth-child(2)')))
