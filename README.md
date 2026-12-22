@@ -1,4 +1,6 @@
-# Solar Rush 5.1 · Infinity
+# Solar Rush 5.2 · Infinity
+
+[Lasttest mit 192 Piloten und Grafikmessungen](docs/lasttest.md)
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-5.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 

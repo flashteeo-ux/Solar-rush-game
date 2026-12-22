@@ -18,10 +18,30 @@ export function arsenal() {
     landed: {}
   }
 }
+// One immutable decoded copy per recent opponent. The DB string must
+// match exactly. A pilot always advances a fresh private copy of its own state.
+const recent = new Map()
+function opponentState(r) {
+  const cached = recent.get(r.id)
+  if (cached?.sim === r.sim) return cached.state
+  const state = JSON.parse(r.sim)
+  if (recent.size >= 1024) recent.delete(recent.keys().next().value)
+  recent.set(r.id, { sim: r.sim, state })
+  return state
+}
 export function opponents(rows, id, now) {
   return rows
     .filter((r) => r.id !== id && r.sim)
-    .map((r) => ({ ...r, ...JSON.parse(r.sim), active: !r.finish && now - r.stamp < 1800 }))
+    .map((r) => {
+      const state = (r.state = opponentState(r))
+      return {
+        id: r.id,
+        tick: r.tick,
+        player: state.player,
+        arsenal: state.arsenal,
+        active: !r.finish && now - r.stamp < 1800
+      }
+    })
 }
 export function fight(g, id, tick, wall, cmd, others) {
   const c = g.arsenal,

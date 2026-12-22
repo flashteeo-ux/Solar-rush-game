@@ -1,0 +1,265 @@
+// Project the same centreline, ramp heights and loop tangents on the CPU
+// when WebGL is software-rendered. Rendering never advances the simulation.
+import { lanes } from './race.js'
+export function createFastView(canvas) {
+  const screen = document.createElement('canvas')
+  screen.id = 'fastRace'
+  screen.style.cssText = 'position:fixed;inset:0;width:100%;height:100dvh;pointer-events:none'
+  screen.setAttribute('aria-hidden', 'true')
+  canvas.after(screen)
+  const ctx = screen.getContext('2d', { alpha: false })
+  let width, height, sky
+  function poly(color, ...xy) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    for (let i = 0; i < xy.length; i += 2) ctx.lineTo(xy[i], xy[i + 1])
+    ctx.fill()
+  }
+  function dot(color, x, y, r) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+  function draw(g, course) {
+    const w = canvas.clientWidth || innerWidth,
+      h = canvas.clientHeight || innerHeight
+    if (width !== w || height !== h) {
+      width = w
+      height = h
+      const scale = Math.min(1, 1080 / w, 750 / h)
+      screen.width = Math.round(w * scale)
+      screen.height = Math.round(h * scale)
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      sky = ctx.createLinearGradient(0, 0, 0, h)
+      ;['#180d3d', '#5e388f', '#fa7456', '#302052', '#171635'].forEach((v, i) =>
+        sky.addColorStop(i * 0.25, v)
+      )
+    }
+    const p = g.player,
+      a = course(p.s),
+      f = Math.min(h * 0.86, w * 0.95)
+    const cos = Math.cos(a.flightPitch),
+      sin = Math.sin(a.flightPitch)
+    const back = g.cockpit ? 3 : g.wide ? 16 : 12
+    const lift = g.cockpit ? 2 : back * 0.37
+    const horizon = h * 0.41
+    function project(s, offset = 0, up = 0, flying = false) {
+      const c = course(s),
+        angle = flying ? c.flightPitch : c.pitch
+      const z = a.z - c.z - up * Math.sin(angle)
+      const y = c.y - a.y - a.air + (flying ? c.air : 0) + up * Math.cos(angle)
+      const along = z * cos + y * sin
+      const depth = back + along
+      if (depth < 1.1) return null
+      const k = f / depth
+      return {
+        x: w * 0.5 + (c.x - a.x - a.dx * along + offset - p.x) * k,
+        y: horizon + (lift - y * cos + z * sin) * k,
+        k
+      }
+    }
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#fbeaff99'
+    for (let i = 1; i < 75; i++)
+      ctx.fillRect(((i * 73.19) % 100) * w * 0.01, ((i * i * 7.39) % 100) * h * 0.0025, 1.4, 1.4)
+    const sunX = w * (0.68 - a.dx * 0.14)
+    dot('#ffb45922', sunX, h * 0.245, h * 0.2)
+    dot('#ffb45944', sunX, h * 0.245, h * 0.15)
+    dot('#ffdb90', sunX, h * 0.245, h * 0.117)
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = '#db516a'
+      ctx.fillRect(sunX - h * 0.12, h * (0.25 + i * 0.022), h * 0.24, 1 + i)
+    }
+    for (let layer = 0; layer < 2; layer++) {
+      const phase = p.s * 0.001 * (1 + layer) + a.dx
+      for (let i = -3; i < 12; i++) {
+        const seed = i + Math.floor(phase)
+        const x = ((i - (phase - Math.floor(phase))) * w) / 8
+        const top =
+          h *
+          (0.32 + 0.07 * layer + 0.073 * Math.sin(seed * 4.37 + layer) + 0.056 * Math.cos(seed * 1.23))
+        poly(layer ? '#38215a' : '#8d426f', x - w * 0.18, h * 0.6, x, top, x + w * 0.15, h * 0.6)
+        poly(layer ? '#522d71' : '#b75073', x, top, x + w * 0.15, h * 0.6, x + w * 0.04, h * 0.6)
+        poly('#f9908544', x, top, x + w * 0.084, (top + h * 0.6) * 0.5, x + w * 0.024, top + h * 0.05)
+      }
+    }
+    ctx.fillStyle = '#211633'
+    ctx.fillRect(0, h * 0.55, w, h * 0.45)
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = '#dc61bf55'
+      ctx.fillRect(0, h * (0.56 + 0.005 * (i + ((p.s * 0.045) % 1)) ** 2), w, 1)
+    }
+    const things = []
+    const first = Math.floor((p.s - back) / 5) * 5
+    for (let s = first; s < p.s + 210; s += 5) {
+      const a = project(s),
+        b = project(s + 5)
+      if (!a || !b) continue
+      things.push({
+        s: 10000 + s,
+        paint() {
+          function strip(l, r, color) {
+            poly(color, a.x + l * a.k, a.y, b.x + l * b.k, b.y, b.x + r * b.k, b.y, a.x + r * a.k, a.y)
+          }
+          strip(-11.35, 11.35, '#17152e')
+          strip(-10.7, 10.7, s % 10 ? '#272544' : '#2b294b')
+          for (const side of [-1, 1]) {
+            strip(side * 10.98, side * 11.26, '#66fff2')
+            strip(side * 8.8, side * 9.35, '#211d38')
+            if (s % 20 === 0) {
+              const x = a.x + side * 10.9 * a.k
+              ctx.fillStyle = '#59faff'
+              ctx.fillRect(x - 0.1 * a.k, a.y - 1.2 * a.k, 0.2 * a.k, 1.2 * a.k)
+            }
+            strip(side * 9.9, side * 10.65, s % 15 ? '#ff7c34' : '#ffe597')
+            strip(side * 9.55, side * 9.68, '#fff3cc')
+            if (s % 15) strip(side * 3.3, side * 3.44, '#737497')
+          }
+        }
+      })
+    }
+    for (const r of g.layout) {
+      if (r.s < p.s - 6 || r.s > p.s + 200) continue
+      const base = project(r.s)
+      if (!base) continue
+      things.push({
+        s: r.s - 0.2,
+        paint() {
+          ctx.save()
+          ctx.translate(base.x, base.y)
+          ctx.scale(base.k, base.k)
+          if (!r.used && r.pad) {
+            ctx.save()
+            ctx.translate(lanes[r.lane], 0)
+            ctx.fillStyle = '#11a8d7'
+            ctx.fillRect(-2.7, -0.55, 5.4, 1)
+            poly('#affffa', -2, 0.38, 0, -0.55, 2, 0.38, 0, -0.1)
+            ctx.restore()
+          }
+          for (const l of r.walls)
+            if (r.hitLane !== l) {
+              const x = lanes[l]
+              ctx.fillStyle = '#f83248'
+              ctx.fillRect(x - 2.55, -2.3, 5.1, 2.3)
+              for (let i = -2; i <= 1; i++)
+                poly('#ffddbb', x + i, -0.25, x + i + 0.5, -0.25, x + i + 1.2, -2, x + i + 0.7, -2)
+            }
+          ctx.restore()
+        }
+      })
+    }
+    for (const [i, r] of g.field.entries()) {
+      if (
+        r.out ||
+        r.s < p.s - 4 ||
+        r.s > p.s + 200 ||
+        (i && Math.abs(r.s - p.s) < 4 && Math.abs(r.x - p.x) < 3) ||
+        (!i && g.cockpit)
+      )
+        continue
+      const b = project(r.s, r.x, 1, true)
+      if (!b) continue
+      things.push({
+        s: r.s - 0.5,
+        paint() {
+          ctx.save()
+          ctx.translate(b.x, b.y)
+          ctx.scale(b.k, b.k)
+          ctx.rotate(-r.roll)
+          const tint = i ? ['#71eabb', '#b288ff', '#fcd531', '#53cdff'][i % 4] : '#ff5324'
+          ctx.fillStyle = '#06051866'
+          ctx.beginPath()
+          ctx.ellipse(0, 0.95, 2.54, 0.38, 0, 0, Math.PI * 2)
+          ctx.fill()
+          if (r.shield) {
+            dot('#33deff43', 0, 0, 3.1)
+            ctx.strokeStyle = '#79ffff'
+            ctx.lineWidth = 0.08
+            ctx.stroke()
+          }
+          poly(
+            '#0e0f28',
+            -2.7,
+            0.14,
+            -1.7,
+            -0.58,
+            0,
+            -0.95,
+            1.7,
+            -0.58,
+            2.7,
+            0.14,
+            1.85,
+            0.76,
+            -1.85,
+            0.76
+          )
+          poly('#eef4ff', -2.5, -0.04, 0, -1.07, 2.5, -0.04, 0, 0.44)
+          poly('#172951', -1, -0.35, 0, -1, 1, -0.35, 0, -0.11)
+          poly('#3896c6', -0.85, -0.38, 0, -0.91, 0.52, -0.51, 0, -0.62)
+          poly('#ffba3f', -0.62, 0.43, 0.62, 0.43, 0.47, 0.55, -0.47, 0.55)
+          for (const d of [-1, 1]) {
+            poly(tint, d * 0.37, 0.05, d * 2.13, -0.36, d * 2.5, -1.17, d * 2.7, 0.14, d * 1.6, 0.52)
+            poly('#fffc', d * 1.7, -0.18, d * 1.88, -0.25, d * 2.2, 0.22, d * 2, 0.3)
+            poly('#180f2a', d * 1.15, 0.25, d * 2, 0.19, d * 2.33, 0.65, d * 1, 0.65)
+            dot('#00dfff40', d * 1.6, 0.37, 0.61)
+            poly('#3bfdff99', d * 1.38, 0.45, d * 1.94, 0.45, d * 1.98, r.boost ? 2.1 : 1)
+            dot('#19ecff', d * 1.6, 0.37, 0.36)
+            dot('white', d * 1.6, 0.37, 0.22)
+          }
+          if (r === g.combat.target) {
+            ctx.strokeStyle = '#ffb553'
+            ctx.lineWidth = 0.11
+            ctx.strokeRect(-3.1, -1.6, 6.2, 2.9)
+          }
+          ctx.restore()
+        }
+      })
+    }
+    for (const q of g.combat.shots) {
+      const b = project(q.s, q.x, 1.5 + 3 * Math.sin((Math.PI * q.remaining) / q.duration), true)
+      if (b)
+        things.push({
+          s: q.s,
+          paint() {
+            poly(
+              '#ff9433cc',
+              b.x - b.k * 0.16,
+              b.y,
+              b.x + b.k * 0.16,
+              b.y,
+              b.x + b.k * 0.6,
+              b.y + b.k * 1.35
+            )
+            dot('#ff3d1b', b.x, b.y, Math.max(3, b.k * 0.35))
+            dot('#ffec90', b.x, b.y, Math.max(2, b.k * 0.2))
+          }
+        })
+    }
+    for (const e of g.combat.explosions) {
+      const b = project(e.s + e.age * 39, e.x, 1, true)
+      if (b)
+        things.push({
+          s: e.s,
+          paint() {
+            ctx.globalAlpha = 1 - e.age / e.duration
+            dot(e.blocked ? '#59ffff' : '#ff7936', b.x, b.y, (1 + e.age * 8) * b.k)
+            ctx.globalAlpha = 1
+          }
+        })
+    }
+    things.sort((a, b) => b.s - a.s)
+    for (const t of things) t.paint()
+  }
+  return {
+    draw,
+    hide() {
+      screen.hidden = true
+    },
+    show() {
+      screen.hidden = false
+    }
+  }
+}

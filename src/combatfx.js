@@ -235,7 +235,23 @@ export function createCombatFX(scene, camera) {
     obj.add(new T.Mesh(jet, plumes[0]), head)
     return obj
   })
-  const trails = pool(() => flare(1))
+  // All camera-facing exhaust sprites share a single additive draw, even
+  // during an eight-pilot salvo. Cap follows the projectile limit below.
+  const trail = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({
+      map: glow,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending
+    }),
+    20 * 9
+  )
+  trail.frustumCulled = false
+  trail.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  const ball = new T.Object3D(),
+    tint = new T.Color()
+  group.add(trail)
   const bursts = pool(() => {
     const root = new T.Group()
     const shockwave = new T.Mesh(
@@ -259,7 +275,7 @@ export function createCombatFX(scene, camera) {
     shields(-1)
     bursts(-1)
     rockets(-1)
-    trails(-1)
+    trail.count = 0
     fragments.reset()
     let fields = 0,
       rounds = 0,
@@ -287,12 +303,20 @@ export function createCombatFX(scene, camera) {
       for (let i = 0; i < n; i++) {
         const d = 1.45 + (i * 10) / n
         if (shot.s - d < p.s - 4) break
-        const ball = trails(tail++)
+
         place(ball, course, shot.s - d, shot.x - slope * d, altitude(shot, d))
         ball.scale.setScalar(1.35 + (i / n) * 1.75)
-        ball.material.color.copy(mat.color)
-        ball.material.opacity = (1 - i / n) ** 2 * 0.85
+        ball.quaternion.copy(camera.quaternion)
+        ball.updateMatrix()
+        trail.setMatrixAt(tail, ball.matrix)
+        trail.setColorAt(tail++, tint.copy(mat.color).multiplyScalar((1 - i / n) ** 2 * 0.85))
       }
+    }
+    trail.count = tail
+    trail.visible = tail > 0
+    if (tail) {
+      trail.instanceMatrix.needsUpdate = true
+      trail.instanceColor.needsUpdate = true
     }
     for (const fx of explosions) {
       const u = clamp(fx.age / fx.duration, 0, 1)

@@ -1,3 +1,4 @@
+import { restoreMarks } from './netstate.js'
 import { STEP, clamp } from './race.js'
 import { decode, callsign } from './protocol.js'
 
@@ -11,6 +12,8 @@ export function initNetCombat(g) {
     explosions: [],
     incoming: null,
     seen: new Set(),
+    pilots: new Map(),
+    trailPool: [],
     fired: 0,
     shieldEnd: 0
   }
@@ -21,7 +24,8 @@ export function reconcile(g, data, me, packet) {
   const a = me.arsenal
   // Restore server physics and replay only inputs the server hasn't processed.
   // In particular a late missile can invalidate a predicted finish.
-  const { player, ...state } = data.snapshot
+  const { player, marks, ...state } = data.snapshot
+  if (marks) restoreMarks(g.layout, marks)
   Object.assign(g.player, player)
   Object.assign(g, state)
   const emit = g.emit
@@ -56,7 +60,9 @@ export function onlineEffects(g, dt) {
   const c = g.combat,
     t = g.time * 120,
     room = g.online
-  const byId = new Map(g.enemies.filter((r) => !r.out).map((r) => [r.id, r]))
+  const byId = c.pilots
+  byId.clear()
+  for (const r of g.enemies) if (!r.out) byId.set(r.id, r)
   byId.set(room.id, g.player)
   c.cooldown = Math.max(0, ((c.ready || 0) - t) / 120)
   c.shield = g.player.shield = Math.max(0, (c.shieldEnd - t) / 120)
@@ -88,7 +94,8 @@ export function onlineEffects(g, dt) {
       // Close launches arc ahead so overlapped ghost ships still see the rocket.
       const arc = Math.max(0, 12 - Math.abs(target.s - owner.s)) * Math.sin(u * Math.PI)
       const s = owner.s + (target.s - owner.s) * u + arc
-      c.shots.push({
+      const shot = (c.trailPool[c.shots.length] ??= {})
+      Object.assign(shot, {
         owner,
         target,
         s,
@@ -98,9 +105,13 @@ export function onlineEffects(g, dt) {
         duration: (q.end - q.start) / 120,
         remaining
       })
+      c.shots.push(shot)
     }
   }
   if (incoming != null && (c.incoming == null || incoming > c.incoming + 0.05)) g.emit('lock')
   c.incoming = incoming
-  c.explosions = c.explosions.filter((e) => (e.age += dt) < e.duration)
+  for (let i = c.explosions.length - 1; i >= 0; i--) {
+    const e = c.explosions[i]
+    if ((e.age += dt) >= e.duration) c.explosions.splice(i, 1)
+  }
 }

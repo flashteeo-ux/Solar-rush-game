@@ -1,3 +1,5 @@
+import { packMarks, restoreMarks } from '../src/netstate.js'
+import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
 // rooms.listed: 0 private, 1 open, 2 quick duel, 3 private rockets, 4 open rockets.
 const armedRoom = (room) => room.listed === 3 || room.listed === 4
@@ -15,8 +17,9 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 function randomCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % 32]).join('')
 }
-async function pilot(key) {
+async function pilot(key, db) {
   check(typeof key === 'string' && /^[0-9a-f]{64}$/.test(key))
+  if (db.localId) return db.localId(key)
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))
   return Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
 }
@@ -37,7 +40,11 @@ function advance(room, me, b, now, others) {
   if (stop <= start) return null
   const g = new Race(room.track, undefined, true)
   g.chassis = me.kit
-  if (me.sim) Object.assign(g, JSON.parse(me.sim))
+  if (me.sim) {
+    const prev = me.state ?? JSON.parse(me.sim)
+    Object.assign(g, prev)
+    if (prev.marks) restoreMarks(g.layout, prev.marks)
+  }
   if (armed) g.arsenal ??= arsenal()
   let tick = me.tick
   for (let i = start; i < stop && !g.player.finish; i++) {
@@ -48,29 +55,26 @@ function advance(room, me, b, now, others) {
     if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others)
   }
   const { player, energy, hits, pads, split, splitTimes, time, layout, maxSpeed } = g
-  return {
-    tick,
-    finish: Math.round(1000 * player.finish),
-    sim: JSON.stringify({
-      arsenal: g.arsenal,
-      player,
-      energy,
-      hits,
-      pads,
-      split,
-      splitTimes,
-      time,
-      layout,
-      maxSpeed
-    })
+  const state = {
+    arsenal: g.arsenal,
+    player,
+    energy,
+    hits,
+    pads,
+    split,
+    splitTimes,
+    time,
+    marks: packMarks(layout),
+    maxSpeed
   }
+  return { tick, finish: Math.round(1000 * player.finish), sim: JSON.stringify(state), state }
 }
 
 export async function raceApi(db, b, now = Date.now()) {
   check(b && typeof b === 'object')
   const { op, track, kit } = b
   let code = b.code
-  const id = await pilot(b.key)
+  const id = await pilot(b.key, db)
   const query = (sql, ...values) => db.prepare(sql).bind(...values)
   const many = async (...args) => (await query(...args).all()).results
   const one = (...args) => query(...args).first()
@@ -203,7 +207,17 @@ export async function raceApi(db, b, now = Date.now()) {
     check(code, 'Suche neu starten.', 409)
   }
   check(typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code), 'Bitte gib den sechsstelligen Code ein.')
-  const room = await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now)
+  // One consistent room read per drive, including all targets. If a
+  // concurrent retry wins the conditional write, re-read the committed state.
+  let grid
+  if (op === 'drive')
+    grid = await many(
+      `SELECT code,host,listed,track,start,id,kit,stamp,tick,finish,sim
+    FROM rooms JOIN racers ON code=room WHERE code=? AND expires>? ORDER BY id`,
+      code,
+      now
+    )
+  const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
   const host = room.host === id
   if (op === 'join') {
@@ -255,11 +269,9 @@ export async function raceApi(db, b, now = Date.now()) {
     check(updated[1].meta.changes === 1, 'Mindestens zwei aktive Piloten erforderlich.', 409)
     room.start = next
   } else if (op === 'drive') {
-    const me = await one('SELECT * FROM racers WHERE room=? AND id=?', code, id)
+    const me = grid.find((r) => r.id === id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
-    const others = armedRoom(room)
-      ? opponents(await many('SELECT * FROM racers WHERE room=? ORDER BY id', code), id, now)
-      : null
+    const others = armedRoom(room) ? opponents(grid, id, now) : null
     const change = advance(room, me, b, now, others)
     if (change) {
       const { tick, finish, sim } = change
@@ -303,39 +315,72 @@ export async function raceApi(db, b, now = Date.now()) {
             now
           )
         )
-      await db.batch(batch)
+      const updated =
+        armedRoom(room) && typeof db.drive === 'function'
+          ? await db.drive(batch[0])
+          : await db.batch(batch)
+      if (updated[0].meta.changes === 1) Object.assign(me, change, { stamp: now })
+      else grid = null
     }
   } else {
     check(op === 'sync' || op === 'quick')
     if (!room.start) await query('UPDATE racers SET stamp=? WHERE room=? AND id=?', now, code, id).run()
   }
-  const rows = await many(
-    'SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id',
-    code
-  )
+  const rows =
+    grid ??
+    (await many('SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id', code))
   check(
     rows.some((r) => r.id === id),
     'Du bist nicht mehr im Raum.',
     403
   )
   const rockets = armedRoom(room)
+  const compact = rockets && b.compact === 1
+  let snapshot
+  const clock = Math.max(0, (now - room.start) * 0.12)
   const players = rows
     .filter((r) => room.start || r.stamp >= now - 20000)
-    .map(({ id, kit, stamp, tick, finish, sim }) => {
-      const state = sim ? JSON.parse(sim) : null
+    .map((row) => {
+      const { kit, stamp, tick, finish, sim } = row
+      const state = row.state ?? (sim ? JSON.parse(sim) : null)
+      const mine = row.id === id
+      if (rockets && state && mine) {
+        const { arsenal, ...rest } = state
+        snapshot = rest
+        if (!compact && rest.marks) {
+          rest.layout = restoreMarks(layoutFor(room.track), rest.marks)
+          delete rest.marks
+        }
+      }
+      let a = rockets ? state?.arsenal : undefined
+      let p = state?.player ?? null
+      if (compact && a) {
+        const { shieldEnd, aim, shots, events, landed } = a
+        // Keep full history in the DB for reconnecting defenders. Browsers
+        // only render live shots and need their own hit count for results.
+        a = {
+          ...(mine ? a : {}),
+          shieldEnd,
+          aim,
+          shots: shots.filter((q) => q.end > clock - 12),
+          events,
+          landed: { [id]: landed[id] || 0 }
+        }
+        if (!mine) {
+          const { s, x, v, vx, roll, impact, boost, finish } = p
+          p = { s, x, v, vx, roll, impact, boost, finish }
+        }
+      }
       return {
-        id,
+        id: row.id,
         kit,
         tick,
         finish,
         stale: !finish && now - stamp > 10000,
-        p: state?.player ?? null,
-        arsenal: rockets ? state?.arsenal : undefined
+        p,
+        arsenal: a
       }
     })
-  const own = rockets && rows.find((r) => r.id === id)?.sim
-  const snapshot = own ? JSON.parse(own) : undefined
-  if (snapshot) delete snapshot.arsenal
   return {
     id,
     rockets,

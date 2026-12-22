@@ -354,6 +354,7 @@ export function onlineHub(profile, launch, stop) {
       const data = await api({
         code: room.code,
         op: inputs.length ? 'drive' : 'sync',
+        compact: 1,
         from: ack,
         inputs
       })
@@ -404,8 +405,9 @@ export function onlineHub(profile, launch, stop) {
     for (const r of game.enemies) {
       const p = r.target
       if (!p || r.out) continue
-      const lead = p.finish ? 0 : clamp(game.time - r.tick / 120, 0, 0.34)
-      const s = p.s + (lead * p.v) / Math.hypot(1, game.course(p.s).dx, game.course(p.s).dy)
+      const lead = p.finish ? 0 : clamp(game.time - r.tick / 120, 0, room.rockets ? 0.48 : 0.34)
+      const slope = game.course(p.s)
+      const s = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
       const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 15)
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f

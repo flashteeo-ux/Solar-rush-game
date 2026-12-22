@@ -7,6 +7,8 @@ import { resolve } from 'node:path'
 const dir = process.env.SHOTS || 'test-results'
 await mkdir(dir, { recursive: true })
 const errors = []
+const eight = process.env.FLEET === '1'
+if (eight && process.env.URL) throw Error('Fleet test requires an isolated local server')
 const port = process.env.TEST_PORT || '4187'
 let server
 if (!process.env.URL) {
@@ -71,16 +73,33 @@ try {
   await a.waitForSelector('#pilots')
   const code = (await a.locator('#modalTitle').textContent()).split(' ')[1]
   console.log('Private lobby')
-  const b = await make(code)
+  const guests = await Promise.all(Array.from({ length: eight ? 7 : 1 }, () => make(code)))
+  const [b] = guests
+  const clients = [a, ...guests]
   await b.waitForSelector('#roomKey')
   assert.equal(await b.inputValue('#roomKey'), code)
-  await click(b, 'join')
+  await Promise.all(
+    guests.map(async (p) => {
+      await p.waitForSelector('#roomKey')
+      assert.equal(await p.inputValue('#roomKey'), code)
+      await click(p, 'join')
+    })
+  )
+  await a.waitForSelector('#pilots .net-row:nth-child(' + clients.length + ')')
   await a.waitForSelector('[data-net=go]:enabled')
   await click(a, 'go')
   await Promise.all(
-    [a, b].map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
+    clients.map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
   )
-  console.log('Race started')
+  console.log('Race started', clients.length)
+  if (eight) {
+    await Promise.all(
+      guests.slice(1).map(async (p, i) => {
+        await p.keyboard.down('e')
+        if (i % 2) await p.keyboard.down('q')
+      })
+    )
+  }
   await Promise.all([a.keyboard.down('e'), b.keyboard.down('q'), b.keyboard.down('Space')])
   await b.waitForTimeout(1600)
   await b.keyboard.up('Space')
@@ -92,18 +111,20 @@ try {
   })
   console.log('Fired and shielded')
   await a.screenshot({ path: dir + '/rockets.png' })
-  await Promise.all([a, b].map((p) => p.waitForSelector('#finishes .net-row:nth-child(2)')))
+  await Promise.all(
+    clients.map((p) => p.waitForSelector('#finishes .net-row:nth-child(' + clients.length + ')'))
+  )
   const results = (p) =>
     p
       .locator('#finishes')
       .textContent()
       .then((s) => s.replace(' · Du', ''))
-  assert.equal(await results(a), await results(b))
+  const order = await results(a)
+  for (const p of guests) assert.equal(await results(p), order)
+  if (eight) console.log('Eight matching finish tables', order)
   for (const p of [a, b]) console.log(await p.locator('#combatScore').textContent())
   assert.match(
-    (await a.locator('#combatScore').textContent()) +
-      ' ' +
-      (await b.locator('#combatScore').textContent()),
+    (await Promise.all(clients.map((p) => p.locator('#combatScore').textContent()))).join(' '),
     /[1-9]\d* (Treffer|abgewehrt|ausgewichen)/
   )
   assert.equal(await a.locator('[data-net=rank]').count(), 0)

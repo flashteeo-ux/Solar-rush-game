@@ -1,3 +1,4 @@
+import { createFastView } from './fastview.js'
 import { createCombatFX } from './combatfx.js'
 import { flightPath } from './flight.js'
 import { tracks } from './course.js'
@@ -20,6 +21,15 @@ export async function createWorld(canvas) {
     alpha: false,
     powerPreference: 'high-performance'
   })
+  let fastView,
+    previousPaint = 0,
+    late = 0
+  const gl = renderer.getContext()
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    info &&
+    /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  let parked
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.16, 900)
   const sky = createSky(scene)
@@ -46,6 +56,7 @@ export async function createWorld(canvas) {
     stage = [],
     quality = 1
   function resize(scale = quality) {
+    parked = null
     quality = scale
     const w = canvas.clientWidth || innerWidth,
       h = canvas.clientHeight || innerHeight
@@ -83,6 +94,27 @@ export async function createWorld(canvas) {
     ]
   }
   function render(race, t, menu, garage = false, heading = 0, boost = 0) {
+    // Don't queue identical expensive menu frames on software WebGL while
+    // the player is trying to open an online lobby.
+    const still = software && menu === 1 && !garage && !race.online
+    if (still && parked === race) return
+    parked = still ? race : null
+    if (race.online?.rockets && race.autoView && race.combat) {
+      const now = performance.now()
+      if (previousPaint) late = Math.max(0, late + (now - previousPaint > 120 ? 1 : -1))
+      previousPaint = now
+      // Stay on the economical view for the remainder of this race only.
+      if (software || late >= 4) race.fastView = true
+    } else {
+      previousPaint = late = 0
+    }
+    if (race.fastView && race.online?.rockets && race.combat) {
+      fastView ??= createFastView(canvas)
+      fastView.show()
+      fastView.draw(race, course)
+      return
+    }
+    fastView?.hide()
     const p = race.player
     const { x, y, z, dx, air, flightPitch } = course(p.s)
     const aspect = camera.aspect
@@ -187,6 +219,7 @@ export async function createWorld(canvas) {
     setTrack,
     resize,
     paint(index, workshop) {
+      parked = null
       lastTeam = false
       paintId = index
       ships[0].paint(index, workshop)

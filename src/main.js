@@ -65,6 +65,7 @@ function launchOnline(room) {
   game = new Race(room.track, event, true)
   game.online = room
   game.armed = !!room.rockets
+  game.autoView = profile.quality === 0
   game.chassis = profile.chassis
   game.wide = profile.wide
   audio.setTrack(game.track.theme, game.track.world)

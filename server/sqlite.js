@@ -1,3 +1,4 @@
+import { hash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 
@@ -11,9 +12,40 @@ export function openDB(file = ':memory:') {
     const schema = readFileSync(new URL('../drizzle/' + migrations[i], import.meta.url), 'utf8')
     sql.exec('BEGIN;' + schema + '; PRAGMA user_version=' + (i + 1) + '; COMMIT;')
   }
+  // Reuse statements and group concurrent single-row race updates. Resolve
+  // requests only after commit, without changing SQLite durability settings.
+  const statements = new Map()
+  let pending = []
+  function flush() {
+    const group = pending
+    pending = []
+    try {
+      sql.exec('BEGIN')
+      const results = group.map((x) => x.q.run())
+      sql.exec('COMMIT')
+      group.forEach((x, i) => x.resolve([results[i]]))
+    } catch (err) {
+      if (sql.isTransaction) sql.exec('ROLLBACK')
+      for (const x of group) x.reject(err)
+    }
+  }
   return {
+    localId(key) {
+      return hash('sha256', key).slice(0, 32)
+    },
+    drive(q) {
+      if (file === ':memory:') return [q.run()]
+      return new Promise((resolve, reject) => {
+        if (!pending.length) setTimeout(flush, 8)
+        pending.push({ q, resolve, reject })
+      })
+    },
     prepare(text) {
-      const statement = sql.prepare(text)
+      let statement = statements.get(text)
+      if (!statement) {
+        statement = sql.prepare(text)
+        if (statements.size < 96) statements.set(text, statement)
+      }
       return {
         bind(...args) {
           return {
