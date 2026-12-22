@@ -1,3 +1,4 @@
+import { initNetCombat } from './netcombat.js'
 import { extraModes } from './extra.js'
 import { sponsorScreen, sponsorAction, sponsorReward } from './sponsor.js'
 import './sponsor.css'
@@ -60,12 +61,14 @@ const online = onlineHub(profile, launchOnline, (lost) => {
   }
 })
 function launchOnline(room) {
+  const rebuild = game.variant !== room.track || game.custom || game.daily
   game = new Race(room.track, event, true)
   game.online = room
+  game.armed = !!room.rockets
   game.chassis = profile.chassis
   game.wide = profile.wide
   audio.setTrack(game.track.theme, game.track.world)
-  world.setTrack(game)
+  if (rebuild) world.setTrack(game)
   start()
   return game
 }
@@ -170,7 +173,8 @@ function start(skip = false) {
   turbo = 0
   game.reset()
   game.skill = profile.skill
-  if (game.armed) initCombat(game)
+  if (game.online?.rockets) initNetCombat(game)
+  else if (game.armed) initCombat(game)
   $('#arsenal').hidden = !game.armed
   document.body.classList.toggle('armed', !!game.armed)
   game.airborne = false
@@ -208,7 +212,7 @@ function start(skip = false) {
     controls.notice.textContent = navigator.maxTouchPoints
       ? 'Rakete und Schild antippen'
       : 'E · Rakete   Q · Schild'
-    $('#lapInfo').textContent = 'Raketen · ' + skills[game.skill]
+    $('#lapInfo').textContent = game.online ? 'Raketen · Online' : 'Raketen · ' + skills[game.skill]
   }
   controls.notice.className = 'goal'
   controls.count.textContent = ''
@@ -250,6 +254,7 @@ function message(text, cls = '', duration = 0.95) {
   noticeUntil = time + duration
 }
 function event(name, value) {
+  if (game.online?.rockets && name === 'finish' && !value) return
   audio.play(name)
   if (name === 'split') {
     const delta = game.time - referenceRun()?.splits[value]
@@ -503,9 +508,9 @@ function action(name, id) {
     home()
     return
   }
-  if (name === 'online') {
+  if (name === 'online' || name === 'rocketOnline') {
     overlay = 'online'
-    online.open()
+    online.open(profile.index, name === 'rocketOnline')
     return
   }
   if (name === 'atlas') {
@@ -868,10 +873,10 @@ function frame(now) {
   } else if (mode === 'race') carry += dt
   if (mode === 'race') {
     if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
-    while (carry >= STEP && mode === 'race') {
+    while (carry >= STEP && mode === 'race' && !game.player.finish) {
       if (!game.online) observe(game, cmd)
       game.step(STEP, game.online ? online.step(cmd) : cmd)
-      if (game.armed && mode === 'race') tickCombat(game, STEP, cmd)
+      if (game.armed && !game.online && mode === 'race') tickCombat(game, STEP, cmd)
       input.consume()
       sampleReplay(game)
       carry -= STEP

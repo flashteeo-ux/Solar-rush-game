@@ -1,6 +1,6 @@
 {
   "name": "solar-rush",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "directories": {
     "doc": "docs",
     "test": "tests"
@@ -21,7 +21,9 @@
     "test:tour": "node tests/tour.mjs",
     "test:workshop": "node tests/workshop.mjs",
     "test:upgrade": "node tests/upgrade.mjs",
-    "test:rocket": "node tests/rocket.mjs"
+    "test:rocket": "node tests/rocket.mjs",
+    "test:network-rockets": "node tests/network-rockets.mjs",
+    "test:network-logic": "node tests/network-logic.mjs"
   },
   "type": "module",
   "dependencies": {

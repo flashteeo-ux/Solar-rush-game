@@ -1,3 +1,6 @@
+import { arsenal, opponents, fight } from './rockets.js'
+// rooms.listed: 0 private, 1 open, 2 quick duel, 3 private rockets, 4 open rockets.
+const armedRoom = (room) => room.listed === 3 || room.listed === 4
 import { Race, STEP } from '../src/race.js'
 import { tracks } from '../src/course.js'
 import { decode } from '../src/protocol.js'
@@ -20,7 +23,8 @@ async function pilot(key) {
 
 // Only the server creates and advances simulation snapshots. The high-water mark
 // makes resending a lost packet safe. No times, coordinates or stats are trusted.
-function advance(room, me, b, now) {
+function advance(room, me, b, now, others) {
+  const armed = armedRoom(room)
   check(room.start > 0 && now >= room.start, 'Start abwarten.', 409)
   check(Number.isInteger(b.from) && b.from >= 0 && b.from <= me.tick)
   check(Array.isArray(b.inputs) && b.inputs.length > 0 && b.inputs.length <= 600)
@@ -34,18 +38,31 @@ function advance(room, me, b, now) {
   const g = new Race(room.track, undefined, true)
   g.chassis = me.kit
   if (me.sim) Object.assign(g, JSON.parse(me.sim))
+  if (armed) g.arsenal ??= arsenal()
   let tick = me.tick
   for (let i = start; i < stop && !g.player.finish; i++) {
     const n = b.inputs[i]
-    check(Number.isInteger(n) && n >= 0 && n <= 1023 && (n & 255) <= 200)
+    check(Number.isInteger(n) && n >= 0 && n <= (armed ? 4095 : 1023) && (n & 255) <= 200)
     g.step(STEP, decode(n))
     tick++
+    if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others)
   }
   const { player, energy, hits, pads, split, splitTimes, time, layout, maxSpeed } = g
   return {
     tick,
     finish: Math.round(1000 * player.finish),
-    sim: JSON.stringify({ player, energy, hits, pads, split, splitTimes, time, layout, maxSpeed })
+    sim: JSON.stringify({
+      arsenal: g.arsenal,
+      player,
+      energy,
+      hits,
+      pads,
+      split,
+      splitTimes,
+      time,
+      layout,
+      maxSpeed
+    })
   }
 }
 
@@ -94,7 +111,7 @@ export async function raceApi(db, b, now = Date.now()) {
       track
     )
     const rooms = await many(
-      'SELECT code,track,count(*) as size FROM rooms JOIN racers ON room=code WHERE listed=1 AND start=0 AND expires>? AND stamp>? GROUP BY code HAVING size<8 AND MAX(id=host)=1 ORDER BY expires DESC LIMIT 12',
+      'SELECT code,track,listed=4 AS rockets,count(*) as size FROM rooms JOIN racers ON room=code WHERE listed IN (1,4) AND start=0 AND expires>? AND stamp>? GROUP BY code HAVING size<8 AND MAX(id=host)=1 ORDER BY expires DESC LIMIT 12',
       now,
       now - 20000
     )
@@ -108,6 +125,7 @@ export async function raceApi(db, b, now = Date.now()) {
   }
   if (['create', 'trial', 'join', 'quick'].includes(op)) check([0, 1, 2].includes(kit))
   if (op === 'create' || op === 'trial') {
+    const rockets = op === 'create' && b.rockets === true
     const active = await one('SELECT COUNT(*) n FROM rooms WHERE host=? AND expires>?', id, now)
     check(active.n < 6, 'Bitte warte kurz vor dem nächsten Raum.', 429)
     const c = randomCode()
@@ -119,13 +137,22 @@ export async function raceApi(db, b, now = Date.now()) {
         c,
         id,
         track,
-        +(!start && !!b.listed),
+        (rockets ? 3 : 0) + Number(!start && !!b.listed),
         start,
         now + 300000
       ),
       query('INSERT INTO racers(room,id,kit,stamp) VALUES(?,?,?,?)', c, id, kit, now)
     ])
-    return { id, code: c, track, start, host: true, now, players: [{ id, kit, tick: 0, finish: 0 }] }
+    return {
+      id,
+      rockets,
+      code: c,
+      track,
+      start,
+      host: true,
+      now,
+      players: [{ id, kit, tick: 0, finish: 0 }]
+    }
   }
   if (op === 'quick') {
     // D1 batches run as a single SQLite transaction. Only one pending room
@@ -230,7 +257,10 @@ export async function raceApi(db, b, now = Date.now()) {
   } else if (op === 'drive') {
     const me = await one('SELECT * FROM racers WHERE room=? AND id=?', code, id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
-    const change = advance(room, me, b, now)
+    const others = armedRoom(room)
+      ? opponents(await many('SELECT * FROM racers WHERE room=? ORDER BY id', code), id, now)
+      : null
+    const change = advance(room, me, b, now, others)
     if (change) {
       const { tick, finish, sim } = change
       const batch = [
@@ -245,7 +275,7 @@ export async function raceApi(db, b, now = Date.now()) {
           me.tick
         )
       ]
-      if (finish)
+      if (finish && !armedRoom(room))
         batch.push(
           query(
             `INSERT INTO scores(track,id,ms,kit,recorded)
@@ -258,7 +288,7 @@ export async function raceApi(db, b, now = Date.now()) {
             id
           )
         )
-      if (finish)
+      if (finish && !armedRoom(room))
         batch.push(
           query(
             `
@@ -288,17 +318,36 @@ export async function raceApi(db, b, now = Date.now()) {
     'Du bist nicht mehr im Raum.',
     403
   )
+  const rockets = armedRoom(room)
   const players = rows
     .filter((r) => room.start || r.stamp >= now - 20000)
-    .map(({ id, kit, stamp, tick, finish, sim }) => ({
-      id,
-      kit,
-      tick,
-      finish,
-      stale: !finish && now - stamp > 10000,
-      p: sim ? JSON.parse(sim).player : null
-    }))
-  return { id, code, track: room.track, host, quick: room.listed === 2, start: room.start, now, players }
+    .map(({ id, kit, stamp, tick, finish, sim }) => {
+      const state = sim ? JSON.parse(sim) : null
+      return {
+        id,
+        kit,
+        tick,
+        finish,
+        stale: !finish && now - stamp > 10000,
+        p: state?.player ?? null,
+        arsenal: rockets ? state?.arsenal : undefined
+      }
+    })
+  const own = rockets && rows.find((r) => r.id === id)?.sim
+  const snapshot = own ? JSON.parse(own) : undefined
+  if (snapshot) delete snapshot.arsenal
+  return {
+    id,
+    rockets,
+    snapshot,
+    code,
+    track: room.track,
+    host,
+    quick: room.listed === 2,
+    start: room.start,
+    now,
+    players
+  }
 }
 
 export async function handle(request, db) {

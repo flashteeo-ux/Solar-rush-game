@@ -11,8 +11,9 @@ export function combatBrief(profile, dialog) {
     </div>
     <p>Gamepad · X und Y &nbsp; / &nbsp; Touch · Symbole antippen</p>
     <button class="option" data-do="skill">KI-Stärke<b>${skills[profile.skill]}${icon('next')}</b></button>
-    <button class="strip primary" data-do="launchRocket">${icon('race')}Zum Start</button>
-    <p>14 Piloten · Der erste Gleiter im Ziel gewinnt.</p>`,
+    <button class="strip primary" data-do="launchRocket">${icon('race')}Gegen KI starten</button>
+    <button class="strip" data-do="rocketOnline">${icon('globe')}Online mit Freunden</button>
+    <p>14 Piloten mit KI · 2 bis 8 online</p>`,
     true,
     tracks[profile.index].name
   )
@@ -39,7 +40,8 @@ export function combatHud(g) {
     c.shield > 0 ? 'Aktiv' : c.charge >= 1 ? 'Schild' : Math.floor(c.charge * 100) + ' %'
   )
   label('#ammoLabel', c.ammo + ' / 4')
-  $('[data-hold=fire] i').style.transform = 'scaleX(' + Math.max(0, 1 - c.cooldown / 1.25) + ')'
+  $('[data-hold=fire] i').style.transform =
+    'scaleX(' + Math.max(0, 1 - c.cooldown / (g.online ? 1.5 : 1.25)) + ')'
   $('[data-hold=shield] i').style.transform =
     'scaleX(' + (c.shield > 0 ? c.shield / 1.2 : c.charge) + ')'
   label('#lapInfo', !c.ammo ? 'Munition leer' : c.target ? 'Ziel · ' + c.target.name : 'Zielsuche')

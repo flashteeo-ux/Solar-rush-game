@@ -1,17 +1,28 @@
-# Solar Rush 5 · Infinity
+# Solar Rush 5.1 · Infinity
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-5.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
 ![Velocity Bay](docs/solar-rush.png)
 
+## Raketenrennen mit Freunden
+
+[Im Browser spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/)
+
+1. Wähle die Strecke und öffne **Raketenrennen → Online mit Freunden → Privater Raum für Freunde**. Alternativ findest du den Spezialmodus unter **Online**.
+2. Teile über **Link kopieren** die Einladung. Der Link füllt den sechsstelligen Code aus. Deine Freunde drücken **Beitreten**. Jeder braucht ein eigenes Gerät oder Browserprofil. Wer den Link kennt, kann bis zum Start beitreten.
+3. Bei zwei bis acht Piloten klickt der Gastgeber auf **Gemeinsam starten**. Über **Offener Raketenraum** können auch andere Spieler den Raum in der Liste finden.
+4. **E** feuert auf einen Gegner vor oder neben dir in bis zu 240 Metern Entfernung. Halten löst weitere Schüsse aus. **Q** aktiviert den Schild für 1,2 Sekunden. Die Rakete verfolgt dich bis 0,35 Sekunden vor dem Einschlag. Nutze dann einen schnellen Spurwechsel. Felder laden Munition nach.
+
+Der Server entscheidet über Ziel, Treffer und Rennzeit. Lag und Paketverluste können die sichtbare Warnzeit verkürzen. Das Zielergebnis zeigt Treffer, Abwehr und Ausweichmanöver. Die Raketenrennen zählen weder für Weltrangliste noch Wochenliga. Ein privater Raum ist in der öffentlichen Liste unsichtbar. Die Website selbst ist öffentlich.
+
 ## Neu in Infinity
 
-Wähle **Raketenrennen** auf Velocity Bay. Starte mit drei Raketen und warte auf die Zielmarkierung. Feuere beim Ausfahren aus dem Looping auf einen Rivalen. Ein Treffer kostet ihn Tempo. Bei Raketenalarm kannst du spät die Spur wechseln oder den Schild aktivieren. Turbofelder laden je eine Rakete nach, maximal vier. Der Schild hält 1,2 Sekunden und lädt danach fünf Sekunden lang.
+Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei Raketen und warte auf die Zielmarkierung. Feuere beim Ausfahren aus dem Looping auf einen Rivalen. Ein Treffer kostet ihn Tempo. Bei Raketenalarm kannst du spät die Spur wechseln oder den Schild aktivieren. Turbofelder laden je eine Rakete nach, maximal vier. Der Schild hält 1,2 Sekunden und lädt danach fünf Sekunden lang.
 
 * In **Einstellungen → KI-Stärke** oder vor dem Raketenrennen wählst du Einsteiger, Sport oder Elite. Die 13 Rivalen suchen Lücken, sparen Turbo und reagieren auf Angriffe. [Fahrstile, Lernsystem und Testdaten](docs/fahrer.md)
 * Unter **Spielmodi** warten drei neue Aufgaben. Gewinne bei **Boss Rush** zwei von drei Zwischenwertungen gegen wechselnde Rivalen. Bring beim **Frachttransport** mindestens die Hälfte der Ladung rechtzeitig ins Ziel. Verbinde in der **Stunt Arena** Drifts, Turbofelder und schnelle Stunts zu einer Serie mit bis zu fünffachem Multiplikator.
 * Wähle im **Hangar → Sponsoren & Lacke** einen Vertrag. Für ein abgeschlossenes reguläres Einzelspiel erhältst du 50 Credits plus Vertragsbonus. Mit Orion bringen zwei Raketentreffer 100 zusätzliche Credits. Alle vier Sonderlacke sind rein kosmetisch. Die Speicherung erfolgt im Browser.
-* Waffen und Sonderregeln sind auf das lokale Spiel beschränkt. Klassische Bestzeiten und Online-Rangläufe bleiben getrennt. Die ZIP enthält das Offline-Spiel. Für Online-Rennen wird eine gemeinsame Serverinstanz benötigt.
+* Raketen gibt es im Spezialmodus online und gegen KI. Klassische Bestzeiten und Online-Rangläufe bleiben getrennt. Die ZIP enthält das Offline-Spiel. Für Online-Rennen wird eine gemeinsame Serverinstanz benötigt.
 
 ## Losfliegen
 
@@ -74,9 +85,9 @@ Wähle eine Strecke, danach **Online**. Alle, die mitfahren, brauchen Zugriff au
 - **Schnellduell** sucht einen zweiten Piloten auf demselben Kurs. Sobald ihr beide bereit seid, startet automatisch der Countdown.
 - **Offener Raum** erscheint in der Liste. Mit **Aktualisieren** holst du neue Räume.
 - **Privater Raum** ist nur über den sechsstelligen Code auffindbar. **Link kopieren** übernimmt den Code in den Einladungslink. Der zweite Pilot öffnet den Link und klickt auf **Beitreten**. Jeder Pilot braucht ein eigenes Gerät oder Browserprofil. Der Gastgeber startet mit zwei bis acht Piloten.
-- **Weltranglauf** startet allein auf dem gewählten Kurs. Auch private und offene Online-Rennen zählen. Der Server speichert pro Kurs und Pilotenkennung die schnellste Zeit. **Top 50** zeigt die besten Zeiten und den eigenen Rang. Zeitgleichheit ergibt denselben Rang.
+- **Weltranglauf** startet allein auf dem gewählten Kurs. Auch klassische private und offene Online-Rennen zählen. Der Server speichert pro Kurs und Pilotenkennung die schnellste Zeit. **Top 50** zeigt die besten Zeiten und den eigenen Rang. Zeitgleichheit ergibt denselben Rang.
 - **Wochenliga** summiert die Punkte deiner besten Online-Zeit pro Kurs von Montag bis Sonntag UTC. Die ersten zehn Plätze bringen 100, 80, 60, 50, 40, 32, 25, 20, 15 und 10 Punkte. Ab Platz elf gibt es fünf Punkte. Die Punkte ändern sich mit der Platzierung. Die dauerhaften Bestzeiten bleiben beim Wochenwechsel erhalten.
-- Das Rennen ist kontaktlos. Alle starten vom selben Punkt. Bei Überlappung werden andere Gleiter ausgeblendet. Online läuft die Uhr auch bei Esc weiter. Ein längerer Verbindungsabbruch beendet den Versuch. Ein Warteraum schließt nach fünf Minuten.
+- Die Gleiter kollidieren online nicht miteinander. Alle starten vom selben Punkt. Bei Überlappung werden andere Gleiter ausgeblendet. Online läuft die Uhr auch bei Esc weiter. Ein längerer Verbindungsabbruch beendet den Versuch. Ein Warteraum schließt nach fünf Minuten.
 
 Der Browser erzeugt eine zufällige Kennung. Der Server leitet daraus eine pseudonyme ID ab. Der angezeigte Rufname, das verwendete Modell und die Bestzeit sind für Mitspieler sichtbar. Wenn du die Browserdaten löschst, verlierst du die Zuordnung zur bisherigen Kennung. Es gibt keine Kontenwiederherstellung. Eine separate Serverinstallation hat ihre eigene Datenbank. Bislang gibt es keine Absicherung gegen automatisiertes Fahren oder Mehrfachkonten.
 
@@ -101,6 +112,8 @@ Für einen eigenen Cloudflare Worker erzeuge nach dem Frontend-Build mit `node s
 - **src/audio.js** erzeugt zwölf Musikvarianten, Motorgeräusche und Effekte für Absprung, Landung, Drift und Ausscheiden. Die Lizenztexte für Three.js und die Schriften stehen unter **Einstellungen → Lizenzen**.
 
 ## Tests
+
+Für den Spezialmodus prüft `node --test tests/netcombat.test.js` unter anderem Wiederholungen von Paketen, Salven, Ausweichen und die Trennung von Ranglisten. `npm run test:network-rockets` startet zwei Chromium-Profile mit einer temporären SQLite-Datenbank und prüft den Beitritt per Link sowie beide Zielanzeigen. Auf Systemen ohne Grafikbeschleunigung ersetzt `npm run test:network-logic` nur die 3D-Darstellung und führt denselben Browsertest aus.
 
 `npm test` prüft unter anderem die Übergänge an Loopings und Sprüngen, die KI, Lernfortschritte, Tagessprints, Speicherstände, Raumzugriff, doppelte Pakete und Zeitabgleich auf allen 100 Strecken. `npm run balance` und `node tests/balance.mjs --training` erzeugen neue Vergleichsdaten.
 

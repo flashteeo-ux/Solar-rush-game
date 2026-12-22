@@ -1,3 +1,4 @@
+import { reconcile, onlineEffects } from './netcombat.js'
 import { dialog } from './panels.js'
 import { tracks } from './course.js'
 import { formatTime } from './profile.js'
@@ -8,7 +9,7 @@ import './online.css'
 const $ = (s) => document.querySelector(s)
 const ms = (t) => formatTime(t / 1000)
 const hulls = ['Solaris', 'Falcon', 'Titan']
-const liveURL = 'https://github.com/flashteeo-ux/Solar-rush-game#eigener-server-und-entwicklung'
+const liveURL = 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/'
 const action = (id, label, primary = false) =>
   '<button class="strip ' + (primary ? 'primary' : '') + '" data-net="' + id + '">' + label + '</button>'
 let key
@@ -106,21 +107,36 @@ export function onlineHub(profile, launch, stop) {
       tracks[v].name,
       `
       <div class="net-id"><span>${callsign(board.id)}</span><span>${hulls[profile.chassis]} · ${tracks[v].length / 1000} km</span></div>
+      ${action('rocketMenu', 'Raketenrennen · Spezialmodus', true)}
       ${action('quick', 'Schnellduell · 1 gegen 1', true)}
       <div class="net-pair">${action('create', 'Offener Raum')}${action('private', 'Privater Raum')}</div>
 
       <div class="net-pair"><input id="roomKey" aria-label="Raumcode" placeholder="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">${action('join', 'Beitreten')}</div>
       <div class="net-pair net-leagues">${action('trial', 'Weltranglauf')}${action('week', 'Wochenliga')}</div>
       <div class="net-head">Offene Räume<button data-net="refresh">Aktualisieren</button></div>
-      ${board.rooms.map((r) => `<button data-net="${r.code}" class="option">${tracks[r.track].name} · ${r.size}/8 <b>Mitfahren</b></button>`).join('') || '<p>Kein offener Raum. Eröffne das erste Rennen.</p>'}
+      ${board.rooms.map((r) => `<button data-net="${r.code}" class="option">${r.rockets ? 'Raketen · ' : ''}${tracks[r.track].name} · ${r.size}/8 <b>Mitfahren</b></button>`).join('') || '<p>Kein offener Raum. Eröffne das erste Rennen.</p>'}
       <div class="net-head">Weltrangliste<button data-net="scores">Top 50</button></div>
       ${scoreRows(board.scores.slice(0, 3), board.id) || '<p>Hier ist noch kein Pilot im Ziel.</p>'}
-      <p>Online zählen alle Rennen und Weltrangläufe. Dein automatisch vergebener Rufname, der Gleiter und deine Bestzeit sind in der Rangliste sichtbar. Deine Pilotenkennung bleibt in diesem Browser.</p>
+      <p>Nur klassische Rennen zählen für die Ranglisten. Dein automatisch vergebener Rufname, der Gleiter und deine Bestzeit sind in der Rangliste sichtbar. Deine Pilotenkennung bleibt in diesem Browser.</p>
       `,
       'Online · bis zu 8 Piloten'
     )
   }
-  async function open(index = profile.index) {
+  function rocketMenu() {
+    panel(
+      'Raketenrennen',
+      `
+ <div class="net-id">2–8 Piloten · Ohne Rangliste</div>
+ <p><b>E · Rakete</b> trifft den nächsten Gleiter vor oder neben dir. Turbofelder liefern Munition.</p>
+ <p><b>Q · Schild</b> schützt 1,2 Sekunden. Bei Alarm kurz vor dem Einschlag ausweichen oder den Schild zünden. Auf dem Handy die Symbole antippen.</p>
+ ${action('rocketPrivate', 'Privater Raum für Freunde', true)}
+ ${action('rocketOpen', 'Offener Raketenraum')}
+ ${action('menu', 'Online-Menü')}
+ `,
+      tracks[v].name
+    )
+  }
+  async function open(index = profile.index, rockets = false) {
     cancel()
     active = true
     v = index
@@ -130,7 +146,7 @@ export function onlineHub(profile, launch, stop) {
         'Online spielen',
         '<p>Öffne die Serverversion für Live-Rennen und die gemeinsame Rangliste.</p><a class="strip primary" href="' +
           liveURL +
-          '">Server einrichten</a>'
+          '">Online spielen</a>'
       )
       return
     }
@@ -139,6 +155,7 @@ export function onlineHub(profile, launch, stop) {
       const b = await api({ op: 'board', track: v })
       if (serial !== generation) return
       board = b
+      if (rockets) return rocketMenu()
       menu()
       if (invitation && /^[A-Z2-9]{6}$/.test(invitation)) {
         $('#roomKey').value = invitation
@@ -149,10 +166,7 @@ export function onlineHub(profile, launch, stop) {
       if (serial !== generation) return
       panel(
         'Online',
-        action('refresh', 'Erneut verbinden', true) +
-          '<a href="' +
-          liveURL +
-          '">Server einrichten</a>'
+        action('refresh', 'Erneut verbinden', true) + '<a href="' + liveURL + '">Online spielen</a>'
       )
       error(e)
     }
@@ -207,10 +221,10 @@ export function onlineHub(profile, launch, stop) {
       `
     <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
     <div id="pilots"></div>
-    <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} Das Rennen läuft ohne Kontakt und ohne Pause.</p>
+    <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
     ${room.host ? action('go', 'Gemeinsam starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
-      'Startaufstellung'
+      room.rockets ? 'Raketenrennen · Spezialmodus' : 'Startaufstellung'
     )
   }
   function accept(data) {
@@ -222,7 +236,7 @@ export function onlineHub(profile, launch, stop) {
       game = launch(room)
       game.enemies = room.players
         .filter((p) => p.id !== room.id)
-        .map((r) => ({ ...game.player, id: r.id, kit: r.kit }))
+        .map((r) => ({ ...game.player, id: r.id, name: callsign(r.id), kit: r.kit }))
       game.field = [game.player, ...game.enemies]
       sync()
       return
@@ -257,6 +271,7 @@ export function onlineHub(profile, launch, stop) {
       return
     }
     if (op === 'refresh') return open(v)
+    if (op === 'rocketMenu') return rocketMenu()
     if (op === 'menu') return menu()
     if (op === 'scores' && !pending) return leaderboard()
     if (op === 'rank') {
@@ -267,6 +282,7 @@ export function onlineHub(profile, launch, stop) {
     // Invalidate the old response so it cannot redraw the grid after launch.
     if (pending === 'sync' && op === 'go') serial++
     else if (pending) return
+    const rockets = ['rocketPrivate', 'rocketOpen'].includes(op)
     const byCode = /^[A-Z2-9]{6}$/.test(op)
     const code = byCode ? op : op === 'join' ? $('#roomKey').value.trim().toUpperCase() : room?.code
     if (op === 'join' && !/^[A-Z2-9]{6}$/.test(code)) {
@@ -278,14 +294,15 @@ export function onlineHub(profile, launch, stop) {
     clearTimeout(timer)
     try {
       const data = await api({
-        op: byCode ? 'join' : op === 'private' ? 'create' : op,
+        rockets,
+        op: rockets ? 'create' : byCode ? 'join' : op === 'private' ? 'create' : op,
         code,
-        listed: op === 'create',
+        listed: op === 'create' || op === 'rocketOpen',
         track: v,
         kit: profile.chassis
       })
       if (serial !== generation) {
-        if (['create', 'private', 'trial', 'join', 'quick'].includes(op) || byCode)
+        if (rockets || ['create', 'private', 'trial', 'join', 'quick'].includes(op) || byCode)
           api({ op: 'leave', code: data.code }).catch(() => {})
         return
       }
@@ -312,12 +329,18 @@ export function onlineHub(profile, launch, stop) {
       panel(
         'Ziel erreicht',
         '<div id="finishes"></div><p id="wait"></p>' +
-          action('rank', 'Weltrangliste', true) +
+          (room.rockets ? '<p id="combatScore"></p>' : action('rank', 'Weltrangliste', true)) +
           '<button class="strip" data-do="home">Hauptmenü</button>',
-        tracks[v].name + ' · Online'
+        tracks[v].name + (room.rockets ? ' · Raketenrennen' : ' · Online')
       )
     }
     $('#finishes').innerHTML = scoreRows(rows, room.id)
+    if (room.rockets) {
+      const own = room.players.find((p) => p.id === room.id)?.arsenal
+      const hits = room.players.reduce((sum, p) => sum + (p.arsenal?.landed[room.id] || 0), 0)
+      $('#combatScore').textContent =
+        hits + ' Treffer · ' + (own?.blocks || 0) + ' abgewehrt · ' + (own?.dodges || 0) + ' ausgewichen'
+    }
     const waiting = room.players.filter((p) => !p.finish && !p.stale)
     $('#wait').textContent =
       'Zeit vom Server bestätigt. ' +
@@ -351,7 +374,9 @@ export function onlineHub(profile, launch, stop) {
           r.tick = other.tick
         }
       }
+      if (room.rockets && !finished) reconcile(game, data, me, packet)
       if (me.finish) {
+        if (room.rockets && !finished) game.emit('finish', true)
         finished = true
         if (game.player.finish) return finishBoard()
       }
@@ -373,7 +398,7 @@ export function onlineHub(profile, launch, stop) {
         return
       }
     }
-    later(sync, game.player.finish ? 180 : game.time ? 190 : 750)
+    later(sync, game.player.finish ? 180 : game.time ? (room.rockets ? 130 : 190) : 750)
   }
   function update(dt) {
     for (const r of game.enemies) {
@@ -386,10 +411,11 @@ export function onlineHub(profile, launch, stop) {
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
       for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
     }
+    if (room.rockets) onlineEffects(game, dt)
     game.position = 1 + game.enemies.filter((r) => !r.out && r.s > game.player.s).length
   }
   function step(cmd) {
-    const n = encode(cmd)
+    const n = encode(cmd) | (room.rockets ? (cmd.fire ? 1024 : 0) | (cmd.shield ? 2048 : 0) : 0)
     packet.push(n)
     return decode(n)
   }
