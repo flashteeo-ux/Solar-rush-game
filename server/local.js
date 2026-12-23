@@ -1,3 +1,4 @@
+import { clubHandler } from './club.js'
 import { Worker } from 'node:worker_threads'
 import { warmup } from './warmup.js'
 import { createServer } from 'node:http'
@@ -14,6 +15,18 @@ const port = Number(process.env.PORT || 3000)
 const server = createServer(async (req, res) => {
   try {
     const path = req.url.split('?')[0]
+    if (path === '/api/club' && req.method === 'POST') {
+      const request = new Request('http://' + req.headers.host + path, {
+        method: 'POST',
+        headers: req.headers,
+        body: req,
+        duplex: 'half'
+      })
+      const r = await clubHandler(request, db, req.socket.remoteAddress)
+      res.writeHead(r.status, Object.fromEntries(r.headers))
+      res.end(await r.text())
+      return
+    }
     if (path === '/api/race' && req.method === 'POST') {
       const url = new URL('http://' + req.headers.host + '/api/race')
       if (req.headers.origin && new URL(req.headers.origin).host === url.host)
@@ -79,6 +92,6 @@ const server = createServer(async (req, res) => {
 // Keep lobby connections alive across the five-second starting countdown.
 server.keepAliveTimeout = 15000
 await warmup()
-server.listen(port, process.env.HOST || '0.0.0.0', () =>
+server.listen(port, process.env.HOST || '127.0.0.1', () =>
   console.log('Solar Rush port ' + server.address().port)
 )

@@ -1,6 +1,5 @@
-import { register, credentials } from './registration.js'
-import { cloud, endpoint, publishable } from './supabase.js'
-import { weekId, itinerary, legNames, standings } from './apex.js'
+import { api, identity, login as setSession, credentials } from './registration.js'
+import { weekId, itinerary, legNames } from './apex.js'
 import { formatTime, save, validateProfile } from './profile.js'
 import { tracks } from './course.js'
 import { importCourse, selectedCourse } from './editor.js'
@@ -16,38 +15,11 @@ const time = (ms) => (ms ? formatTime(ms / 1000) : 'Offen')
 const button = (id, title) => `<button data-club="${id}">${title}</button>`
 const line = (name, detail) =>
   `<div class="clubRow"><strong>${escape(name)}</strong><div>${detail}</div></div>`
-async function read(req) {
-  const { error, data } = await req
-  if (error) throw error
-  return data
-}
-const table = (name) => cloud.from('sr_' + name)
-const fail = (e) =>
-  e.code === '23505'
-    ? 'Schon vorhanden. Prüfe Name, Anfragen oder Streckencode.'
-    : e.code === '42501'
-      ? 'Zugriff verweigert. Anmeldung und Freundschaft prüfen.'
-      : e.code === 'invalid_credentials'
-        ? 'Prüfe E-Mail und Passwort.'
-        : e.code === 'email_not_confirmed'
-          ? 'Bitte bestätige zuerst deine E-Mail.'
-          : e.message || 'Verbindung fehlgeschlagen.'
-async function friends(id) {
-  const rows = await read(
-    table('friends').select('*,a:sr_pilots!sender(name),b:sr_pilots!recipient(name)')
-  )
-  return rows.map((r) => ({
-    ...r,
-    other: r.sender === id ? r.recipient : r.sender,
-    name: (r.sender === id ? r.b : r.a).name
-  }))
-}
-export async function invitePanel(root, code) {
+const fail = (e) => e.message || 'Verbindung fehlgeschlagen.'
+export async function invitePanel(root, code, pilot) {
   try {
-    if (!cloud) return
-    const id = (await cloud.auth.getSession()).data.session?.user.id
-    if (!id || !root.isConnected) return
-    const contacts = (await friends(id)).filter((r) => r.accepted)
+    if (!identity() || !root.isConnected) return
+    const contacts = (await api('friends')).filter((r) => r.accepted)
     if (!contacts.length || !root.isConnected) return
     root.innerHTML =
       '<small>Freunde einladen</small>' +
@@ -58,12 +30,7 @@ export async function invitePanel(root, code) {
       if (!b) return
       b.disabled = true
       try {
-        await read(
-          table('invites').upsert(
-            { recipient: contacts[b.dataset.club].other, code },
-            { onConflict: 'sender,recipient' }
-          )
-        )
+        await api('invite', { other: contacts[b.dataset.club].other, code, pilot })
         root.querySelector('p').textContent = 'Einladung an ' + b.textContent + ' gesendet.'
       } catch (err) {
         root.querySelector('p').textContent = fail(err)
@@ -94,16 +61,13 @@ export function openClub(profile, dialog, action) {
       .map(([id, title]) => button(id, title))
       .join('')}</div><div id="clubPage"></div><p id="clubMsg" role="status"></p></div>`,
     true,
-    'Solar Rush · 6.1'
+    'Solar Rush · 6.2'
   )
   const root = document.querySelector('#club'),
     page = root.querySelector('#clubPage'),
     msg = root.querySelector('#clubMsg')
-  let user,
-    me,
-    tab,
-    serial = 0,
-    channel
+  let me,
+    serial = 0
   const value = (id) => page.querySelector('#' + id).value.trim()
   const announce = (text) => {
     msg.textContent = text
@@ -116,37 +80,69 @@ export function openClub(profile, dialog, action) {
       announce(fail(e))
     }
   }
-  const watch = () => {
-    if (channel || !user || !root.isConnected) return
-    const notify = () => {
-      if (!root.isConnected) return
-      if (tab === 'friends' && !page.querySelector('input:focus')) open('friends')
-      else announce('Neue Club-Nachricht · Öffne Freunde.')
-    }
-    channel = cloud.channel('club-' + (crypto.randomUUID?.() ?? Date.now()))
-    for (const name of ['friends', 'invites'])
-      channel.on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'sr_' + name, filter: 'recipient=eq.' + user.id },
-        notify
+  const files = document.createElement('div')
+  files.className = 'clubFiles'
+  files.innerHTML =
+    '<details><summary>Spielstand als Datei</summary><p>Übertrage Karriere, Hangar und Tour ohne Anmeldung. Kontocodes und Freundeslisten bleiben außen vor.</p><button id="saveFile">Exportieren</button><button id="loadFile">Importieren</button><button id="undoFile">Vorigen Stand laden</button><input type="file" accept=".json" hidden></details>'
+  msg.before(files)
+  const fileInput = files.querySelector('input')
+  const previous = 'solar-import-backup'
+  const restore = (payload) => {
+    if (!Array.isArray(payload?.records)) throw Error('Ungültiger Spielstand.')
+    const next = validateProfile(payload)
+    if (
+      !confirm(
+        'Spielstand mit ' +
+          next.xp +
+          ' XP und ' +
+          next.wins +
+          ' Siegen laden? Dein aktueller Stand wird gesichert.'
       )
-    channel.subscribe((status) => {
-      if (['TIMED_OUT', 'CHANNEL_ERROR'].includes(status) && tab === 'friends')
-        announce('Live-Verbindung unterbrochen. Zum Abrufen auf Aktualisieren tippen.')
-    })
+    )
+      return
+    localStorage.setItem(previous, JSON.stringify(profile))
+    if (!save(next)) throw Error('Gerätespeicher voll.')
+    location.reload()
   }
+  files.querySelector('#saveFile').onclick = () =>
+    guard(() => {
+      const file = new Blob(
+        [JSON.stringify({ game: 'Solar Rush', version: 1, profile: validateProfile(profile) })],
+        { type: 'application/json' }
+      )
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(file)
+      a.download = 'Solar-Rush-' + new Date().toISOString().slice(0, 10) + '.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+    })
+  files.querySelector('#loadFile').onclick = () => fileInput.click()
+  files.querySelector('#undoFile').onclick = () =>
+    guard(() => restore(JSON.parse(localStorage.getItem(previous))))
+  fileInput.onchange = () =>
+    guard(async () => {
+      const file = fileInput.files[0]
+      fileInput.value = ''
+      if (!file) return
+      if (file.size > 6500000) throw Error('Datei zu groß.')
+      const data = JSON.parse(await file.text())
+      if (data.game !== 'Solar Rush' || data.version !== 1)
+        throw Error('Keine gültige Solar-Rush-Datei.')
+      restore(data.profile)
+    })
+  let poll
   const observer = new MutationObserver(() => {
     if (!root.isConnected) {
       observer.disconnect()
       serial++
-      if (channel) cloud.removeChannel(channel)
+      clearTimeout(poll)
     }
   })
   observer.observe(root.parentElement.parentElement, { childList: true, subtree: true })
   const open = (section, note = '') =>
     guard(async () => {
       const token = ++serial
-      tab = section
+      clearTimeout(poll)
       root
         .querySelectorAll('.clubTabs button')
         .forEach((b) => b.setAttribute('aria-pressed', b.dataset.club === section))
@@ -178,42 +174,32 @@ export function openClub(profile, dialog, action) {
    )
    .join('')}
  <p>Die drei besten Etappenzeiten zählen zusammen. Wiederhole jede Etappe beliebig oft. Unter Wertung kannst du deine Zeiten teilen.</p>`)
-        if (cloud) {
-          user = (await cloud.auth.getSession()).data.session?.user
-          if (serial === token) watch()
-        }
         return
       }
-      if (!cloud)
+      if (location.protocol === 'file:')
         return render(
-          '<p>Konten und Community sind in der Webversion verfügbar.</p><a href="https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/">Online spielen</a>'
+          '<p>Für gemeinsame Rennen und Konten öffne den lokalen Server über die Startdatei im Spieleordner. Die Tour und der Datei-Transfer funktionieren direkt hier.</p>'
         )
-      user = (await cloud.auth.getSession()).data.session?.user
-      if (token !== serial) return
-      if (!user) {
+      if (!identity()) {
         const login = async (code) => {
-          const { error } = await cloud.auth.signInWithPassword(credentials(code))
-          if (error)
-            throw Error(
-              error.code === 'invalid_credentials'
-                ? 'Anmeldecode ungültig. Bitte vollständig kopieren.'
-                : fail(error)
-            )
+          const key = credentials(code)
+          await api('me', {}, key)
+          if (token !== serial) return
+          setSession(key)
           open(section)
         }
         return render(
-          `<div class="clubHero"><small>Kostenlos · Ohne E-Mail</small><strong>Dein Pilotenkonto</strong>Mit Freunden fliegen, Zeiten teilen und Spielstände sichern.</div>
-           <div id="access"><p>Du bekommst einen privaten Anmeldecode. Bewahre ihn im Passwortmanager auf. Ohne Code ist keine Wiederherstellung möglich.</p>
+          `<div class="clubHero"><small>Ohne E-Mail · ${escape(location.host)}</small><strong>Dein Pilotenkonto</strong>Mit Freunden fliegen, Zeiten teilen und Spielstände sichern.</div>
+           <div id="access"><p>Du bekommst einen privaten Anmeldecode. Bewahre ihn im Passwortmanager auf. Er gilt nur auf diesem Server. Ohne Code ist keine Wiederherstellung möglich.</p>
            ${button('signup', 'Jetzt registrieren')}
            <p>Schon registriert?</p>
            <input aria-label="Privater Anmeldecode" id="loginCode" type="password" autocomplete="current-password" placeholder="Anmeldecode einfügen">
            ${button('codeLogin', 'Mit Code anmelden')}
-           <details><summary>Bestehendes E-Mail-Konto</summary>
-           <input type="email" id="email" placeholder="E-Mail" autocomplete="email"><input id="pass" autocomplete="current-password" type="password" placeholder="Passwort">${button('login', 'Anmelden')}</details></div>`,
+</div>`,
           async (op) => {
             if (op === 'signup') {
               announce('Konto wird eingerichtet …')
-              const code = await register(endpoint, publishable)
+              const code = (await api('register')).code.match(/.{8}/g).join('-')
               if (!root.isConnected || token !== serial) return
               announce('')
               page.querySelector('#access').innerHTML =
@@ -234,29 +220,17 @@ export function openClub(profile, dialog, action) {
             }
             if (op === 'continue') return login(page.querySelector('#privateCode').textContent)
             if (op === 'codeLogin') return login(value('loginCode'))
-            if (op === 'login') {
-              await read(
-                cloud.auth.signInWithPassword({
-                  email: value('email'),
-                  password: page.querySelector('#pass').value
-                })
-              )
-              open(section)
-            }
           }
         )
       }
-      watch()
-      me = await read(table('pilots').select('*').eq('id', user.id).maybeSingle())
+      me = await api('me')
       if (token !== serial) return
-      const logout = async () => {
-        if (channel) await cloud.removeChannel(channel)
-        channel = null
-        await read(cloud.auth.signOut({ scope: 'local' }))
-        user = me = null
+      const logout = () => {
+        setSession(null)
+        me = null
         open('tour', 'Abgemeldet. Lokaler Fortschritt bleibt auf diesem Gerät.')
       }
-      if (!me)
+      if (!me.name)
         return render(
           '<p>Wähle einen öffentlichen Pilotennamen. 3–18 Zeichen, Buchstaben A–Z, Ziffern, _ und -.</p><input id="name" maxlength="18" placeholder="Pilotenname">' +
             button('name', 'Profil erstellen') +
@@ -265,69 +239,46 @@ export function openClub(profile, dialog, action) {
             if (op === 'logout') return logout()
             const name = value('name')
             if (!/^[a-z0-9_-]{3,18}$/i.test(name)) throw Error('Pilotennamen prüfen.')
-            await read(table('pilots').insert({ name }))
+            await api('name', { name })
             open(section)
           }
         )
       if (section === 'account') {
-        const backup = await read(table('saves').select('revision,saved_at').maybeSingle())
+        const backup = await api('backup')
         return render(
-          `<div class="clubHero"><small>Angemeldet</small><strong>${escape(me.name)}</strong>${profile.xp} XP · ${profile.wins} Siege</div><p>Cloud · ${backup ? new Date(backup.saved_at).toLocaleString('de-DE') : 'Noch keine Sicherung'}</p>
- ${button('upload', 'Spielstand sichern')}${backup ? button('download', 'Cloud laden') + button('erase', 'Cloud löschen') : ''}
+          `<div class="clubHero"><small>Angemeldet</small><strong>${escape(me.name)}</strong>${profile.xp} XP · ${profile.wins} Siege</div><p>Server · ${backup ? new Date(backup.saved_at).toLocaleString('de-DE') : 'Noch keine Sicherung'}</p>
+ ${button('upload', 'Spielstand sichern')}${backup ? button('download', 'Sicherung laden') + button('erase', 'Sicherung löschen') : ''}
  <p>Manuelle Sicherung inklusive Karriere, Hangar und Tour. Die Online-Pilotenkennung bleibt auf diesem Gerät. Beim Laden wird dein lokaler Stand gesichert.</p>
- ${button('restore', 'Lokale Sicherung laden')}${button('logout', 'Abmelden')}`,
+ ${button('logout', 'Abmelden')} ${button('closeAccount', 'Konto löschen')}`,
           async (op) => {
             if (op === 'logout') return logout()
-            if (op === 'upload') {
-              if (backup && !confirm('Vorhandenen Cloud-Spielstand ersetzen?')) return
-              const payload = validateProfile(profile)
-              const rows = await read(
-                (backup
-                  ? table('saves').update({ payload }).eq('revision', backup.revision)
-                  : table('saves').insert({ payload })
-                ).select('revision')
+            if (op === 'closeAccount') {
+              const name = prompt(
+                'Konto mit Sicherung, Freunden, Kursen und Clubzeiten auf diesem Server endgültig löschen? Gib zur Bestätigung deinen Pilotennamen ein.'
               )
-              if (!rows.length) throw Error('Cloud-Stand wurde geändert. Konto neu öffnen.')
+              if (name === null) return
+              await api('closeAccount', { confirm: name })
+              return logout()
+            }
+            if (op === 'upload') {
+              if (backup && !confirm('Vorhandenen Server-Spielstand ersetzen?')) return
+              const payload = validateProfile(profile)
+              await api('save', { payload, revision: backup?.revision })
               return open(section, 'Gesichert.')
             }
             if (op === 'erase') {
-              if (confirm('Cloud-Spielstand löschen?')) {
-                await read(table('saves').delete().eq('revision', backup.revision))
+              if (confirm('Server-Spielstand löschen?')) {
+                await api('erase', { revision: backup.revision })
                 open(section)
               }
               return
             }
-            const key = 'solar-backup-' + me.id
-            const payload =
-              op === 'restore'
-                ? JSON.parse(localStorage.getItem(key))
-                : (await read(table('saves').select('payload').eq('revision', backup.revision).single()))
-                    .payload
-            if (!payload || !Array.isArray(payload.records)) throw Error('Keine gültige Sicherung.')
-            const next = validateProfile(payload)
-            if (!confirm('Lokalen Stand durch ' + next.xp + ' XP und ' + next.wins + ' Siege ersetzen?'))
-              return
-            localStorage.setItem(key, JSON.stringify(profile))
-            if (!save(next)) throw Error('Gerätespeicher voll.')
-            location.reload()
+            if (op === 'download') restore(await api('load', { revision: backup.revision }))
           }
         )
       }
       if (section === 'board') {
-        const rows = []
-        for (let from = 0; token === serial; from += 1000) {
-          const batch = await read(
-            table('times')
-              .select('*,sr_pilots(name,clan)')
-              .eq('season', week)
-              .order('pilot')
-              .order('leg')
-              .range(from, from + 999)
-          )
-          rows.push(...batch)
-          if (batch.length < 1000) break
-        }
-        const list = standings(rows)
+        const list = await api('board')
         return render(
           '<p>Community · Top 100 · selbst gemeldete Zeiten. Mehr Etappen zählen zuerst, dann die kürzere Gesamtzeit. Geprüfte Rekorde findest du unter Online.</p>' +
             button('post', 'Meine Zeiten teilen') +
@@ -344,27 +295,35 @@ export function openClub(profile, dialog, action) {
           async (op) => {
             if (op === 'online') return action('online')
             if (!count || week !== weekId()) throw Error('Fahre zuerst eine aktuelle Etappe.')
-            await read(
-              table('times').upsert(
-                best.flatMap((ms, leg) => (ms ? [{ season: week, leg, ms }] : [])),
-                { onConflict: 'pilot,season,leg' }
-              )
-            )
+            await api('post', { times: best, week })
             open(section, 'Bestzeiten geteilt.')
           }
         )
       }
       if (section === 'friends') {
-        const contacts = await friends(me.id)
-        const invites = await read(
-          table('invites')
-            .select('*,sr_pilots!sender(name)')
-            .eq('recipient', me.id)
-            .gt('sent_at', new Date(Date.now() - 300000).toISOString())
-        )
+        const [contacts, invites] = await Promise.all([api('friends'), api('inbox')])
+        if (token !== serial) return
+        const refresh = async () => {
+          if (token !== serial || !root.isConnected) return
+          if (
+            !document.hidden &&
+            !page.querySelector('input:focus') &&
+            !page.querySelector('#player')?.value
+          ) {
+            try {
+              const next = await Promise.all([api('friends'), api('inbox')])
+              if (token !== serial) return
+              if (JSON.stringify(next) !== JSON.stringify([contacts, invites])) return open(section)
+            } catch {
+              announce('Verbindung unterbrochen. Erneuter Versuch läuft.')
+            }
+          }
+          if (token === serial) poll = setTimeout(refresh, 5000)
+        }
+        poll = setTimeout(refresh, 5000)
         return render(
-          `<p>Dein Name · ${escape(me.name)}. Lass den Club für Live-Einladungen geöffnet.</p><input id="player" placeholder="Exakter Pilotenname" maxlength="18">${button('add', 'Anfragen')}${button('update', 'Aktualisieren')}
- ${invites.map((r, i) => line(r.sr_pilots.name, button('join:' + i, 'Raum ' + escape(r.code)))).join('')}
+          `<p>Dein Name · ${escape(me.name)}. Lass Freunde für Einladungen geöffnet.</p><input id="player" placeholder="Exakter Pilotenname" maxlength="18">${button('add', 'Anfragen')}${button('update', 'Aktualisieren')}
+ ${invites.map((r, i) => line(r.name, button('join:' + i, 'Raum ' + escape(r.code)))).join('')}
  ${contacts.map((r, i) => line(r.name, (r.accepted ? 'Freunde' : r.sender === me.id ? 'Gesendet' : button('yes:' + i, 'Annehmen')) + button('remove:' + i, r.accepted ? 'Entfernen' : 'Abbrechen'))).join('')}
  <p>Erstelle zum Einladen unter Online einen privaten Raum. Dort erscheinen deine Freunde.</p>${button('online', 'Online spielen')}`,
           async (op) => {
@@ -372,29 +331,16 @@ export function openClub(profile, dialog, action) {
             if (name === 'online') return action('online')
             if (name === 'join') return location.assign('?room=' + encodeURIComponent(invites[i].code))
             if (name === 'add') {
-              const r = await read(
-                table('pilots').select('id').eq('name', value('player')).maybeSingle()
-              )
-              if (!r || r.id === me.id)
-                throw Error('Anderen Pilotennamen prüfen. Großschreibung beachten.')
-              await read(table('friends').insert({ recipient: r.id }))
+              await api('add', { name: value('player') })
             } else if (contacts[i]) {
-              const { sender, recipient } = contacts[i]
-              await read(
-                (name === 'yes'
-                  ? table('friends').update({ accepted: true })
-                  : table('friends').delete()
-                ).match({ sender, recipient })
-              )
+              await api(name === 'yes' ? 'accept' : 'remove', { other: contacts[i].other })
             }
             open(section)
           }
         )
       }
       if (section === 'clan') {
-        const list = me.clan
-          ? await read(table('pilots').select('name').eq('clan', me.clan).order('name'))
-          : []
+        const list = me.clan ? await api('members') : []
         return render(
           '<p>Offene Clans · Lege ein Kürzel fest oder tritt mit demselben Kürzel deinen Freunden bei. 2–6 Buchstaben oder Ziffern.</p><input id="tag" maxlength="6" placeholder="Clan-Kürzel">' +
             button('enter', 'Beitreten / Gründen') +
@@ -404,17 +350,12 @@ export function openClub(profile, dialog, action) {
           async (op) => {
             const clan = op === 'leave' ? null : value('tag').toUpperCase()
             if (clan !== null && !/^[A-Z0-9]{2,6}$/.test(clan)) throw Error('Kürzel prüfen.')
-            await read(table('pilots').update({ clan }).eq('id', me.id))
+            await api('clan', { clan })
             open(section)
           }
         )
       }
-      const routes = await read(
-        table('routes')
-          .select('*,sr_pilots!pilot(name),sr_likes(pilot)')
-          .order('created_at', { ascending: false })
-          .limit(50)
-      )
+      const routes = await api('routes')
       render(
         '<p>Teile deinen letzten Editor-Entwurf oder öffne einen Community-Kurs im Editor zum Testflug.</p><input id="title" placeholder="Streckenname" maxlength="32">' +
           button('publish', 'Entwurf teilen') +
@@ -422,12 +363,9 @@ export function openClub(profile, dialog, action) {
           routes
             .map((r, i) =>
               line(
-                r.title + ' · ' + r.sr_pilots.name,
+                r.title + ' · ' + r.name,
                 button('fly:' + i, 'Öffnen') +
-                  button(
-                    'like:' + i,
-                    (r.sr_likes.some((x) => x.pilot === me.id) ? '♥ ' : '♡ ') + r.sr_likes.length
-                  ) +
+                  button('like:' + i, (r.liked ? '♥ ' : '♡ ') + r.likes) +
                   (r.pilot === me.id ? button('delete:' + i, 'Löschen') : '')
               )
             )
@@ -449,16 +387,11 @@ export function openClub(profile, dialog, action) {
             } catch {
               throw Error('Erstelle und speichere zuerst eine Strecke im Editor.')
             }
-            await read(table('routes').insert({ title, code }))
+            await api('publish', { title, code })
           }
-          if (name === 'like')
-            await read(
-              r.sr_likes.some((x) => x.pilot === me.id)
-                ? table('likes').delete().match({ pilot: me.id, route: r.id })
-                : table('likes').insert({ route: r.id })
-            )
+          if (name === 'like') await api('like', { route: r.id, on: !r.liked })
           if (name === 'delete' && confirm('Veröffentlichung entfernen?'))
-            await read(table('routes').delete().eq('id', r.id))
+            await api('delete', { route: r.id })
           open(section)
         }
       )

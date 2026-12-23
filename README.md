@@ -1,4 +1,4 @@
-# Solar Rush 6.1 · Apex
+# Solar Rush 6.2 · Apex
 
 [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
@@ -6,9 +6,21 @@
 
 ![Velocity Bay](docs/solar-rush.png)
 
-## Apex Club · Version 6.1
+## Spielen ohne Internet
 
-Öffne **Apex Club → Konto → Jetzt registrieren**. Speichere den privaten Anmeldecode in einem Passwortmanager und klicke auf **Code gesichert · Weiter**. Wähle deinen öffentlichen Pilotennamen. Auf einem zweiten Gerät wählst du **Mit Code anmelden**. Du brauchst keine E-Mail und kein selbst gewähltes Passwort. Der Code gewährt vollständigen Zugriff. Er kann bei Verlust nicht wiederhergestellt werden. Teile nur den sechsstelligen Raumcode mit Freunden. Ältere Konten können weiterhin den E-Mail-Login nutzen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-6.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-6.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+
+| Modus | Start |
+| --- | --- |
+| Nur auf diesem Rechner | **Start.cmd** (Windows), **Start.command** (Mac/Linux) oder `node start.mjs` |
+| Mit Freunden im WLAN | `node start.mjs --lan` im Ordner der entpackten ZIP. Alle öffnen dieselbe angezeigte Adresse |
+| Öffentlich im Internet | [Webversion](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) |
+
+**Apex Club → Spielstand als Datei** überträgt deinen Fortschritt zwischen Browsern und Servern. Exportiere vor einem Wechsel eine JSON-Datei. Beim Import legt das Spiel eine lokale Sicherung an. Mit **Vorigen Stand laden** kannst du den Import rückgängig machen. Die Datei enthält keine Zugangscodes.
+
+## Apex Club · Version 6.2
+
+Öffne **Apex Club → Konto → Jetzt registrieren**. Speichere den privaten Anmeldecode in einem Passwortmanager und klicke auf **Code gesichert · Weiter**. Wähle deinen öffentlichen Pilotennamen. Auf einem zweiten Gerät wählst du **Mit Code anmelden**. Du brauchst keine E-Mail und kein selbst gewähltes Passwort. Der Code gewährt vollständigen Zugriff. Er kann bei Verlust nicht wiederhergestellt werden. Teile nur den sechsstelligen Raumcode mit Freunden. Codes gelten nur für den Server, auf dem du sie erstellt hast.
 
 ### Schnellere Reaktionen im Rennen
 
@@ -20,19 +32,17 @@ Der Client sendet Eingaben während der Fahrt in zeitlich überlappenden Paketen
 
 * **Tour** wechselt montags um 00:00 Uhr UTC. Fliege drei Etappen als Zeitflug, gegen KI und mit Raketen. Die beste Zeit jeder Etappe zählt. Der Sonnenstand und die Farbe des Horizonts ändern sich auf Tagesstrecken mit deinem Fortschritt.
 * **Wertung** zeigt bis zu 100 Piloten. Zuerst zählt die Zahl abgeschlossener Etappen, dann die Gesamtzeit. Teile deine Zeiten bewusst über **Meine Zeiten teilen**. Die Community-Wertung basiert auf lokalen Angaben. Für servergeprüfte Zeiten nutze **Online → Weltrangliste**.
-* **Freunde** verbindet zwei Profile über den exakten Pilotennamen. Nach Annahme der Anfrage kannst du in einer privaten Lobby Freunde direkt einladen. Der Empfänger öffnet **Freunde**, wählt den Raum und bestätigt mit **Beitreten**. Innerhalb des Clubs kommen Benachrichtigungen über Supabase Realtime. Bei Verbindungsproblemen hilft **Aktualisieren**.
+* **Freunde** verbindet zwei Profile über den exakten Pilotennamen. Nach Annahme der Anfrage kannst du in einer privaten Lobby Freunde direkt einladen. Der Empfänger öffnet **Freunde**, wählt den Raum und bestätigt mit **Beitreten**. Der offene Freunde-Bereich prüft alle fünf Sekunden auf neue Einladungen, solange du keinen Namen eingibst. Bei Verbindungsproblemen hilft **Aktualisieren**.
 * **Clan** verbindet Piloten, die dasselbe Kürzel wählen. Jeder kann einem offenen Clan beitreten. Das Kürzel erscheint in der Wochenwertung.
 * **Strecken** veröffentlicht deinen letzten Entwurf aus dem Editor. Andere Piloten können ihn bewerten und im Editor zum Testflug öffnen.
-* **Konto** verwaltet Anmeldung und manuelle Cloud-Sicherungen. Beim Laden legt das Spiel zuerst eine lokale Kopie an. Melde dich auf gemeinsam genutzten Geräten ab. Der aktuelle Spielstand bleibt im Browser. Andere Personen am Gerät können ihn sehen.
+* **Konto** verwaltet Anmeldung und manuelle Serversicherungen. Beim Laden legt das Spiel zuerst eine lokale Kopie an. Melde dich auf gemeinsam genutzten Geräten ab. Der aktuelle Spielstand bleibt im Browser. Andere Personen am Gerät können ihn sehen.
 * **Revanche** erscheint nach dem Online-Rennen. Jeder Pilot im Ziel hat eine Stimme und kann sie ändern. Der Gastgeber eröffnet die nächste private Lobby. Bei gleicher Stimmenzahl gewinnt die kleinere Kursnummer. Ohne Stimmen bleibt der Kurs. Der Modus bleibt immer erhalten.
 
 ### Betrieb
 
-Die öffentliche Spielseite betreibt weiterhin die bestehende Rennsimulation und die geprüften Ranglisten über ihren Worker mit D1. Die neuen Club-Daten liegen in Supabase. Die Spiel-ZIP enthält die lokale Tour. Konten, Community und gemeinsame Rennen benötigen die Webversion. Für Raumcodes und Einladungslinks ist kein Konto erforderlich.
+Rennen und Club verwenden denselben Spielserver. Lokal liegen alle gemeinsamen Daten in SQLite unter **data/league.sqlite**. Die öffentliche Website nutzt ihre eigene D1-Datenbank. Jeder Server führt eigene Konten, Ranglisten und Strecken. Es erfolgt kein automatischer Abgleich. Persönliche Einstellungen und aktuelle Spielstände bleiben im Browser.
 
-Für eine eigene Installation ein separates Supabase-Projekt nutzen. Wende die SQL-Dateien unter `supabase/migrations` in zeitlicher Reihenfolge an. Ersetze die Projekt-URL und den Publishable Key in `src/supabase.js` und das öffentliche Anon-JWT in `src/registration.js`. Das JWT dient der Kompatibilität mit der Gateway-Prüfung der Edge Function. Veröffentliche `supabase/functions/pilot-register` mit aktivierter JWT-Prüfung. Nur die Edge Function darf auf den serverseitigen Service-Schlüssel zugreifen. Sie nimmt keine E-Mail-Adressen oder Passwörter entgegen und erstellt ausschließlich zufällige Spielidentitäten mit einer internen Adresse unter der reservierten Domain `.invalid`. Die Registrierung ist pro Netzwerkadresse und projektweit begrenzt. Für den Login muss der E-Mail/Passwort-Provider in Supabase aktiviert bleiben. Der Codezugang benötigt keinen SMTP-Versand.
-
-Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Likes und geteilte Zeiten sehen. Cloud-Spielstände sind auf die eigene Benutzer-ID beschränkt. Freunde und Einladungen sind nur für die beteiligten Konten sichtbar. Die Online-Kennung für die servergeprüften Rennen verbleibt im Browser. Bei einem Gerätewechsel wird diese Kennung nicht mit dem Cloud-Spielstand übertragen.
+Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Likes und geteilte Zeiten sehen. Serversicherungen sind auf die eigene Benutzer-ID beschränkt. Freunde und Einladungen sind nur für die beteiligten Konten sichtbar. Die Online-Kennung für die servergeprüften Rennen verbleibt im Browser. Bei einem Gerätewechsel wird diese Kennung nicht mit dem Server-Spielstand übertragen.
 
 `npm test` umfasst die Spieltests und einen isolierten PostgreSQL-Test der Zugriffsregeln. `node tests/apex-browser.mjs` fährt alle Etappen mit beschleunigter Uhr ohne 3D-Ausgabe. `FLEET=1 node tests/network-logic.mjs` prüft acht Browser-Clients inklusive Abstimmung und Revanche auf einem lokalen Server. Diese Tests messen keine Grafikleistung.
 
@@ -58,7 +68,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne **dist/index.html** im Projekt oder **Solar-Rush-6.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-6.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 
@@ -126,7 +136,7 @@ Der Browser erzeugt eine zufällige Kennung. Der Server leitet daraus eine pseud
 
 ## Eigener Server und Entwicklung
 
-Node.js 24 enthält die SQLite-Laufzeit. Das entpackte Projekt enthält bereits die gebaute Version. Starte mit `npm start` im Projektverzeichnis. Öffne http://localhost:3000/ oder nutze im selben Netzwerk die IP des Rechners mit Port 3000. Der Prozess bindet an alle Netzwerkschnittstellen. Verwende ihn nur im vertrauenswürdigen Netz. Für öffentlichen Betrieb braucht es HTTPS, Lasttests und Schutz gegen Missbrauch. Die Datenbank liegt in **data/league.sqlite**. Für Sicherungen den Server zuerst stoppen.
+Node.js 24 enthält die SQLite-Laufzeit. Das entpackte Projekt enthält bereits die gebaute Version. Starte mit `npm start` im Projektverzeichnis. Öffne http://127.0.0.1:3000/. Der Server bindet standardmäßig nur an die lokale Adresse. Der optionale LAN-Modus öffnet den Port auf allen Netzwerkschnittstellen und verwendet unverschlüsseltes HTTP. Verwende ihn nur im vertrauenswürdigen Heimnetz. Für öffentlichen Betrieb braucht es HTTPS, Lasttests und Schutz gegen Missbrauch. Die Datenbank liegt in **data/league.sqlite**. Für Sicherungen den Server zuerst stoppen.
 
 ```sh
 npm ci
@@ -137,7 +147,7 @@ npm start
 
 Mit `npm run dev` läuft die rein lokale Frontend-Entwicklung. Der Produktionsserver nutzt **dist/index.html**. Das Backend **server/api.js** prüft Eingabepakete, Spielzeit und Fortschritt mit derselben 120-Hz-Simulation wie der Client. Während des Rennens überträgt der Client die Steuerbefehle. Der Server speichert Zwischenstände für wiederholbare Anfragen und berechnet die Zielzeit. Die Bewegung entfernter Spieler wird zwischen Antworten geglättet. Die lokale SQLite-Datenbank aktualisiert **server/sqlite.js** beim Start anhand von `PRAGMA user_version`. Sichere bestehende Datenbanken vor dem Upgrade.
 
-Für einen eigenen Cloudflare Worker erzeuge nach dem Frontend-Build mit `node server/build-worker.js` das Modul **stage/worker/index.js**. Binde die D1-Datenbank als **DB** ein. Führe ausstehende Migrationen genau einmal in Reihenfolge aus. **drizzle/0000_races.sql** legt Räume, Piloten und Bestzeiten an. **drizzle/0001_weekly.sql** ergänzt die Wochenwertung und den Index für die Schnellsuche. Bei einem bestehenden v3-Schema fehlt nur die zweite Migration. Prüfe danach, ob zwei Browserprofile auf demselben Kurs ein Schnellduell starten und beide Zeiten in der Wochenliga erscheinen.
+Für einen eigenen Cloudflare Worker erzeuge nach dem Frontend-Build mit `node server/build-worker.js` das Modul **stage/worker/index.js**. Binde die D1-Datenbank als **DB** ein. Führe ausstehende Migrationen genau einmal in Reihenfolge aus. **drizzle/0000_races.sql** legt Räume, Piloten und Bestzeiten an. **drizzle/0001_weekly.sql** ergänzt die Wochenwertung und den Index für die Schnellsuche. **drizzle/0002_club.sql** ergänzt den Club. Prüfe danach, ob zwei Browserprofile auf demselben Kurs ein Schnellduell starten und beide Zeiten in der Wochenliga erscheinen.
 
 - **src/course.js**, **src/flight.js** und **src/race.js** berechnen Kurse, Flugbahnen und Bewegung. **src/ai.js** verwaltet das Training.
 - **src/scene.js** verbindet Three.js, Beleuchtung, Wetter, 3D-Modelle und reduzierte Detailstufen. Reflexionen auf nassen Stadtpisten sind bei reduzierter Qualität und in Stunts deaktiviert.
@@ -150,4 +160,4 @@ Für den Spezialmodus prüft `node --test tests/netcombat.test.js` unter anderem
 
 `npm test` prüft unter anderem die Übergänge an Loopings und Sprüngen, die KI, Lernfortschritte, Tagessprints, Speicherstände, Raumzugriff, doppelte Pakete und Zeitabgleich auf allen 100 Strecken. `npm run balance` und `node tests/balance.mjs --training` erzeugen neue Vergleichsdaten.
 
-Für die Browserprüfungen verwende Chromium unter /usr/bin/chromium oder setze BROWSER_PATH. Nach `npm run build` prüft `npm run test:network` zwei gleichzeitige Clients mit eigener lokaler Testdatenbank auf Port 4176. `npm run test:rocket` testet Schuss, Schild und Wechsel zum klassischen Rennen. `npm run test:browser` sperrt das Netzwerk und testet die eingebettete HTML-Datei. `node tests/tour.mjs` prüft die Bedienoberfläche mit simuliertem 3D-Renderer. `node tests/workshop.mjs` prüft das Anpassen und Wiederherstellen der Designs mit WebGL. Für weitere Tests gegen eine laufende Instanz verwende etwa `URL=http://localhost:3000/ npm run test:touch`. Das funktioniert auch für `test:ghost`, `test:upgrade` und `test:visual`. Tests auf echten Mobilgeräten, mit physischen Controllern und über mehrere Kontinente stehen aus.
+`node tests/club-browser.mjs` prüft Registrierung, Wiederanmeldung, Kontolöschung und Dateiübertragung in einer isolierten lokalen Datenbank. Für die Browserprüfungen verwende Chromium unter /usr/bin/chromium oder setze BROWSER_PATH. Nach `npm run build` prüft `npm run test:network` zwei gleichzeitige Clients mit eigener lokaler Testdatenbank auf Port 4176. `npm run test:rocket` testet Schuss, Schild und Wechsel zum klassischen Rennen. `npm run test:browser` sperrt das Netzwerk und testet die eingebettete HTML-Datei. `node tests/tour.mjs` prüft die Bedienoberfläche mit simuliertem 3D-Renderer. `node tests/workshop.mjs` prüft das Anpassen und Wiederherstellen der Designs mit WebGL. Für weitere Tests gegen eine laufende Instanz verwende etwa `URL=http://localhost:3000/ npm run test:touch`. Das funktioniert auch für `test:ghost`, `test:upgrade` und `test:visual`. Tests auf echten Mobilgeräten, mit physischen Controllern und über mehrere Kontinente stehen aus.

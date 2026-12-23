@@ -249,7 +249,7 @@ export function onlineHub(profile, launch, stop) {
     }
     if (first) {
       lobby()
-      if ($('#clubInvites')) invitePanel($('#clubInvites'), room.code)
+      if ($('#clubInvites')) invitePanel($('#clubInvites'), room.code, identity())
     }
     if ($('#netError')) $('#netError').textContent = ''
     $('#pilots').innerHTML = room.players

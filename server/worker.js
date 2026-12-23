@@ -1,7 +1,10 @@
+import { clubHandler } from './club.js'
 import { handle } from './api.js'
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
+    if (pathname === '/api/club')
+      return clubHandler(request, env.DB, request.headers.get('cf-connecting-ip') || 'public')
     if (pathname === '/api/race') return handle(request, env.DB)
     if (pathname === '/favicon.ico') return new Response(null, { status: 204 })
     if (pathname === '/' || pathname === '/index.html')

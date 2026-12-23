@@ -10,7 +10,7 @@ export function openDB(file = ':memory:') {
   // races. Retain a fallback threshold if the maintenance worker stops.
   sql.exec('PRAGMA wal_autocheckpoint=8192')
   const version = sql.prepare('PRAGMA user_version').get().user_version
-  const migrations = ['0000_races.sql', '0001_weekly.sql']
+  const migrations = ['0000_races.sql', '0001_weekly.sql', '0002_club.sql']
   for (let i = version; i < migrations.length; i++) {
     const schema = readFileSync(new URL('../drizzle/' + migrations[i], import.meta.url), 'utf8')
     sql.exec('BEGIN;' + schema + '; PRAGMA user_version=' + (i + 1) + '; COMMIT;')

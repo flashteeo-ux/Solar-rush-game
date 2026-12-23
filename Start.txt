@@ -1,0 +1,24 @@
+Solar Rush 6.2
+
+Einzelspieler direkt im Browser
+Öffne Solar-Rush-6.html mit WebGL 2. Dafür brauchst du kein Internet.
+
+Komplettes Spiel mit lokalem Server
+Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows
+Start.cmd, auf macOS oder Linux Start.command oder im Terminal node start.mjs.
+Es ist kein npm install erforderlich. Das Spiel öffnet sich im Browser.
+Falls kein Fenster erscheint, öffne http://127.0.0.1:3000/ selbst.
+Das Terminal muss beim Spielen geöffnet bleiben. Strg+C beendet den Server.
+
+Gemeinsam im selben WLAN
+Nur in vertrauenswürdigen Netzen: node start.mjs --lan
+Die Verbindung nutzt unverschlüsseltes HTTP. Keine Ports ins Internet freigeben.
+Öffnet alle dieselbe angezeigte Netzwerkadresse. Ein Spieler erstellt einen
+Raum unter Online. Die anderen treten mit dem sechsstelligen Raumcode bei.
+Für Raketen wählt Raketenrennen > Online mit Freunden. E feuert, Q schützt.
+
+Fortschritt mitnehmen
+Apex Club > Spielstand als Datei > Exportieren bzw. Importieren.
+Der Server speichert seine Daten in data/league.sqlite. Sichere vor einem
+Update bei beendetem Server den gesamten data-Ordner. Die öffentliche Website
+und lokale Server haben getrennte Konten und Ranglisten.

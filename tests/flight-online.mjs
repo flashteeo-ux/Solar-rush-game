@@ -90,7 +90,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 6[.]1/)
+  if (live) assert.match(await page.title(), /Solar Rush 6[.]2/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page

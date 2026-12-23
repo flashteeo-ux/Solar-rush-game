@@ -214,3 +214,16 @@ body[data-mode='garage'] .clubBtn {
   cursor: pointer;
   color: var(--ice);
 }
+.clubFiles {
+  margin: 18px 0 0;
+  border-top: 1px solid #ffffff30;
+  padding: 14px 0;
+}
+.clubFiles summary {
+  cursor: pointer;
+  color: var(--ice);
+}
+#club .clubFiles button {
+  display: inline-flex;
+  margin: 3px;
+}
