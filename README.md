@@ -1,14 +1,14 @@
-# Solar Rush 6.2 · Apex
+# Solar Rush 7.0 · Flux-Liga
 
 [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-6.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-7.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
 ![Velocity Bay](docs/solar-rush.png)
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-6.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-6.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-7.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-7.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -17,6 +17,16 @@ Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/ref
 | Öffentlich im Internet | [Webversion](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) |
 
 **Apex Club → Spielstand als Datei** überträgt deinen Fortschritt zwischen Browsern und Servern. Exportiere vor einem Wechsel eine JSON-Datei. Beim Import legt das Spiel eine lokale Sicherung an. Mit **Vorigen Stand laden** kannst du den Import rückgängig machen. Die Datei enthält keine Zugangscodes.
+
+## Flux-Liga · Version 7.0
+
+Öffne **Spielmodi → Flux-Liga**. Im Einzelspieler forderst du auf zwölf bestehenden Kursen jeweils einen anderen KI-Piloten heraus. Orbit ist sofort offen, Nova ab vier Sternen und Zenit ab zehn. Die Spur und die Entfernung zum nächsten Ring stehen unter der Rennzeit.
+
+- Jeder der zehn Ringe bringt zwölf Energiepunkte. Drei Treffer in Folge geben dir 1,65 Sekunden Extraschub. Ein verpasster Ring unterbricht die Serie. Für deinen Gegner gelten dieselben Regeln.
+- Zieleinlauf, Sieg und das Ringziel der Klasse (6, 7 oder 8 Treffer) bringen je einen Stern. Du kannst die Ziele in verschiedenen Läufen erreichen. Pro neuem Stern bekommst du einmalig 75 Credits.
+- Die Liga speichert eigene Bestzeiten. Im klassischen Rennen und Zeitfahren zeigt die Auswertung deine ideale Zeit aus den vier schnellsten Sektoren und den größten Zeitverlust. Beide Modi haben eigene Sektorrekorde.
+
+Deine Daten bleiben im jeweiligen Browserprofil. Beim Wechsel von einer älteren HTML-Datei zu einer neuen können Browser getrennte Speicher verwenden. Sichere dein Profil vor dem Wechsel über den Club.
 
 ## Apex Club · Version 6.2
 
@@ -68,7 +78,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-6.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-7.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

@@ -1,7 +1,7 @@
-Solar Rush 6.2
+Solar Rush 7.0 · Flux-Liga
 
 Einzelspieler direkt im Browser
-Öffne Solar-Rush-6.html mit WebGL 2. Dafür brauchst du kein Internet.
+Öffne Solar-Rush-7.html mit WebGL 2. Dafür brauchst du kein Internet.
 
 Komplettes Spiel mit lokalem Server
 Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows

@@ -1,3 +1,5 @@
+import { available, stages, total, target, finishFlux } from './flux.js'
+import { fluxMenu, fluxFinish, fluxHud } from './flux-view.js'
 import { openClub } from './club.js'
 import { apexRecord, itinerary, legNames, weekId } from './apex.js'
 import { initNetCombat } from './netcombat.js'
@@ -105,6 +107,7 @@ function sound() {
   button.title = (enabled ? 'Stummschalten' : 'Ton einschalten') + ' (M)'
 }
 function showTrack() {
+  $('#fluxBanner b').textContent = total(profile.flux) + ' / 36 ★'
   $('#rank').textContent = 'Level ' + String(1 + Math.floor(profile.xp / 500)).padStart(2, '0')
   $('#career b').style.width = (profile.xp % 500) / 5 + '%'
   $('#cupLabel').textContent =
@@ -112,7 +115,7 @@ function showTrack() {
       ? 'Finale'
       : profile.rounds.length
         ? profile.rounds.length + '/' + cupLength
-        : 'Cup'
+        : 'Flux ' + total(profile.flux) + '/36'
 
   $('#index').textContent =
     'Strecke ' + String(profile.index + 1).padStart(2, '0') + ' / ' + tracks.length
@@ -124,7 +127,7 @@ function showTrack() {
 }
 function selectTrack(n) {
   const index = (n + tracks.length) % tracks.length
-  const rebuild = game?.custom || game?.daily || game?.variant !== index
+  const rebuild = game?.flux || game?.custom || game?.daily || game?.variant !== index
   profile.index = index
   game = new Race(index, event, profile.solo)
   game.chassis = profile.chassis
@@ -163,6 +166,7 @@ function home() {
   menu = 1
   online.cancel()
   if (
+    game.flux ||
     game.apex ||
     game.chase ||
     game.twin ||
@@ -181,7 +185,7 @@ function home() {
 function referenceRun() {
   if (game.twin) return game.twin
   if (game.chase) return null
-  if (game.apex || game.online || game.custom || isSpecial(game)) return null
+  if (game.flux || game.apex || game.online || game.custom || isSpecial(game)) return null
   if (game.daily) return profile.daily?.day === game.daily ? profile.daily.run : null
   return game.cup ? profile.records[game.variant] : getRecord(profile)
 }
@@ -238,6 +242,10 @@ function start(skip = false) {
   }
   if (game.apex)
     $('#lapInfo').textContent = 'Apex · ' + (game.apex.leg + 1) + '/3 · ' + legNames[game.apex.leg]
+  $('#fluxHud').hidden = !game.flux
+  if (game.flux)
+    controls.notice.textContent =
+      'Flux · ' + target(game.fluxStage) + ' Ringe · 3 in Folge für Extraschub'
   controls.notice.className = 'goal'
   controls.count.textContent = ''
   noticeUntil = time + count
@@ -280,6 +288,8 @@ function message(text, cls = '', duration = 0.95) {
 function event(name, value) {
   if (game.online?.rockets && name === 'finish' && !value) return
   audio.play(name)
+  if (name === 'fluxBurst') message('Flux · Extraschub!', 'gain', 1)
+  if (name === 'fluxMiss') message('Ring verpasst', 'loss', 0.65)
   if (name === 'split') {
     const delta = game.time - referenceRun()?.splits[value]
     if (Number.isFinite(delta))
@@ -364,6 +374,16 @@ function event(name, value) {
       overlay = ''
       setMode('finish')
       online.showResult()
+      return
+    }
+    if (game.flux) {
+      learn(game, profile.learning)
+      const xp = complete(profile, game)
+      const result = finishFlux(profile, game)
+      const saved = save(profile)
+      setMode('finish')
+      if (result.added) audio.play('best')
+      fluxFinish(profile, game, result, xp, saved, dialog)
       return
     }
     if (game.apex) {
@@ -589,6 +609,23 @@ function action(name, id) {
   if (name === 'contracts') {
     overlay = 'contracts'
     contractsScreen(profile, dialog)
+    return
+  }
+  if (name === 'flux' || name === 'league') {
+    if (mode === 'finish') home()
+    overlay = 'flux'
+    fluxMenu(profile, dialog)
+    return
+  }
+  if (name === 'runFlux' && available(profile.flux, id)) {
+    game = new Race(stages[id], event, false)
+    game.fluxStage = id
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    game.reset()
+    audio.setTrack(game.track.theme, game.track.world)
+    world.setTrack(game)
+    start()
     return
   }
   if (name === 'modes') {
@@ -866,6 +903,14 @@ function hud() {
     controls.pos.dataset.value = pos
   }
   if (game.chase) $('#lapInfo').textContent = chaseStatus(game)
+  if (game.flux) {
+    fluxHud($('#fluxHud'), game)
+    const rival = game.enemies[0],
+      gap = Math.round(r.s - rival.s)
+    $('#lapInfo').textContent = rival.finish
+      ? rival.name + ' im Ziel'
+      : rival.name + ' · ' + (gap > 0 ? '+' : '') + gap + ' m'
+  }
   if (game.armed) combatHud(game)
   else if (isSpecial(game)) {
     $('#lapInfo').textContent = modeStatus(game)

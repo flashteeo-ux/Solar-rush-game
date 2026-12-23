@@ -40,10 +40,27 @@ try {
     [1280, 720]
   ]) {
     await page.setViewportSize({ width, height })
+    if (width === 320) {
+      await page.click('[data-do=modes]')
+      await page.click('[data-do=flux]')
+      assert.ok(await page.locator('#fxMenu').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      await page.keyboard.press('Escape')
+    }
     const level = await page.locator('#career').boundingBox()
     const club = await page.locator('.clubBtn').boundingBox()
     assert.ok(level.x + level.width <= club.x)
   }
+  await page.click('#fluxBanner')
+  assert.equal(await page.locator('.fxClass button').count(), 12)
+  assert.equal(await page.locator('.fxClass button:enabled').count(), 4)
+  await page.click('[data-do=runFlux][data-id="0"]')
+  await page.waitForSelector('#fxFinish')
+  assert.equal(await page.locator('.fxMarks i').count(), 10)
+  assert.ok(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('solar-rush-profile-1')).flux[0].ms > 0)
+  )
+  await page.click('#fxFinish [data-do=flux]')
+  await page.keyboard.press('Escape')
   await page.locator('.clubBtn').click()
   for (let i = 0; i < 3; i++) {
     await page.locator('[data-do=apex][data-id="' + i + '"]').click()

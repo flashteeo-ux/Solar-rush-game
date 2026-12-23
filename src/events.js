@@ -9,6 +9,12 @@ export const isSpecial = (g) =>
 export function modeScreen(profile) {
   const lessons = twinCount(profile, profile.index)
   const events = [
+    [
+      'flux',
+      'boost',
+      'Flux-Liga · Neu',
+      'Zwölf Duelle in drei Klassen. Triff drei Ringe in Folge und zünde den Extraschub.'
+    ],
     ['rocket', 'rocket', 'Raketenrennen', 'E feuert, Q schützt. Turbofelder laden Munition nach.'],
     ['daily', 'time', 'Tagessprint', 'Täglich ein neuer 2,4-km-Kurs mit Medaillen und Bestzeit.'],
     [

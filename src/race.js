@@ -1,3 +1,4 @@
+import { resetFlux, tickFlux } from './flux.js'
 import { prepareMode, advanceMode } from './modes.js'
 import { grid, drive } from './ai.js'
 import { tracks, makeCourse } from './course.js'
@@ -78,6 +79,7 @@ export class Race {
     this.player = pilot(0, 0)
     this.enemies = this.solo ? [] : grid(pilot)
     prepareMode(this)
+    if (Number.isInteger(this.fluxStage)) resetFlux(this)
     this.trainingLevel = 0
     this.policy = []
     this.approaches = []
@@ -195,7 +197,7 @@ export class Race {
       if (delta < -10) continue
       if (encounter.pad && !encounter.used && Math.abs(r.x - lanes[encounter.lane]) < 2.85) {
         encounter.used = true
-        r.padTimer = 0.86
+        r.padTimer = Math.max(r.padTimer, 0.86)
         this.energy = Math.min(100, this.energy + 30)
         this.pads++
         this.emit('pad')
@@ -226,6 +228,7 @@ export class Race {
       this.splitTimes.push(this.time)
       this.emit('split', this.split++)
     }
+    if (this.flux) tickFlux(this, dt)
     if (r.finish) this.emit('finish')
   }
 }

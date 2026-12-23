@@ -559,6 +559,19 @@ export class AudioEngine {
       })
     }
     switch (name) {
+      case 'fluxOne':
+        bell([69, 76], 0.042, 0.085, 0.19)
+        break
+      case 'fluxTwo':
+        bell([73, 80], 0.04, 0.095, 0.21)
+        break
+      case 'fluxBurst':
+        bell([76, 81, 85, 88], 0.055, 0.12, 0.38)
+        tone(out, t, 'triangle', 88, 0.45, 0.13, { end: 480 })
+        break
+      case 'fluxMiss':
+        tone(out, t, 'sine', 320, 0.18, 0.075, { end: 165 })
+        break
       case 'hover':
         if (t - this.lastHover < 0.065) return
         this.lastHover = t

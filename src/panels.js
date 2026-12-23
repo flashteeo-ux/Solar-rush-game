@@ -1,3 +1,4 @@
+import { analysisFor } from './sector.js'
 import { sponsorButton } from './sponsor.js'
 import { medal } from './daily.js'
 import { skills, coach } from './infinity.js'
@@ -96,6 +97,7 @@ export function finishScreen(g, result) {
         ? 'Sieg!'
         : g.position + '. Platz'
   const title = result.best ? 'Neue Bestzeit' : 'Rennzeit'
+  const analysis = analysisFor(g, result.profile)
   const value = g.player.finish
   const diff = result.previous ? value - result.previous : null
   const delta =
@@ -112,6 +114,7 @@ export function finishScreen(g, result) {
       <span>Kollisionen</span><strong>${g.hits}</strong>
     </div>
     ${sectors(g, result)}
+    ${analysis ? `<p class="fxAnalysis">Ideale Zeit · <b>${formatTime(analysis.ideal)}</b> · ${analysis.loss > 0.005 ? 'Sektor ' + analysis.sector + ' · ' + analysis.loss.toFixed(2).replace('.', ',') + ' s Potenzial' : 'Vier Bestsektoren'}</p>` : ''}
     ${result.cr ? '<p class="salvo">+' + result.cr + ' CR · Kontostand ' + result.profile.sponsor.credits + ' CR</p>' : ''}
     ${coach(g)}
     ${g.daily ? '<p>Gold 22 s · Silber 25 s · Bronze 29 s</p>' : raceGoals(g)}</div>

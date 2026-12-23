@@ -313,11 +313,12 @@ export function drive(g, r, i, dt, lanes) {
   if (!launch && !passing && next && gap > 35) {
     target += r.apex * clip((gap - 35) / 55)
   }
+  if (g.flux) target = g.flux.line(g, r, next) ?? target
   const limit = rookie ? 13 + 3 * r.skill : elite ? 20 + 1.8 * r.skill : 17 + 3 * r.skill
   r.vx += (clip((target - r.x) * 4.6, -limit, limit) - r.vx) * dt * (7 + 2 * r.skill)
   if (next?.pad && gap <= 9 && !r.crossing && Math.abs(r.x - lanes[next.lane]) < 2.85) {
     r.crossing = true
-    r.padTimer = 0.86
+    r.padTimer = Math.max(r.padTimer, 0.86)
     r.energy = clip(r.energy + 30, 0, 100)
   }
   const lesson = g.policy[r.index]?.[3] ?? 0

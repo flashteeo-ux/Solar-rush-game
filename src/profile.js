@@ -1,3 +1,5 @@
+import { improveSectors, readSectors } from './sector.js'
+import { readFlux } from './flux.js'
 import { apexSave } from './apex.js'
 import { readSponsor } from './sponsor.js'
 import { readTwin } from './twin.js'
@@ -49,6 +51,7 @@ export function validateProfile(saved) {
     tracks.map((_, i) => (Array.isArray(slots) ? validatedRun(slots[i]) : null))
   const profile = {
     ...readSeason(saved),
+    flux: readFlux(saved.flux),
     apex: apexSave(saved.apex),
     skill: ['rookie', 'sport', 'elite'].includes(saved.skill)
       ? saved.skill
@@ -79,6 +82,8 @@ export function validateProfile(saved) {
   for (const k of ['sound', 'music', 'mute', 'solo']) {
     if (typeof saved[k] === 'boolean') profile[k] = saved[k]
   }
+  profile.raceSectors = profile.records.map((r, i) => readSectors(saved.raceSectors?.[i], r))
+  profile.soloSectors = profile.soloRecords.map((r, i) => readSectors(saved.soloSectors?.[i], r))
   profile.paint = unlocked(profile, saved.paint) ? saved.paint : 0
   return profile
 }
@@ -110,6 +115,8 @@ export function record(profile, race) {
   }
   const best = !previous || run.time < previous
   const prize = v < 4 && !race.solo && race.position <= 3 && !unlocked(profile, v + 2)
+  const sectors = race.solo ? profile.soloSectors : profile.raceSectors
+  sectors[v] = improveSectors(sectors[v], run)
   if (best) table[v] = run
   if (!race.solo && (!profile.places[v] || race.position < profile.places[v]))
     profile.places[v] = race.position

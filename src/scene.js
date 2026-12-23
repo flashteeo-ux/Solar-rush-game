@@ -1,3 +1,4 @@
+import { fluxRings } from './flux-rings.js'
 import { createFastView } from './fastview.js'
 import { createCombatFX } from './combatfx.js'
 import { flightPath } from './flight.js'
@@ -92,6 +93,7 @@ export async function createWorld(canvas) {
       obstacles(scene, race, course),
       gates(scene, race.track, course)
     ]
+    if (race.flux) stage.push(fluxRings(scene, course, race.flux.gates))
   }
   function render(race, t, menu, garage = false, heading = 0, boost = 0) {
     // Don't queue identical expensive menu frames on software WebGL while
@@ -172,6 +174,7 @@ export async function createWorld(canvas) {
     cockpit(inside, race, boost)
     ships[0].group.visible = !inside
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
+    if (race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
     camera.updateProjectionMatrix()
     sky.update(camera, menu, t, Math.min(1, Math.max(0, p.s / race.track.length)))
     stage.forEach((part) => part.update(p.s, t, menu, race, quality))
