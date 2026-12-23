@@ -31,9 +31,9 @@ function opponentState(r) {
 }
 export function opponents(rows, id, now) {
   return rows
-    .filter((r) => r.id !== id && r.sim)
+    .filter((r) => r.id !== id && (r.sim || r.bot))
     .map((r) => {
-      const state = (r.state = opponentState(r))
+      const state = r.state ?? (r.state = opponentState(r))
       return {
         id: r.id,
         tick: r.tick,

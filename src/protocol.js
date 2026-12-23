@@ -10,6 +10,7 @@ export function decode(n) {
   return { steer: ((n & 255) - 100) / 100, boost: !!(n & 256), brake: !!(n & 512) }
 }
 export function callsign(id) {
+  if (id.startsWith('ai-')) return 'KI · ' + id.slice(3)
   return (
     [
       'Ion',

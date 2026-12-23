@@ -130,7 +130,7 @@ export function onlineHub(profile, launch, stop) {
     panel(
       'Raketenrennen',
       `
- <div class="net-id">2–8 Piloten · Ohne Rangliste</div>
+ <div class="net-id">Bis zu 8 · Mit KI · Ohne Rangliste</div>
  <p><b>E · Rakete</b> trifft den nächsten Gleiter vor oder neben dir. Turbofelder liefern Munition.</p>
  <p><b>Q · Schild</b> schützt 1,2 Sekunden. Bei Alarm kurz vor dem Einschlag ausweichen oder den Schild zünden. Auf dem Handy die Symbole antippen.</p>
  ${action('rocketPrivate', 'Privater Raum für Freunde', true)}
@@ -226,7 +226,7 @@ export function onlineHub(profile, launch, stop) {
     <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
     <div id="pilots"></div>
     <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
-    ${room.host ? action('go', 'Gemeinsam starten', true) : ''}
+    ${room.host ? '<label class="net-fill"><input type="checkbox" id="fillBots" checked> Freie Plätze mit KI auffüllen <b id="botCount"></b></label>' + action('go', 'Rennen starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
       room.rockets ? 'Raketenrennen · Spezialmodus' : 'Startaufstellung'
     )
@@ -240,7 +240,7 @@ export function onlineHub(profile, launch, stop) {
       game = launch(room)
       game.enemies = room.players
         .filter((p) => p.id !== room.id)
-        .map((r) => ({ ...game.player, id: r.id, name: callsign(r.id), kit: r.kit }))
+        .map((r) => ({ ...game.player, ...r.p, id: r.id, name: callsign(r.id), kit: r.kit }))
       game.field = [game.player, ...game.enemies]
       sync()
       return
@@ -260,7 +260,16 @@ export function onlineHub(profile, launch, stop) {
           '</b></div>'
       )
       .join('')
-    if (room.host && !room.quick) $('[data-net=go]').disabled = room.players.length < 2
+    if (room.host && !room.quick) {
+      const fill = $('#fillBots')
+      const update = () => {
+        const free = 8 - room.players.length
+        $('#botCount').textContent = fill.checked && free ? '+' + free + ' KI' : ''
+        $('[data-net=go]').disabled = !fill.checked && room.players.length < 2
+      }
+      fill.onchange = update
+      update()
+    }
     later(() => act('sync'), 1050)
   }
   async function act(op) {
@@ -299,6 +308,7 @@ export function onlineHub(profile, launch, stop) {
     try {
       const data = await api({
         rockets,
+        fill: op === 'go' ? $('#fillBots').checked : undefined,
         op: rockets ? 'create' : byCode ? 'join' : op === 'private' ? 'create' : op,
         code,
         listed: op === 'create' || op === 'rocketOpen',

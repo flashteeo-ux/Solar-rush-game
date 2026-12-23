@@ -1,3 +1,4 @@
+import { packId, fillGrid } from './bots.js'
 import { packMarks, restoreMarks } from '../src/netstate.js'
 import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
@@ -264,6 +265,7 @@ export async function raceApi(db, b, now = Date.now()) {
   } else if (op === 'go') {
     check(host && !room.start && room.listed !== 2, 'Nur der Gastgeber kann starten.')
     const next = now + 5000
+    const fill = b.fill !== false
     const updated = await db.batch([
       query(
         'DELETE FROM racers WHERE room=? AND stamp<? AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=0)',
@@ -272,20 +274,37 @@ export async function raceApi(db, b, now = Date.now()) {
         code
       ),
       query(
-        'UPDATE rooms SET start=?,expires=? WHERE code=? AND start=0 AND (SELECT count(*) FROM racers WHERE room=?)>=2 AND EXISTS(SELECT 1 FROM racers WHERE room=? AND id=?)',
+        'UPDATE rooms SET start=?,expires=? WHERE code=? AND start=0 AND (SELECT count(*) FROM racers WHERE room=?)>=? AND EXISTS(SELECT 1 FROM racers WHERE room=? AND id=?)',
         next,
         now + 250000,
         code,
         code,
+        fill ? 1 : 2,
         code,
         id
-      )
+      ),
+      ...(fill
+        ? [
+            query(
+              `INSERT OR IGNORE INTO racers(room,id,kit,stamp)
+        SELECT code,?,8-(SELECT count(*) FROM racers WHERE room=code),? FROM rooms
+        WHERE code=? AND start=? AND host=? AND (SELECT count(*) FROM racers WHERE room=code)<8`,
+              packId,
+              now,
+              code,
+              next,
+              id
+            )
+          ]
+        : [])
     ])
     check(updated[1].meta.changes === 1, 'Mindestens zwei aktive Piloten erforderlich.', 409)
     room.start = next
   } else if (op === 'drive') {
     const me = grid.find((r) => r.id === id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
+    if (room.start && now >= room.start && grid.some((r) => r.id === packId))
+      grid = await fillGrid(grid, room, now, armedRoom(room), query, db)
     const others = armedRoom(room) ? opponents(grid, id, now) : null
     const change = advance(room, me, b, now, others)
     if (change) {
@@ -342,7 +361,7 @@ export async function raceApi(db, b, now = Date.now()) {
     check(op === 'sync' || op === 'quick')
     if (!room.start) await query('UPDATE racers SET stamp=? WHERE room=? AND id=?', now, code, id).run()
   }
-  const rows =
+  let rows =
     grid ??
     (await many('SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id', code))
   check(
@@ -351,6 +370,8 @@ export async function raceApi(db, b, now = Date.now()) {
     403
   )
   const rockets = armedRoom(room)
+  if (room.start && rows.some((r) => r.id === packId))
+    rows = await fillGrid(rows, room, now, rockets, query, db)
   const compact = rockets && b.compact === 1
   let snapshot
   const clock = Math.max(0, (now - room.start) * 0.12)
@@ -389,6 +410,7 @@ export async function raceApi(db, b, now = Date.now()) {
       }
       return {
         id: row.id,
+        bot: row.bot || undefined,
         kit,
         tick,
         finish,

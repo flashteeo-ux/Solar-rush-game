@@ -143,3 +143,23 @@
     gap: 4px;
   }
 }
+.net-fill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #18253a;
+  color: #fff;
+  cursor: pointer;
+  font: 700 17px var(--sport);
+}
+.net-fill input {
+  width: 20px;
+  height: 20px;
+  accent-color: #64fff6;
+}
+.net-fill b {
+  margin-left: auto;
+  color: #64fff6;
+}

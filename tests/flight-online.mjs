@@ -58,7 +58,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 5[.]4/)
+  if (live) assert.match(await page.title(), /Solar Rush 5[.]5/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
@@ -73,7 +73,8 @@ try {
   console.log('Opening rocket room')
   await page.waitForSelector('#pilots')
   const code = (await page.locator('#modalTitle').textContent()).split(' ')[1]
-  const pilots = Array.from({ length: 7 }, () => randomBytes(32).toString('hex'))
+  const guests = process.env.MIXED ? 1 : 7
+  const pilots = Array.from({ length: guests }, () => randomBytes(32).toString('hex'))
   async function post(key, op, b = {}) {
     const sent = performance.now()
     const r = await fetch(origin + '/api/race', {
@@ -88,7 +89,11 @@ try {
     return result
   }
   await Promise.all(pilots.map((key) => post(key, 'join')))
-  await page.waitForSelector('#pilots .net-row:nth-child(8)')
+  await page.waitForSelector('#pilots .net-row:nth-child(' + (guests + 1) + ')')
+  assert.equal(
+    await page.locator('#botCount').textContent(),
+    guests === 7 ? '' : '+' + (7 - guests) + ' KI'
+  )
   await click('[data-net=go]')
   let start
   while (!start) {
@@ -154,8 +159,20 @@ try {
     'median/p95/max ms',
     [0.5, 0.95, 1].map((f) => Math.round(timings[Math.ceil(f * timings.length) - 1]))
   )
-  const final = await post(pilots[0], 'sync')
+  // The compact protocol omits rivals' cumulative counters.
+  const final = await post(pilots[0], 'sync', { compact: 0 })
   assert.equal(final.players.filter((p) => p.finish).length, 8)
+  const bots = final.players.filter((p) => p.bot)
+  assert.equal(bots.length, 7 - guests)
+  console.log(
+    'AI at finish',
+    bots.length,
+    'shots',
+    bots.reduce((s, b) => s + b.arsenal.fired, 0),
+    'blocks',
+    bots.reduce((s, b) => s + b.arsenal.blocks, 0)
+  )
+  if (bots.length) assert(bots.some((p) => p.arsenal.fired))
   assert(shots.some((n) => n > 0))
   assert.deepEqual(errors, [])
 } finally {

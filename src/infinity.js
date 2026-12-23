@@ -13,7 +13,7 @@ export function combatBrief(profile, dialog) {
     <button class="option" data-do="skill">KI-Stärke<b>${skills[profile.skill]}${icon('next')}</b></button>
     <button class="strip primary" data-do="launchRocket">${icon('race')}Gegen KI starten</button>
     <button class="strip" data-do="rocketOnline">${icon('globe')}Online mit Freunden</button>
-    <p>14 Piloten mit KI · 2 bis 8 online</p>`,
+    <p>14 Piloten offline · 8 online mit KI</p>`,
     true,
     tracks[profile.index].name
   )

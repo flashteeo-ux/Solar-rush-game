@@ -7,6 +7,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
+const humans = Number(process.argv[4] ?? 8)
+assert(Number.isInteger(humans) && humans >= 1 && humans <= 8)
 const rooms = Number(process.argv[2] || 24),
   seconds = Number(process.argv[3] || 90)
 assert(Number.isInteger(rooms) && rooms > 0 && rooms <= 64 && seconds >= 5 && seconds <= 150)
@@ -30,7 +32,7 @@ try {
     sizes = [],
     errors = []
   const groups = Array.from({ length: rooms }, (_, n) =>
-    Array.from({ length: 8 }, (_, i) => ({
+    Array.from({ length: humans }, (_, i) => ({
       i,
       track: [0, 4, 8, 12][n % 4],
       kit: i % 3,
@@ -87,6 +89,7 @@ try {
     groups.map(async (group) => {
       const d = await send(group[0], 'go')
       assert.equal(d.players.length, 8)
+      assert.equal(d.players.filter((r) => r.bot).length, 8 - humans)
       for (const p of group) {
         p.start = d.start
         p.id = group.indexOf(p) === 0 ? d.id : p.id
@@ -135,7 +138,16 @@ try {
   )
   const elapsed = (Date.now() - start) / 1000
   for (const group of groups) {
-    const state = await send(group[0], 'sync')
+    let state = await send(group[0], 'sync')
+    while (
+      seconds >= 90 &&
+      state.players.some((p) => p.bot && !p.finish) &&
+      Date.now() - start < seconds * 1000
+    ) {
+      await wait(250)
+      state = await send(group[0], 'sync')
+    }
+    if (seconds >= 90) assert.equal(state.players.filter((p) => p.finish).length, 8)
     for (const p of group)
       if (p.finish) assert(state.players.some((r) => r.id === p.id && r.finish === p.finish))
   }
@@ -150,6 +162,7 @@ try {
     JSON.stringify({
       rooms,
       pilots: pilots.length,
+      bots: rooms * (8 - humans),
       seconds: elapsed,
       requests: latency.length,
       finished: pilots.filter((p) => p.finish).length,

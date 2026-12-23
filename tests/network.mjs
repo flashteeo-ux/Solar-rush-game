@@ -73,7 +73,7 @@ try {
   await a.screenshot({ path: dir + '/inverted.png' })
   await b.screenshot({ path: dir + '/chasing.png' })
   for (const p of [a, b]) {
-    assert.equal(await p.locator('#radar i').count(), 2)
+    assert.equal(await p.locator('#radar i').count(), 8)
     assert.ok(
       parseFloat(
         await p
@@ -84,7 +84,7 @@ try {
     )
   }
   await Promise.all(
-    [a, b].map((p) => p.waitForSelector('#finishes .net-row:nth-child(2)', { timeout: 120000 }))
+    [a, b].map((p) => p.waitForSelector('#finishes .net-row:nth-child(8)', { timeout: 120000 }))
   )
   await a.screenshot({ path: dir + '/online-end.png' })
   assert.equal(

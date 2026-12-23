@@ -29,7 +29,7 @@ async function run(index) {
     seen.add(code)
     const b = await api(1, 'join')
     const ids = [a.id, b.id].sort()
-    const { start } = await api(0, 'go')
+    const { start } = await api(0, 'go', { fill: false })
     await wait(start - Date.now() + 120)
     const ticks = [0, 0]
     const last = await Promise.all(

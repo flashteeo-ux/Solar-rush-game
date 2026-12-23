@@ -16,7 +16,7 @@ test('Room host, capacity, private listing, synchronized launch, stale packets a
   const send = setup(t)
   const { code } = await send('1', 'create', 1000)
   assert.equal((await send('2', 'board', 1200)).rooms.length, 0)
-  await assert.rejects(send('1', 'go', 1300, { code }))
+  await assert.rejects(send('1', 'go', 1300, { code, fill: false }))
   for (const id of '2345678') await send(id, 'join', 1400, { code })
   await assert.rejects(send('9', 'join', 1500, { code }))
   await assert.rejects(send('2', 'go', 1500, { code }))

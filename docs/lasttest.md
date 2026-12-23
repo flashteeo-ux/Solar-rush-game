@@ -1,4 +1,38 @@
-# Solar Rush 5.3 – Raketenrennen mit acht Piloten
+# Solar Rush 5.5 – Online-Rennen mit KI
+
+Im offenen oder privaten Raum legt der Gastgeber beim Start fest, ob die KI freie Plätze besetzen soll. Die Voreinstellung ergänzt auf acht. Die KI nimmt vor dem Start keinen Platz für Freunde weg. Beim Start wird die Zahl der Ersatzpiloten zusammen mit der Startzeit festgeschrieben. Die Schnellsuche bleibt ein Duell, der Weltranglauf ein Einzelrennen.
+
+## Gemeinsamer Rennstand
+
+Ein Raum mit freien Plätzen speichert die KI als gemeinsamen Datensatz in der vorhandenen Tabelle für Rennteilnehmer. Die Kennung `~field` ist für Menschen unerreichbar. Sie erscheint weder in der Startaufstellung noch in der Rangliste. Die Spalte `kit` dieses internen Eintrags speichert die Zahl der KI-Gleiter. Die eigentlichen Piloten haben eigene Kennungen, Namen, Fahrzeuge, Fahrstile, Munition und Zielzeiten.
+
+Fahr- und Statusanfragen bewegen das Feld nach der gemeinsamen Serveruhr in 120 Simulationsschritten pro Sekunde. Bei zeitgleichen Anfragen kann nur ein Schreibvorgang den bisherigen Schritt ersetzen. Alle anderen lesen den bestätigten Stand. Nach dem Ziel des ersten Spielers laufen weitere Statusabfragen bis zur vollständigen Ergebnisliste. Ohne angeschlossene Spieler läuft kein Hintergrundrennen. Die KI benutzt dieselben Fahrentscheidungen wie im lokalen Sportmodus und die Trefferregeln der Online-Raketenrennen.
+
+## Prüfungen
+
+- Alle 700 automatisierten Tests bestanden. Die Tests in `tests/bots.test.js` prüfen unter anderem ein bis acht menschliche Teilnehmer, Abmeldungen vor dem Start, die ausgeschaltete Auffüllung, gleichzeitige Fahranfragen, Waffen und die Trennung der Ranglisten.
+- In zwei lokalen Browserprofilen zeigten klassisches Rennen und Raketenrennen mit je sechs KI-Gegnern dieselbe Reihenfolge und dieselben Zeiten. Hier war nur die 3D-Ausgabe ersetzt. Ein Kontrolllauf mit acht Browserprofilen startete ohne KI und lieferte acht übereinstimmende Ergebnistabellen. Das klassische Rennen erzeugte zwei Ranglisteneinträge, das Raketenrennen keinen.
+- Beim lokalen Lasttest mit 24 gleichzeitigen Raketenräumen erreichten 48 simulierte Netzwerkspieler und 144 KI-Piloten das Ziel. Die 13.220 Fahranfragen hatten keine Fehler. Die Antwortzeit über Loopback lag im Median bei 29 ms, im 95. Perzentil bei 61 ms und maximal bei 177 ms. Die Messwerte gelten für das lokale Node-Backend mit SQLite.
+
+- Im privaten Raketenrennen auf der öffentlichen Website erreichten ein Chromium-Browser, ein HTTP-Testspieler und sechs KI-Gleiter das Ziel. Die KI feuerte 49 Raketen ab und blockte 20. Der Browser erreichte bei 800 × 450 mit automatischer vereinfachter Grafik und stummem Ton im Mittel 59,4 FPS. Bei 64 Fahrpaketen des zweiten Testspielers betrugen Median, 95. Perzentil und Maximum über den Testproxy 545, 618 und 897 ms. Die Bildrate eines einzelnen Browsers ist keine Garantie für andere Geräte. Die öffentliche Website wurde nicht mit 24 gleichzeitigen Räumen belastet.
+
+## Lokal wiederholen
+
+Nach `npm ci` und `npm run build` die Tests einzeln ausführen. Die Browserläufe benötigen Chromium. Die letzte Zahl des Lasttests ist die Zahl der Netzwerkspieler pro Raum.
+
+```sh
+npm test
+CLASSIC=1 npm run test:network-logic
+npm run test:network-logic
+npm run test:eight
+MIXED=1 npm run test:flight-online
+npm run test:load -- 24 90 2
+```
+
+---
+
+
+# Archiv der Messungen mit Solar Rush 5.3 – Raketenrennen mit acht Piloten
 
 ## Öffentlicher Spieltest
 

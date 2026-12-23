@@ -111,15 +111,14 @@ try {
   })
   console.log('Fired and shielded')
   await a.screenshot({ path: dir + '/rockets.png' })
-  await Promise.all(
-    clients.map((p) => p.waitForSelector('#finishes .net-row:nth-child(' + clients.length + ')'))
-  )
+  await Promise.all(clients.map((p) => p.waitForSelector('#finishes .net-row:nth-child(8)')))
   const results = (p) =>
     p
       .locator('#finishes')
       .textContent()
       .then((s) => s.replace(' · Du', ''))
   const order = await results(a)
+  assert.equal((order.match(/KI · /g) || []).length, 8 - clients.length)
   for (const p of guests) assert.equal(await results(p), order)
   if (eight) console.log('Eight matching finish tables', order)
   for (const p of [a, b]) console.log(await p.locator('#combatScore').textContent())

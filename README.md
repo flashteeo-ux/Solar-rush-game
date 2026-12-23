@@ -1,6 +1,6 @@
-# Solar Rush 5.4 · Infinity
+# Solar Rush 5.5 · Infinity
 
-[Öffentlicher Acht-Piloten-Test und lokaler Lasttest mit 192 Piloten](docs/lasttest.md)
+[Online-KI und Lasttest mit 192 Piloten](docs/lasttest.md)
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-5.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
@@ -12,7 +12,7 @@
 
 1. Wähle die Strecke und öffne **Raketenrennen → Online mit Freunden → Privater Raum für Freunde**. Alternativ findest du den Spezialmodus unter **Online**.
 2. Teile über **Link kopieren** die Einladung. Der Link füllt den sechsstelligen Code aus. Deine Freunde drücken **Beitreten**. Jeder braucht ein eigenes Gerät oder Browserprofil. Wer den Link kennt, kann bis zum Start beitreten.
-3. Bei zwei bis acht Piloten klickt der Gastgeber auf **Gemeinsam starten**. Über **Offener Raketenraum** können auch andere Spieler den Raum in der Liste finden.
+3. Der Gastgeber klickt auf **Rennen starten**. **Freie Plätze mit KI auffüllen** ist voreingestellt. Zu zweit startet ihr mit sechs KI-Gegnern, allein mit sieben. Über **Offener Raketenraum** können auch andere Spieler den Raum in der Liste finden.
 4. **E** feuert auf einen Gegner vor oder neben dir in bis zu 240 Metern Entfernung. Halten löst weitere Schüsse aus. **Q** aktiviert den Schild für 1,2 Sekunden. Die Rakete verfolgt dich bis 0,35 Sekunden vor dem Einschlag. Nutze dann einen schnellen Spurwechsel. Felder laden Munition nach.
 
 Der Server entscheidet über Ziel, Treffer und Rennzeit. Lag und Paketverluste können die sichtbare Warnzeit verkürzen. Das Zielergebnis zeigt Treffer, Abwehr und Ausweichmanöver. Die Raketenrennen zählen weder für Weltrangliste noch Wochenliga. Ein privater Raum ist in der öffentlichen Liste unsichtbar. Die Website selbst ist öffentlich.
@@ -86,10 +86,11 @@ Wähle eine Strecke, danach **Online**. Alle, die mitfahren, brauchen Zugriff au
 
 - **Schnellduell** sucht einen zweiten Piloten auf demselben Kurs. Sobald ihr beide bereit seid, startet automatisch der Countdown.
 - **Offener Raum** erscheint in der Liste. Mit **Aktualisieren** holst du neue Räume.
-- **Privater Raum** ist nur über den sechsstelligen Code auffindbar. **Link kopieren** übernimmt den Code in den Einladungslink. Der zweite Pilot öffnet den Link und klickt auf **Beitreten**. Jeder Pilot braucht ein eigenes Gerät oder Browserprofil. Der Gastgeber startet mit zwei bis acht Piloten.
+- **Privater Raum** ist nur über den sechsstelligen Code auffindbar. **Link kopieren** übernimmt den Code in den Einladungslink. Der zweite Pilot öffnet den Link und klickt auf **Beitreten**. Jeder Pilot braucht ein eigenes Gerät oder Browserprofil. In offenen und privaten Räumen ergänzt der Server beim Start das Feld auf acht Piloten. Die Lobby zeigt dem Gastgeber die freie Platzzahl an. Ohne KI braucht ihr mindestens zwei Menschen. Wer nach dem Start aussteigt, wird im laufenden Rennen nicht ersetzt.
+- **KI-Piloten** tragen den Zusatz **KI** vor ihrem Namen. Alle sehen dieselben serverseitig gesteuerten Gegner auf Sport-Niveau. Im Raketenrennen schießen sie, laden Munition auf Turbofeldern nach und können ausweichen oder sich mit Schilden schützen. KI-Zeiten zählen nur für das jeweilige Rennen.
 - **Weltranglauf** startet allein auf dem gewählten Kurs. Auch klassische private und offene Online-Rennen zählen. Der Server speichert pro Kurs und Pilotenkennung die schnellste Zeit. **Top 50** zeigt die besten Zeiten und den eigenen Rang. Zeitgleichheit ergibt denselben Rang.
 - **Wochenliga** summiert die Punkte deiner besten Online-Zeit pro Kurs von Montag bis Sonntag UTC. Die ersten zehn Plätze bringen 100, 80, 60, 50, 40, 32, 25, 20, 15 und 10 Punkte. Ab Platz elf gibt es fünf Punkte. Die Punkte ändern sich mit der Platzierung. Die dauerhaften Bestzeiten bleiben beim Wochenwechsel erhalten.
-- Die Gleiter kollidieren online nicht miteinander. Alle starten vom selben Punkt. Bei Überlappung werden andere Gleiter ausgeblendet. Online läuft die Uhr auch bei Esc weiter. Ein längerer Verbindungsabbruch beendet den Versuch. Ein Warteraum schließt nach fünf Minuten.
+- Die Gleiter kollidieren online nicht miteinander. Alle starten auf derselben Höhe. Die KI verteilt sich zum Start über die Breite der Strecke. Bei Überlappung werden andere Gleiter ausgeblendet. Online läuft die Uhr auch bei Esc weiter. Ein längerer Verbindungsabbruch beendet den Versuch. Ein Warteraum schließt nach fünf Minuten.
 
 Der Browser erzeugt eine zufällige Kennung. Der Server leitet daraus eine pseudonyme ID ab. Der angezeigte Rufname, das verwendete Modell und die Bestzeit sind für Mitspieler sichtbar. Wenn du die Browserdaten löschst, verlierst du die Zuordnung zur bisherigen Kennung. Es gibt keine Kontenwiederherstellung. Eine separate Serverinstallation hat ihre eigene Datenbank. Bislang gibt es keine Absicherung gegen automatisiertes Fahren oder Mehrfachkonten.
 
