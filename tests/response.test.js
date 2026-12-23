@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DriveWindow } from '../src/netstate.js'
+import { initNetCombat, previewCombat, onlineEffects, reconcile } from '../src/netcombat.js'
+import { Race } from '../src/race.js'
+import { arsenal } from '../server/rockets.js'
+import { credentials } from '../src/registration.js'
+test('Registration codes tolerate formatting but reject truncation and invalid input', () => {
+  const original = 'a'.repeat(16) + 'b'.repeat(32)
+  assert.deepEqual(credentials(original), credentials(original.toUpperCase().match(/.{8}/g).join('- ')))
+  for (const invalid of [original.slice(1), original + '0', 'z'.repeat(48), ''])
+    assert.throws(() => credentials(invalid))
+})
+test('Overlapping requests do not rewind progress after reordering', () => {
+  const link = new DriveWindow()
+  assert.equal(link.period(true), 130)
+  const one = link.send(0),
+    two = link.send(130)
+  assert.equal(link.receive(two, 550, 31, 0), true)
+  assert.equal(link.receive(one, 720, 12, 31), false)
+  assert.equal(link.inflight, 0)
+  assert.equal(link.period(true), 292)
+})
+test('Shield and shot appear before a round trip, no duplicate effects on confirmation', () => {
+  const events = [],
+    g = new Race(4, (name) => events.push(name), true)
+  initNetCombat(g)
+  const target = { id: 'b', s: g.player.s + 15, x: 0, target: {} }
+  g.enemies = [target]
+  g.online = { id: 'a', players: [{ id: 'a' }, { id: 'b' }] }
+  onlineEffects(g, 0)
+  previewCombat(g, 3072, 1)
+  previewCombat(g, 3072, 2)
+  g.time = 0.02
+  onlineEffects(g, 0.02)
+  assert.equal(g.combat.ammo, 2)
+  assert.ok(g.combat.shield > 1)
+  assert.equal(g.combat.shots.length, 1)
+  const snapshot = { player: { ...g.player }, time: 0.02 }
+  const me = {
+    tick: 2,
+    arsenal: { ...arsenal(), fired: 1, ammo: 2, shieldEnd: 145, ready: 181, recharge: 745 }
+  }
+  reconcile(g, { snapshot, players: [] }, me, [])
+  assert.deepEqual(events, ['shield', 'fire'])
+  assert.equal(g.combat.pendingShot, null)
+  assert.equal(g.combat.pendingShield, 0)
+  assert.equal(g.combat.ammo, 2)
+})
+test('Rejected provisional shot restores ammo after acknowledgement', () => {
+  const g = new Race(4, () => {}, true)
+  initNetCombat(g)
+  g.combat.target = { id: 'b' }
+  previewCombat(g, 1024, 5)
+  assert.equal(g.combat.ammo, 2)
+  const data = { snapshot: { player: { ...g.player } }, players: [] }
+  reconcile(g, data, { tick: 4, arsenal: arsenal() }, [])
+  assert.equal(g.combat.ammo, 2)
+  reconcile(g, data, { tick: 5, arsenal: arsenal() }, [])
+  assert.equal(g.combat.ammo, 3)
+})

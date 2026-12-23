@@ -1,4 +1,5 @@
-import { cloud } from './supabase.js'
+import { register, credentials } from './registration.js'
+import { cloud, endpoint, publishable } from './supabase.js'
 import { weekId, itinerary, legNames, standings } from './apex.js'
 import { formatTime, save, validateProfile } from './profile.js'
 import { tracks } from './course.js'
@@ -93,7 +94,7 @@ export function openClub(profile, dialog, action) {
       .map(([id, title]) => button(id, title))
       .join('')}</div><div id="clubPage"></div><p id="clubMsg" role="status"></p></div>`,
     true,
-    'Solar Rush · 6.0'
+    'Solar Rush · 6.1'
   )
   const root = document.querySelector('#club'),
     page = root.querySelector('#clubPage'),
@@ -189,29 +190,62 @@ export function openClub(profile, dialog, action) {
         )
       user = (await cloud.auth.getSession()).data.session?.user
       if (token !== serial) return
-      if (!user)
+      if (!user) {
+        const login = async (code) => {
+          const { error } = await cloud.auth.signInWithPassword(credentials(code))
+          if (error)
+            throw Error(
+              error.code === 'invalid_credentials'
+                ? 'Anmeldecode ungültig. Bitte vollständig kopieren.'
+                : fail(error)
+            )
+          open(section)
+        }
         return render(
-          `<p>Mit deinem Konto kannst du Zeiten teilen, Freunde einladen und deinen Spielstand sichern. Die Tour funktioniert auch als Gast.</p><input type="email" id="email" placeholder="E-Mail" autocomplete="email"><input id="pass" autocomplete="current-password" type="password" placeholder="Passwort · mindestens 8 Zeichen">${button('login', 'Anmelden')}${button('signup', 'Registrieren')}`,
+          `<div class="clubHero"><small>Kostenlos · Ohne E-Mail</small><strong>Dein Pilotenkonto</strong>Mit Freunden fliegen, Zeiten teilen und Spielstände sichern.</div>
+           <div id="access"><p>Du bekommst einen privaten Anmeldecode. Bewahre ihn im Passwortmanager auf. Ohne Code ist keine Wiederherstellung möglich.</p>
+           ${button('signup', 'Jetzt registrieren')}
+           <p>Schon registriert?</p>
+           <input aria-label="Privater Anmeldecode" id="loginCode" type="password" autocomplete="current-password" placeholder="Anmeldecode einfügen">
+           ${button('codeLogin', 'Mit Code anmelden')}
+           <details><summary>Bestehendes E-Mail-Konto</summary>
+           <input type="email" id="email" placeholder="E-Mail" autocomplete="email"><input id="pass" autocomplete="current-password" type="password" placeholder="Passwort">${button('login', 'Anmelden')}</details></div>`,
           async (op) => {
-            const email = value('email'),
-              password = page.querySelector('#pass').value
-            if (!email.includes('@') || password.length < 8)
-              throw Error('E-Mail und mindestens 8 Zeichen eingeben.')
-            const auth = await read(
-              op === 'login'
-                ? cloud.auth.signInWithPassword({ email, password })
-                : cloud.auth.signUp({
-                    email,
-                    password,
-                    options: { emailRedirectTo: location.origin + '/' }
-                  })
-            )
-            if (auth.session) return open(section)
-            announce(
-              'Bestätige deine E-Mail über den Link und melde dich danach hier an. Prüfe auch den Spam-Ordner.'
-            )
+            if (op === 'signup') {
+              announce('Konto wird eingerichtet …')
+              const code = await register(endpoint, publishable)
+              if (!root.isConnected || token !== serial) return
+              announce('')
+              page.querySelector('#access').innerHTML =
+                `<p>Dein Anmeldecode wird nur hier angezeigt. Wer ihn kennt, hat Zugang zu deinem Konto. Teile ihn mit niemandem.</p>
+              <code id="privateCode"></code>
+              ${button('copyCode', 'Code kopieren')}${button('continue', 'Code gesichert · Weiter')}`
+              page.querySelector('#privateCode').textContent = code
+              return
+            }
+            if (op === 'copyCode') {
+              try {
+                await navigator.clipboard.writeText(page.querySelector('#privateCode').textContent)
+                announce('Kopiert. Speichere den Code jetzt sicher.')
+              } catch {
+                announce('Bitte markiere den Code und kopiere ihn von Hand.')
+              }
+              return
+            }
+            if (op === 'continue') return login(page.querySelector('#privateCode').textContent)
+            if (op === 'codeLogin') return login(value('loginCode'))
+            if (op === 'login') {
+              await read(
+                cloud.auth.signInWithPassword({
+                  email: value('email'),
+                  password: page.querySelector('#pass').value
+                })
+              )
+              open(section)
+            }
           }
         )
+      }
       watch()
       me = await read(table('pilots').select('*').eq('id', user.id).maybeSingle())
       if (token !== serial) return

@@ -20,3 +20,30 @@ export function predictSeconds(lag) {
   const t = Math.min(lag - 0.48, 0.6)
   return 0.48 + t * (1 - t / 1.2)
 }
+
+// Limit the number of overlapping requests. Each includes all inputs since
+// the last confirmed tick, so a late packet can never create a gap.
+export class DriveWindow {
+  constructor() {
+    this.inflight = 0
+    this.sent = -Infinity
+    this.sequence = 0
+    this.applied = 0
+    this.rtt = 0
+  }
+  period(armed) {
+    return Math.max(armed ? 130 : 160, Math.min(650, this.rtt * 0.5))
+  }
+  send(now) {
+    this.sent = now
+    this.inflight++
+    return ++this.sequence
+  }
+  receive(sequence, elapsed, tick, ack) {
+    this.inflight--
+    this.rtt = this.rtt ? 0.8 * this.rtt + 0.2 * elapsed : elapsed
+    if (tick < ack || (tick === ack && sequence <= this.applied)) return false
+    this.applied = Math.max(sequence, this.applied)
+    return true
+  }
+}

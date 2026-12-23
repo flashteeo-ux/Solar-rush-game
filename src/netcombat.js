@@ -18,6 +18,21 @@ export function initNetCombat(g) {
     shieldEnd: 0
   }
 }
+// Cosmetic feedback only. The server resolves targeting, damage and the result.
+// Retain a preview across stale snapshots until its input tick is confirmed.
+export function previewCombat(g, n, tick) {
+  const c = g.combat
+  if (!c || g.player.finish) return
+  if (n & 2048 && !c.pendingShield && tick >= (c.recharge || 0)) {
+    c.pendingShield = tick
+    g.emit('shield')
+  }
+  if (n & 1024 && !c.pendingShot && c.target && c.ammo && tick >= (c.ready || 0) && !g.player.impact) {
+    c.pendingShot = { start: tick, end: tick + 168, target: c.target.id, x: g.player.x }
+    c.ammo--
+    g.emit('fire')
+  }
+}
 export function reconcile(g, data, me, packet) {
   const c = g.combat
   if (!me.arsenal) return
@@ -35,11 +50,14 @@ export function reconcile(g, data, me, packet) {
   } finally {
     g.emit = emit
   }
-  if (a.fired > c.fired) emit('fire')
-  if (a.shieldEnd > c.shieldEnd) emit('shield')
-  if (a.ammo > c.ammo) emit('ammo')
+  if (a.fired > c.fired && !c.pendingShot) emit('fire')
+  if (a.shieldEnd > c.shieldEnd && !c.pendingShield) emit('shield')
+  if (c.pendingShot?.start <= me.tick) c.pendingShot = null
+  if (c.pendingShield <= me.tick) c.pendingShield = 0
+  if (a.ammo > (c.confirmedAmmo ?? 3)) emit('ammo')
   Object.assign(c, {
-    ammo: a.ammo,
+    confirmedAmmo: a.ammo,
+    ammo: Math.max(0, a.ammo - Number(!!c.pendingShot)),
     ready: a.ready,
     fired: a.fired,
     shieldEnd: a.shieldEnd,
@@ -64,9 +82,12 @@ export function onlineEffects(g, dt) {
   byId.clear()
   for (const r of g.enemies) if (!r.out) byId.set(r.id, r)
   byId.set(room.id, g.player)
-  c.cooldown = Math.max(0, ((c.ready || 0) - t) / 120)
-  c.shield = g.player.shield = Math.max(0, (c.shieldEnd - t) / 120)
-  c.charge = clamp(1 - ((c.recharge || 0) - t) / 600, 0, 1)
+  c.cooldown = Math.max(0, ((c.pendingShot ? c.pendingShot.start + 180 : c.ready || 0) - t) / 120)
+  c.shield = g.player.shield = Math.max(
+    0,
+    ((c.pendingShield ? c.pendingShield + 144 : c.shieldEnd) - t) / 120
+  )
+  c.charge = clamp(1 - ((c.pendingShield ? c.pendingShield + 744 : c.recharge || 0) - t) / 600, 0, 1)
   c.target = null
   let best = Infinity
   for (const r of g.enemies) {
@@ -82,9 +103,12 @@ export function onlineEffects(g, dt) {
   let incoming = null
   for (const r of room.players) {
     const owner = byId.get(r.id)
-    if (!owner || !r.arsenal) continue
+    if (!owner || (!r.arsenal && owner !== g.player)) continue
     if (owner !== g.player) owner.shield = Math.max(0, (r.arsenal.shieldEnd - t) / 120)
-    for (const q of r.arsenal.shots) {
+    const shots = r.arsenal?.shots || []
+    const pending = owner === g.player && c.pendingShot
+    for (let i = 0; i < shots.length + (pending ? 1 : 0); i++) {
+      const q = shots[i] || pending
       const target = byId.get(q.target)
       if (!target || target.finish || t >= q.end || t < q.start) continue
       const u = (t - q.start) / (q.end - q.start),

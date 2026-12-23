@@ -119,6 +119,7 @@ try {
               ((t + 54 * i) % 360 < 90 ? 256 : 0)
             )
           })
+          const sent = performance.now()
           const d = await send(p, 'drive', { from: p.tick, inputs })
           const now = Date.now()
           if (p.last) gaps.push(now - p.last)
@@ -129,7 +130,7 @@ try {
           p.tick = me.tick
           p.finish = me.finish
           p.a = me.arsenal
-          if (!p.finish) await wait(130)
+          if (!p.finish) await wait(Math.max(0, 130 - (performance.now() - sent)))
         }
       } catch (e) {
         errors.push(e.message)

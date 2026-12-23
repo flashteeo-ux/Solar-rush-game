@@ -1,12 +1,20 @@
-# Solar Rush 6.0 · Apex
+# Solar Rush 6.1 · Apex
 
-[Online-KI und Lasttest mit 192 Piloten](docs/lasttest.md)
+[Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-6.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
 ![Velocity Bay](docs/solar-rush.png)
 
-## Apex Club · Version 6.0
+## Apex Club · Version 6.1
+
+Öffne **Apex Club → Konto → Jetzt registrieren**. Speichere den privaten Anmeldecode in einem Passwortmanager und klicke auf **Code gesichert · Weiter**. Wähle deinen öffentlichen Pilotennamen. Auf einem zweiten Gerät wählst du **Mit Code anmelden**. Du brauchst keine E-Mail und kein selbst gewähltes Passwort. Der Code gewährt vollständigen Zugriff. Er kann bei Verlust nicht wiederhergestellt werden. Teile nur den sechsstelligen Raumcode mit Freunden. Ältere Konten können weiterhin den E-Mail-Login nutzen.
+
+### Schnellere Reaktionen im Rennen
+
+Der Client sendet Eingaben während der Fahrt in zeitlich überlappenden Paketen mit höchstens zwei offenen Anfragen. Bei längerer Antwortzeit passt er die Sendefrequenz an. Jedes Paket enthält alle noch nicht bestätigten Eingaben bis zur Paketgrenze. Veraltete Antworten setzen den Spielstand nicht zurück. Schild und Raketen werden lokal vorab dargestellt. Der Server bestätigt Schüsse, Treffer und Platzierungen. Bei abweichender Zielerfassung wird die vorläufige Anzeige berichtigt. Eine schnelle Bildrate und kurze Antwortzeiten hängen weiterhin vom Gerät und von der Verbindung ab.
+
+### Tour und Community
 
 Öffne **Apex Club** oben im Hauptmenü. Auf kleinen Bildschirmen heißt der Knopf **Apex**.
 
@@ -22,7 +30,7 @@
 
 Die öffentliche Spielseite betreibt weiterhin die bestehende Rennsimulation und die geprüften Ranglisten über ihren Worker mit D1. Die neuen Club-Daten liegen in Supabase. Die Spiel-ZIP enthält die lokale Tour. Konten, Community und gemeinsame Rennen benötigen die Webversion. Für Raumcodes und Einladungslinks ist kein Konto erforderlich.
 
-Für eine eigene Installation ein separates Supabase-Projekt nutzen, die SQL-Dateien unter `supabase/migrations` in zeitlicher Reihenfolge anwenden und die Projekt-URL und den **publishable key** in `src/supabase.js` austauschen. In der Webanwendung dürfen keine privilegierten Schlüssel stehen. E-Mail/Passwort aktivieren, die öffentliche URL in Auth als Site URL und erlaubte Weiterleitung eintragen und für öffentliche Registrierungen [eigenes SMTP](https://supabase.com/docs/guides/auth/auth-smtp) einrichten. Der Standardversand von Supabase ist für Tests mit Teamadressen gedacht. Ein Konto wird nach der E-Mail-Bestätigung und der Wahl eines Pilotennamens nutzbar.
+Für eine eigene Installation ein separates Supabase-Projekt nutzen. Wende die SQL-Dateien unter `supabase/migrations` in zeitlicher Reihenfolge an. Ersetze die Projekt-URL und den Publishable Key in `src/supabase.js` und das öffentliche Anon-JWT in `src/registration.js`. Das JWT dient der Kompatibilität mit der Gateway-Prüfung der Edge Function. Veröffentliche `supabase/functions/pilot-register` mit aktivierter JWT-Prüfung. Nur die Edge Function darf auf den serverseitigen Service-Schlüssel zugreifen. Sie nimmt keine E-Mail-Adressen oder Passwörter entgegen und erstellt ausschließlich zufällige Spielidentitäten mit einer internen Adresse unter der reservierten Domain `.invalid`. Die Registrierung ist pro Netzwerkadresse und projektweit begrenzt. Für den Login muss der E-Mail/Passwort-Provider in Supabase aktiviert bleiben. Der Codezugang benötigt keinen SMTP-Versand.
 
 Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Likes und geteilte Zeiten sehen. Cloud-Spielstände sind auf die eigene Benutzer-ID beschränkt. Freunde und Einladungen sind nur für die beteiligten Konten sichtbar. Die Online-Kennung für die servergeprüften Rennen verbleibt im Browser. Bei einem Gerätewechsel wird diese Kennung nicht mit dem Cloud-Spielstand übertragen.
 

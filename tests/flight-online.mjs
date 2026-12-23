@@ -49,6 +49,38 @@ try {
   })
   await page.addInitScript(() => {
     localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 4, quality: 0, mute: true }))
+    window.apexStats = { rtt: [], sent: [], received: [] }
+    const stats = window.apexStats,
+      request = window.fetch
+    window.fetch = async (...args) => {
+      const drive =
+        args[0] === '/api/race' &&
+        JSON.parse(args[1].body).op === 'drive' &&
+        document.body.dataset.mode === 'race'
+      const sent = performance.now()
+      if (drive) stats.sent.push(sent)
+      const response = await request(...args)
+      if (drive && response.ok) {
+        stats.received.push(performance.now())
+        stats.rtt.push(performance.now() - sent)
+      }
+      return response
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyQ' || stats.pressed) return
+      stats.pressed = performance.now()
+      const observer = new MutationObserver(() => {
+        if (document.querySelector('#chargeLabel').textContent === 'Aktiv') {
+          stats.shield = performance.now() - stats.pressed
+          observer.disconnect()
+        }
+      })
+      observer.observe(document.querySelector('#chargeLabel'), {
+        childList: true,
+        characterData: true,
+        subtree: true
+      })
+    })
     window.framesInRace = []
     function count(t) {
       if (document.body?.dataset.mode === 'race') window.framesInRace.push(t)
@@ -58,7 +90,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 6[.]0/)
+  if (live) assert.match(await page.title(), /Solar Rush 6[.]1/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
@@ -145,6 +177,17 @@ try {
       view: (await page.locator('#fastRace').isVisible()) ? 'FastView' : 'WebGL',
       score: await page.locator('#combatScore').textContent()
     })
+    const stats = await page.evaluate(() => window.apexStats)
+    const median = (values) => Math.round(values.sort((a, b) => a - b)[Math.floor(values.length / 2)])
+    const gap = (a) => median(a.slice(1).map((x, i) => x - a[i]))
+    console.log('Browser ms', {
+      shieldHud: stats.shield,
+      requests: stats.rtt.length,
+      sendGap: gap(stats.sent),
+      responseGap: gap(stats.received),
+      rtt: median(stats.rtt)
+    })
+    assert(Number.isFinite(stats.shield))
     assert(frames.length > 1)
   }
   const [shots] = await Promise.all([Promise.all(pilots.map(race)), human()])

@@ -44,6 +44,25 @@ try {
     await page.addInitScript(() =>
       localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 0, quality: 2, mute: true }))
     )
+    if (process.env.LAG_TEST && !process.env.URL)
+      await page.addInitScript(() => {
+        const original = window.fetch
+        let n = 0,
+          last = 0
+        const metrics = (window.stats = { count: 0, peak: 0, reordered: 0 })
+        window.fetch = async (...args) => {
+          if (args[0] !== '/api/race' || JSON.parse(args[1].body).op !== 'drive')
+            return original(...args)
+          const id = ++n
+          metrics.peak = Math.max(metrics.peak, ++metrics.count)
+          const response = await original(...args)
+          await new Promise((resolve) => setTimeout(resolve, id % 4 === 1 ? 850 : 340))
+          if (id < last) metrics.reordered++
+          last = Math.max(last, id)
+          metrics.count--
+          return response
+        }
+      })
     if (process.env.SLOW_FRAMES)
       await page.addInitScript(() => {
         const render = window.requestAnimationFrame.bind(window)
@@ -117,6 +136,14 @@ try {
       .locator('#finishes')
       .textContent()
       .then((s) => s.replace(' · Du', ''))
+  if (process.env.LAG_TEST && !process.env.URL) {
+    for (const client of clients) {
+      const stats = await client.evaluate(() => window.stats)
+      console.log('Simulated delays', stats)
+      assert.equal(stats.peak, 2)
+      assert(stats.reordered > 0)
+    }
+  }
   const order = await results(a)
   assert.equal((order.match(/KI · /g) || []).length, 8 - clients.length)
   for (const p of guests) assert.equal(await results(p), order)

@@ -52,3 +52,19 @@ grant usage on schema auth to authenticated; create publication supabase_realtim
     )
   assert.equal((await q('select ms from sr_times'))[0].ms, 30000)
 })
+test('Only the registration service may consume quota. A full bucket leaves other clients available.', async (t) => {
+  const db = new PGlite()
+  t.after(() => db.close())
+  await db.exec('create role anon;create role authenticated;create role service_role;')
+  await db.exec(readFileSync('supabase/migrations/20261224103000_registration.sql', 'utf8'))
+  const attempt = async (id) =>
+    (await db.query('select sr_allow_registration($1) allowed', [id])).rows[0].allowed
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('reset role;set role ' + role)
+    await assert.rejects(attempt('client'))
+  }
+  await db.exec('reset role;set role service_role')
+  for (let i = 0; i < 16; i++) assert.equal(await attempt('client'), true)
+  assert.equal(await attempt('client'), false)
+  assert.equal(await attempt('other'), true)
+})

@@ -1,6 +1,6 @@
 import { invitePanel } from './club.js'
-import { predictSeconds } from './netstate.js'
-import { reconcile, onlineEffects } from './netcombat.js'
+import { DriveWindow, predictSeconds } from './netstate.js'
+import { previewCombat, reconcile, onlineEffects } from './netcombat.js'
 import { dialog } from './panels.js'
 import { tracks } from './course.js'
 import { formatTime } from './profile.js'
@@ -69,8 +69,7 @@ export function onlineHub(profile, launch, stop) {
     finished = false,
     results = false,
     lastGood = 0,
-    waitingForDrive = false,
-    sentAt = 0
+    windowState = new DriveWindow()
   function cancel() {
     clearTimeout(timer)
     serial++
@@ -79,7 +78,7 @@ export function onlineHub(profile, launch, stop) {
     if (room && !finished) api({ op: 'leave', code: room.code }).catch(() => {})
     room = game = null
     results = false
-    waitingForDrive = false
+    windowState = new DriveWindow()
     packet = []
     ack = 0
     finished = false
@@ -425,50 +424,35 @@ export function onlineHub(profile, launch, stop) {
       rematch()
     }
   }
+  function scheduleDrive(fast = false) {
+    if (!game || finished || windowState.inflight >= 2) return
+    const elapsed = performance.now() - windowState.sent
+    const period = fast ? 55 : windowState.period(room.rockets)
+    later(sync, Math.max(0, period - elapsed))
+  }
   async function sync() {
-    waitingForDrive = false
-    sentAt = performance.now()
-    const generation = serial
+    const generation = serial,
+      link = windowState
+    if (link.inflight >= 2) return
+    const sent = performance.now(),
+      seq = link.send(sent)
+    const wasFinished = finished
     const inputs = packet.slice(ack, ack + 600)
+    if (inputs.length && !game.player.finish) scheduleDrive()
+    let data
     try {
-      const data = await api({
+      data = await api({
         code: room.code,
         op: inputs.length ? 'drive' : 'sync',
         compact: 1,
         from: ack,
         inputs
       })
-      if (generation !== serial) return
-      const me = data.players.find((p) => p.id === data.id)
-      ack = me.tick
-      lastGood = performance.now()
-      room.players = data.players
-      for (const r of game.enemies) {
-        const other = data.players.find((p) => p.id === r.id)
-        r.out = !other || other.stale
-        if (r.out) {
-          r.s = -100
-          continue
-        }
-        if (other.p) {
-          r.target = other.p
-          r.tick = other.tick
-        }
-      }
-      if (room.rockets && !finished) reconcile(game, data, me, packet)
-      if (me.finish) {
-        if (room.rockets && !finished) game.emit('finish', true)
-        finished = true
-        if (game.player.finish) return finishBoard()
-      }
     } catch (e) {
       if (generation !== serial) return
-      if (
-        e.status === 410 ||
-        e.status === 404 ||
-        e.status === 403 ||
-        performance.now() - lastGood > 10500
-      ) {
+      link.inflight--
+      if ((finished && !wasFinished) || seq < link.applied) return
+      if ([403, 404, 410].includes(e.status) || performance.now() - lastGood > 10500) {
         clearTimeout(timer)
         if (finished) return
         stop(true)
@@ -476,23 +460,51 @@ export function onlineHub(profile, launch, stop) {
           'Verbindung verloren',
           '<p>Das Rennen konnte nicht bestätigt werden.</p><button class="strip primary" data-do="home">Hauptmenü</button>'
         )
-        return
+      } else if (!link.inflight) later(sync, finished ? 1200 : 300)
+      return
+    }
+    if (generation !== serial) return
+    const me = data.players.find((p) => p.id === data.id)
+    const fresh = link.receive(seq, performance.now() - sent, me.tick, ack)
+    if (finished && !wasFinished) return
+    if (!fresh) {
+      if (!finished) scheduleDrive()
+      return
+    }
+    ack = me.tick
+    lastGood = performance.now()
+    // Even a newer own acknowledgement may contain an older rival snapshot.
+    const previous = room.players
+    room.players = data.players.map((p, i) => {
+      const prior = previous[i]?.id === p.id ? previous[i] : previous.find((r) => r.id === p.id)
+      return prior?.tick > p.tick ? prior : p
+    })
+    data.players = room.players
+    for (const r of game.enemies) {
+      const other = room.players.find((p) => p.id === r.id)
+      r.out = !other || other.stale
+      if (r.out) {
+        r.s = -100
+        continue
+      }
+      if (other.p) {
+        r.target = other.p
+        r.tick = other.tick
       }
     }
-    // Keep one request in flight. Spread first updates across the grid
-    // instead of waking every pilot on the same countdown boundary.
-    waitingForDrive = room.rockets && !finished
-    const stagger = parseInt(room.id.slice(0, 2), 16) % 85
-    const delay = game.player.finish
-      ? 180
-      : game.time
-        ? room.rockets
-          ? 130
-          : 190
-        : room.rockets
-          ? clamp(room.at - performance.now() + 45 + stagger, 40, 750)
-          : 750
-    later(sync, delay)
+    if (room.rockets && !finished) reconcile(game, data, me, packet)
+    if (me.finish) {
+      clearTimeout(timer)
+      if (room.rockets && !finished) game.emit('finish', true)
+      finished = true
+      if (game.player.finish) return finishBoard()
+      return
+    }
+    if (!game.time) {
+      const stagger = parseInt(room.id.slice(0, 2), 16) % 70
+      later(sync, clamp(room.at - performance.now() + 30 + stagger, 35, 750))
+    } else if (game.player.finish) later(sync, 90)
+    else scheduleDrive()
   }
   function update(dt) {
     for (const r of game.enemies) {
@@ -501,10 +513,10 @@ export function onlineHub(profile, launch, stop) {
       // With high RTT, ease out the final velocity instead of freezing at
       // 480 ms and teleporting on the next packet. Never predict a finish.
       const lag = Math.max(0, game.time - r.tick / 120)
-      const lead = p.finish ? 0 : room.rockets ? predictSeconds(lag) : Math.min(lag, 0.34)
+      const lead = p.finish ? 0 : predictSeconds(lag)
       const slope = game.course(p.s)
       const predicted = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
-      const s = room.rockets && !p.finish ? Math.min(predicted, game.track.length - 0.01) : predicted
+      const s = !p.finish ? Math.min(predicted, game.track.length - 0.01) : predicted
       const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 15)
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
@@ -515,11 +527,9 @@ export function onlineHub(profile, launch, stop) {
   }
   function step(cmd) {
     const n = encode(cmd) | (room.rockets ? (cmd.fire ? 1024 : 0) | (cmd.shield ? 2048 : 0) : 0)
-    // Send the leading edge of a weapon press early, without overlapping
-    // a pending update or continuously speeding up held-fire traffic.
-    if (waitingForDrive && n & 3072 & ~(packet.at(-1) || 0)) {
-      waitingForDrive = false
-      later(sync, Math.max(0, sentAt + 90 - performance.now()))
+    if (room.rockets && n & 3072) {
+      previewCombat(game, n, packet.length + 1)
+      if (n & 3072 & ~(packet.at(-1) || 0)) scheduleDrive(true)
     }
     packet.push(n)
     return decode(n)
