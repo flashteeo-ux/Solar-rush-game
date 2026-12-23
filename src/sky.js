@@ -7,6 +7,7 @@ export function createSky(scene) {
   const precip = precipitation(scene)
   const uniforms = {
     night: { value: 0 },
+    dusk: { value: 0 },
     planet: { value: new T.Vector3() },
     time: { value: 0 },
     biome: { value: 0 },
@@ -31,7 +32,7 @@ export function createSky(scene) {
       fragmentShader: `
       varying vec3 dir;
       uniform vec3 c0,c1,c2,c3,c4,c5,c6,sun;
-      uniform float mode, night, cover, biome, time;
+      uniform float mode, night, cover, biome, time, dusk;
       uniform vec3 planet;
       float hash(vec2 p) {
         vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -127,6 +128,8 @@ export function createSky(scene) {
           vec3 veil=mix(vec3(.04,1.,.6),vec3(.7,.08,1.),smoothstep(.0,.14,b));
           col+=veil*band*(.31+.77*noise(d.xz*vec2(88.,2.)));
         }
+        float haze=exp(-abs(d.y)*5.)*dusk;
+        col=col*mix(vec3(1.),vec3(.78,.59,.84),dusk)+vec3(.52,.13,.045)*haze*(.23+exp(-2.*r));
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`
@@ -136,7 +139,7 @@ export function createSky(scene) {
   sky.renderOrder = 1000
   sky.frustumCulled = false
   scene.add(sky)
-  let menuSunX
+  let menuSunX, daylight, baseFog
   function theme(n, id = n, lamps) {
     menuSunX = id === 4 ? 0.18 : 0.09
     const weather = climate(id)
@@ -160,13 +163,21 @@ export function createSky(scene) {
               ? 0.0034
               : 0.0042
     )
+    daylight = !(weather.underwater || weather.orbital || weather.night)
+    baseFog = scene.fog.color.clone()
     scene.background = scene.fog.color
   }
-  function update(camera, menu, time = 0) {
+  const glow = new T.Color(0xff9272)
+  function update(camera, menu, time = 0, progress = 0) {
+    const phase = progress * progress * (3 - 2 * progress) * (1 - menu)
+    uniforms.dusk.value = daylight ? phase : 0
+    if (daylight) scene.fog.color.copy(baseFog).lerp(glow, phase * 0.32)
     uniforms.time.value = time
     precip.tick(time)
     sky.position.copy(camera.position)
-    uniforms.sun.value.set(0.36 + (menuSunX - 0.36) * menu, 0.19 - 0.02 * menu, -1).normalize()
+    uniforms.sun.value
+      .set(0.36 + (menuSunX - 0.36) * menu, 0.19 - 0.02 * menu - 0.127 * uniforms.dusk.value, -1)
+      .normalize()
   }
   return { theme, update }
 }

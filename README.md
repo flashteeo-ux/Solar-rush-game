@@ -1,10 +1,32 @@
-# Solar Rush 5.5 · Infinity
+# Solar Rush 6.0 · Apex
 
 [Online-KI und Lasttest mit 192 Piloten](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-5.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-6.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
 ![Velocity Bay](docs/solar-rush.png)
+
+## Apex Club · Version 6.0
+
+Öffne **Apex Club** oben im Hauptmenü. Auf kleinen Bildschirmen heißt der Knopf **Apex**.
+
+* **Tour** wechselt montags um 00:00 Uhr UTC. Fliege drei Etappen als Zeitflug, gegen KI und mit Raketen. Die beste Zeit jeder Etappe zählt. Der Sonnenstand und die Farbe des Horizonts ändern sich auf Tagesstrecken mit deinem Fortschritt.
+* **Wertung** zeigt bis zu 100 Piloten. Zuerst zählt die Zahl abgeschlossener Etappen, dann die Gesamtzeit. Teile deine Zeiten bewusst über **Meine Zeiten teilen**. Die Community-Wertung basiert auf lokalen Angaben. Für servergeprüfte Zeiten nutze **Online → Weltrangliste**.
+* **Freunde** verbindet zwei Profile über den exakten Pilotennamen. Nach Annahme der Anfrage kannst du in einer privaten Lobby Freunde direkt einladen. Der Empfänger öffnet **Freunde**, wählt den Raum und bestätigt mit **Beitreten**. Innerhalb des Clubs kommen Benachrichtigungen über Supabase Realtime. Bei Verbindungsproblemen hilft **Aktualisieren**.
+* **Clan** verbindet Piloten, die dasselbe Kürzel wählen. Jeder kann einem offenen Clan beitreten. Das Kürzel erscheint in der Wochenwertung.
+* **Strecken** veröffentlicht deinen letzten Entwurf aus dem Editor. Andere Piloten können ihn bewerten und im Editor zum Testflug öffnen.
+* **Konto** verwaltet Anmeldung und manuelle Cloud-Sicherungen. Beim Laden legt das Spiel zuerst eine lokale Kopie an. Melde dich auf gemeinsam genutzten Geräten ab. Der aktuelle Spielstand bleibt im Browser. Andere Personen am Gerät können ihn sehen.
+* **Revanche** erscheint nach dem Online-Rennen. Jeder Pilot im Ziel hat eine Stimme und kann sie ändern. Der Gastgeber eröffnet die nächste private Lobby. Bei gleicher Stimmenzahl gewinnt die kleinere Kursnummer. Ohne Stimmen bleibt der Kurs. Der Modus bleibt immer erhalten.
+
+### Betrieb
+
+Die öffentliche Spielseite betreibt weiterhin die bestehende Rennsimulation und die geprüften Ranglisten über ihren Worker mit D1. Die neuen Club-Daten liegen in Supabase. Die Spiel-ZIP enthält die lokale Tour. Konten, Community und gemeinsame Rennen benötigen die Webversion. Für Raumcodes und Einladungslinks ist kein Konto erforderlich.
+
+Für eine eigene Installation ein separates Supabase-Projekt nutzen, die SQL-Dateien unter `supabase/migrations` in zeitlicher Reihenfolge anwenden und die Projekt-URL und den **publishable key** in `src/supabase.js` austauschen. In der Webanwendung dürfen keine privilegierten Schlüssel stehen. E-Mail/Passwort aktivieren, die öffentliche URL in Auth als Site URL und erlaubte Weiterleitung eintragen und für öffentliche Registrierungen [eigenes SMTP](https://supabase.com/docs/guides/auth/auth-smtp) einrichten. Der Standardversand von Supabase ist für Tests mit Teamadressen gedacht. Ein Konto wird nach der E-Mail-Bestätigung und der Wahl eines Pilotennamens nutzbar.
+
+Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Likes und geteilte Zeiten sehen. Cloud-Spielstände sind auf die eigene Benutzer-ID beschränkt. Freunde und Einladungen sind nur für die beteiligten Konten sichtbar. Die Online-Kennung für die servergeprüften Rennen verbleibt im Browser. Bei einem Gerätewechsel wird diese Kennung nicht mit dem Cloud-Spielstand übertragen.
+
+`npm test` umfasst die Spieltests und einen isolierten PostgreSQL-Test der Zugriffsregeln. `node tests/apex-browser.mjs` fährt alle Etappen mit beschleunigter Uhr ohne 3D-Ausgabe. `FLEET=1 node tests/network-logic.mjs` prüft acht Browser-Clients inklusive Abstimmung und Revanche auf einem lokalen Server. Diese Tests messen keine Grafikleistung.
 
 ## Raketenrennen mit Freunden
 
@@ -17,7 +39,7 @@
 
 Der Server entscheidet über Ziel, Treffer und Rennzeit. Lag und Paketverluste können die sichtbare Warnzeit verkürzen. Das Zielergebnis zeigt Treffer, Abwehr und Ausweichmanöver. Die Raketenrennen zählen weder für Weltrangliste noch Wochenliga. Ein privater Raum ist in der öffentlichen Liste unsichtbar. Die Website selbst ist öffentlich.
 
-## Neu in Infinity
+## Infinity · Basisfunktionen
 
 Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei Raketen und warte auf die Zielmarkierung. Feuere beim Ausfahren aus dem Looping auf einen Rivalen. Ein Treffer kostet ihn Tempo. Bei Raketenalarm kannst du spät die Spur wechseln oder den Schild aktivieren. Turbofelder laden je eine Rakete nach, maximal vier. Der Schild hält 1,2 Sekunden und lädt danach fünf Sekunden lang.
 
@@ -28,7 +50,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne **dist/index.html** im Projekt oder **Solar-Rush-5.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne **dist/index.html** im Projekt oder **Solar-Rush-6.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

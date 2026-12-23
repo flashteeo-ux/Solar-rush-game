@@ -127,7 +127,22 @@ try {
     /[1-9]\d* (Treffer|abgewehrt|ausgewichen)/
   )
   assert.equal(await a.locator('[data-net=rank]').count(), 0)
-  await press(a, 'home')
+  if (!process.env.URL) {
+    await b.selectOption('#voteTrack', '7')
+    await click(b, 'vote')
+    await b.waitForFunction(() => document.querySelector('#tally')?.textContent.includes('× 1'))
+    await click(a, 'again')
+    await a.waitForSelector('#pilots')
+    await b.waitForSelector('#rematch[data-code] button[data-net]')
+    await b.locator('#rematch[data-code] button[data-net]').evaluate((b) => b.click())
+    await b.waitForSelector('#pilots .net-row:nth-child(2)')
+    assert.equal(
+      await a.locator('#modalTitle').textContent(),
+      await b.locator('#modalTitle').textContent()
+    )
+    console.log('Voted and joined a private rocket rematch')
+    await press(a, 'back')
+  } else await press(a, 'home')
   await press(a, 'online')
   await a.waitForSelector('#roomKey')
   if (!process.env.URL) assert.equal(await a.locator('#net .net-row').count(), 0)

@@ -3,6 +3,12 @@ import { layoutFor, Race } from './race.js'
 
 const storageKey = 'solar-editor-v1'
 let draft
+export function importCourse(text) {
+  draft = parseCode(text)
+}
+export function selectedCourse() {
+  return shareCode(parseCode(draft ? shareCode(draft) : localStorage.getItem(storageKey)))
+}
 const sides = [0, 1, 2]
 const inLoop = (v, s) =>
   tracks[v].stunts.some((a) => a.type === 'loop' && s >= a.s && s <= a.s + a.length)

@@ -17,7 +17,7 @@ await build({
   ]
 })
 process.env.BUILD = outDir
-process.env.TEST_PORT = '4198'
+process.env.TEST_PORT ??= '4198'
 if (process.env.CLASSIC) await import('./network.mjs')
 else {
   if (!process.env.FLEET) process.env.SLOW_FRAMES = '1'

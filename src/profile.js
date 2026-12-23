@@ -1,3 +1,4 @@
+import { apexSave } from './apex.js'
 import { readSponsor } from './sponsor.js'
 import { readTwin } from './twin.js'
 import { readCareer } from './career.js'
@@ -39,12 +40,16 @@ export function loadProfile() {
   try {
     saved = JSON.parse(localStorage.getItem(key))
   } catch {}
+  return validateProfile(saved)
+}
+export function validateProfile(saved) {
   if (!saved || typeof saved !== 'object') saved = {}
   // Repair each slot independently. Older saves have only the race table.
   const readRuns = (slots) =>
     tracks.map((_, i) => (Array.isArray(slots) ? validatedRun(slots[i]) : null))
   const profile = {
     ...readSeason(saved),
+    apex: apexSave(saved.apex),
     skill: ['rookie', 'sport', 'elite'].includes(saved.skill)
       ? saved.skill
       : saved.starts

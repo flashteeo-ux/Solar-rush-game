@@ -173,7 +173,7 @@ export async function createWorld(canvas) {
     ships[0].group.visible = !inside
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
     camera.updateProjectionMatrix()
-    sky.update(camera, menu, t)
+    sky.update(camera, menu, t, Math.min(1, Math.max(0, p.s / race.track.length)))
     stage.forEach((part) => part.update(p.s, t, menu, race, quality))
     ships[0].kit(race.chassis || 0)
     ships[0].position(p, course, t, menu, heading, garage)

@@ -236,6 +236,69 @@ export async function raceApi(db, b, now = Date.now()) {
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
   const host = room.host === id
+  if (['vote', 'round', 'again'].includes(op)) {
+    const read = () =>
+      many(
+        "SELECT id,kit,finish,json_extract(sim,'$.vote') vote,json_extract(sim,'$.again') next FROM racers WHERE room=? AND id<>?",
+        code,
+        packId
+      )
+    let rows = await read()
+    const me = rows.find((r) => r.id === id)
+    check(room.start && me?.finish, 'Erst ins Ziel fahren.', 403)
+    const leader = rows.find((r) => r.id === room.host)
+    check(leader, 'Kein Gastgeber mehr im Raum.', 409)
+    if (leader.next) return { next: leader.next }
+    if (op === 'vote') {
+      check(Number.isInteger(track) && !!tracks[track])
+      await query(
+        "UPDATE racers SET sim=json_set(coalesce(sim,'{}'),'$.vote',?) WHERE room=? AND id=? AND NOT EXISTS(SELECT 1 FROM racers WHERE room=? AND id=? AND json_extract(sim,'$.again') IS NOT NULL)",
+        track,
+        code,
+        id,
+        code,
+        room.host
+      ).run()
+      rows = await read()
+    }
+    const votes = new Map()
+    for (const r of rows) if (r.vote != null) votes.set(r.vote, (votes.get(r.vote) || 0) + 1)
+    const ballot = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    if (op !== 'again') return { ballot, next: rows.find((r) => r.id === room.host).next }
+    check(host, 'Nur der Gastgeber kann die Revanche eröffnen.', 403)
+    const next = randomCode()
+    // Lock the ballot and create the successor in one transaction. A repeated
+    // request returns the winning code, even if the first response was lost.
+    await db.batch([
+      query(
+        "UPDATE racers SET sim=json_set(coalesce(sim,'{}'),'$.again',?) WHERE room=? AND id=? AND json_extract(sim,'$.again') IS NULL",
+        next,
+        code,
+        id
+      ),
+      query(
+        `INSERT INTO rooms SELECT ?,?,coalesce((SELECT json_extract(sim,'$.vote') AS v FROM racers WHERE room=? AND v IS NOT NULL GROUP BY v ORDER BY count(*) DESC,v LIMIT 1),?),?,0,? FROM racers WHERE room=? AND id=? AND json_extract(sim,'$.again')=?`,
+        next,
+        id,
+        code,
+        room.track,
+        armedRoom(room) ? 3 : 0,
+        now + 300000,
+        code,
+        id,
+        next
+      ),
+      query(
+        "INSERT INTO racers(room,id,kit,stamp) SELECT ?,id,kit,? FROM racers WHERE room=? AND id=? AND json_extract(sim,'$.again')=?",
+        next,
+        now,
+        code,
+        id,
+        next
+      )
+    ])
+    return { next: (await read()).find((r) => r.id === id).next }
+  }
   if (op === 'join') {
     check(room.listed !== 2, 'Dieses Duell ist für die Schnellsuche reserviert.', 409)
     const [, inserted] = await db.batch([

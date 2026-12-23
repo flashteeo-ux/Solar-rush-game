@@ -1,3 +1,4 @@
+import { invitePanel } from './club.js'
 import { predictSeconds } from './netstate.js'
 import { reconcile, onlineEffects } from './netcombat.js'
 import { dialog } from './panels.js'
@@ -225,12 +226,14 @@ export function onlineHub(profile, launch, stop) {
       `
     <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
     <div id="pilots"></div>
+    <div id="clubInvites"></div>
     <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
     ${room.host ? '<label class="net-fill"><input type="checkbox" id="fillBots" checked> Freie Plätze mit KI auffüllen <b id="botCount"></b></label>' + action('go', 'Rennen starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
       room.rockets ? 'Raketenrennen · Spezialmodus' : 'Startaufstellung'
     )
   }
+
   function accept(data) {
     const first = !room
     room = data
@@ -245,7 +248,10 @@ export function onlineHub(profile, launch, stop) {
       sync()
       return
     }
-    if (first) lobby()
+    if (first) {
+      lobby()
+      if ($('#clubInvites')) invitePanel($('#clubInvites'), room.code)
+    }
     if ($('#netError')) $('#netError').textContent = ''
     $('#pilots').innerHTML = room.players
       .map(
@@ -274,6 +280,29 @@ export function onlineHub(profile, launch, stop) {
   }
   async function act(op) {
     if (!active) return
+    if (results && ['vote', 'again'].includes(op)) return rematch(op)
+    if (results && (op === 'resume' || /^[A-Z2-9]{6}$/.test(op))) {
+      const generation = serial
+      if (pending) return
+      pending = op
+      try {
+        const data = await api({
+          op: op === 'resume' ? 'sync' : 'join',
+          code: $('#rematch').dataset.code,
+          kit: profile.chassis
+        })
+        if (generation !== serial) return
+        stop()
+        active = true
+        accept(data)
+      } catch (e) {
+        if (generation === serial) {
+          pending = false
+          error(e)
+        }
+      }
+      return
+    }
     if (op === 'copy') {
       try {
         await navigator.clipboard.writeText(location.origin + location.pathname + '?room=' + room.code)
@@ -333,6 +362,34 @@ export function onlineHub(profile, launch, stop) {
       } else if (room) later(() => act('sync'), 1400)
     }
   }
+  let poll = 0
+  async function rematch(op = 'round') {
+    const generation = serial,
+      request = ++poll
+    clearTimeout(timer)
+    const root = $('#rematch')
+    if (!root) return
+    try {
+      const data = await api({ op, code: room.code, track: Number($('#voteTrack')?.value) })
+      if (serial !== generation || request !== poll || !root.isConnected) return
+      if ($('#netError')) $('#netError').textContent = ''
+      if (data.next) {
+        root.innerHTML = action(room.host ? 'resume' : data.next, 'Revanche beitreten', true)
+        root.dataset.code = data.next
+        if (room.host) await act('resume')
+        return
+      }
+      $('#tally').textContent = data.ballot.length
+        ? data.ballot.map(([i, n]) => tracks[i].name + ' × ' + n).join(' · ')
+        : 'Ohne Stimmen bleibt die Strecke. Bei Gleichstand gewinnt die kleinere Kursnummer.'
+      later(() => rematch(), 2200)
+    } catch (e) {
+      if (serial === generation && request === poll && root.isConnected) {
+        error(e)
+        if (![403, 404].includes(e.status)) later(() => rematch(), 3500)
+      }
+    }
+  }
   function finishBoard() {
     const rows = room.players
       .filter((p) => p.finish)
@@ -360,6 +417,13 @@ export function onlineHub(profile, launch, stop) {
       'Zeit vom Server bestätigt. ' +
       (waiting.length ? waiting.length + ' noch unterwegs.' : 'Rennen abgeschlossen.')
     if (waiting.length) later(sync, 1200)
+    else if (!$('#rematch')) {
+      $('#wait').insertAdjacentHTML(
+        'afterend',
+        `<div id="rematch"><label>Nächste Strecke <select id="voteTrack">${tracks.map((t, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${i + 1} · ${t.name}</option>`).join('')}</select></label><p id="tally"></p><div class="net-pair">${action('vote', 'Abstimmen')}${room.host ? action('again', 'Revanche', true) : ''}</div></div>`
+      )
+      rematch()
+    }
   }
   async function sync() {
     waitingForDrive = false

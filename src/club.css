@@ -1,0 +1,193 @@
+#top .clubBtn {
+  height: var(--size);
+  padding: 0 0.92em;
+  background: linear-gradient(113deg, #2e1746ef, #101729f5);
+  border: 1px solid #72edffab;
+  box-shadow:
+    inset 3px 0 var(--ice),
+    0 5px 20px #0003;
+  color: white;
+  font: 900 italic clamp(15px, calc(var(--size) * 0.45), 25px) var(--sport);
+  text-transform: uppercase;
+  transform: skew(-6deg);
+}
+.clubBtn b,
+.apexResult {
+  color: var(--ice);
+}
+.apexResult {
+  font: 900 italic 32px var(--sport);
+}
+#modal section:has(#club) {
+  width: min(670px, 96vw);
+  background: linear-gradient(125deg, #24203cfa, #0c1426fc);
+  border-top-color: var(--ice);
+}
+.clubTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+#club button,
+#clubInvites button,
+#voteTrack,
+#club input {
+  padding: 9px 12px;
+  font:
+    700 16px Barlow,
+    sans-serif;
+  color: white;
+  background: #ffffff0e;
+  border: 1px solid #b4cdff36;
+  border-radius: 6px;
+  min-height: 39px;
+  max-width: 100%;
+}
+#club .clubTabs button {
+  flex: 1;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+#club button[aria-pressed='true'],
+#club button:hover,
+#clubInvites button:hover {
+  background: var(--ice);
+  color: #101827;
+}
+#clubPage button,
+#clubInvites button {
+  margin: 3px;
+}
+#club input,
+#voteTrack {
+  display: block;
+  background: #0b0f20;
+  user-select: text;
+  -webkit-user-select: text;
+  width: 100%;
+  margin: 8px 0;
+}
+.clubHero {
+  padding: 18px;
+  background:
+    linear-gradient(110deg, #1d3865 0%, #352064ae 65%, transparent),
+    repeating-linear-gradient(125deg, #984aff4a 0 15px, #18102977 15px 20px),
+    linear-gradient(120deg, #100f36, #dc3378);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.clubHero strong {
+  display: block;
+  font: 900 italic clamp(30px, 5vw, 44px) var(--sport);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.clubBar {
+  height: 5px;
+  background: #fff3;
+  margin-top: 9px;
+}
+.clubBar i {
+  display: block;
+  height: 100%;
+  background: var(--ice);
+  box-shadow: 0 0 10px #51fbff99;
+}
+#clubPage .leg,
+.clubRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 12px;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+#club .leg i {
+  font: 900 italic 30px var(--sport);
+  opacity: 0.6;
+}
+#club .leg strong {
+  flex: 1;
+  font: 800 italic 22px var(--sport);
+  text-transform: uppercase;
+}
+#club .leg span {
+  display: block;
+  font:
+    700 14px Barlow,
+    sans-serif;
+  text-transform: none;
+  opacity: 0.82;
+}
+#club .leg b {
+  margin-right: 8px;
+}
+.clubRow {
+  border-top: 1px solid #fff2;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 7px 0;
+  gap: 6px;
+}
+#club #clubMsg,
+#club a {
+  color: var(--gold);
+}
+#club #clubMsg:empty,
+#clubInvites:empty {
+  display: none;
+}
+#rematch,
+#clubInvites {
+  margin: 12px 0;
+  padding: 12px;
+  background: #0c1224aa;
+  border-left: 3px solid var(--ice);
+}
+#net #rematch .strip {
+  margin-top: 0;
+}
+@media (max-width: 460px) {
+  #club .clubTabs button {
+    flex: 1 1 29%;
+  }
+  #top .clubBtn {
+    padding: 0 10px;
+  }
+  #club .leg strong {
+    font-size: 18px;
+  }
+}
+#top .clubBtn {
+  gap: 0.22em;
+}
+body[data-mode='garage'] .clubBtn {
+  display: none;
+}
+#clubPage button:not(.leg),
+#clubInvites button {
+  display: inline-flex;
+}
+#club .leg b {
+  color: var(--gold);
+  font-size: 20px;
+}
+#club .leg:hover b {
+  color: var(--ink);
+}
+@media (max-width: 490px) {
+  body #top {
+    gap: 1.45vw;
+    --size: min(9.4vw, 42px);
+  }
+  #top .clubBtn {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+  #top .clubBtn b {
+    display: none;
+  }
+}

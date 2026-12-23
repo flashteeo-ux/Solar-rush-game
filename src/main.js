@@ -1,3 +1,5 @@
+import { openClub } from './club.js'
+import { apexRecord, itinerary, legNames, weekId } from './apex.js'
 import { initNetCombat } from './netcombat.js'
 import { extraModes } from './extra.js'
 import { sponsorScreen, sponsorAction, sponsorReward } from './sponsor.js'
@@ -160,7 +162,16 @@ function home() {
   turbo = 0
   menu = 1
   online.cancel()
-  if (game.chase || game.twin || game.cup || game.daily || game.custom || game.online || isSpecial(game))
+  if (
+    game.apex ||
+    game.chase ||
+    game.twin ||
+    game.cup ||
+    game.daily ||
+    game.custom ||
+    game.online ||
+    isSpecial(game)
+  )
     selectTrack(profile.index)
   game.reset()
   world.paint(profile.paint, profile.workshop)
@@ -170,7 +181,7 @@ function home() {
 function referenceRun() {
   if (game.twin) return game.twin
   if (game.chase) return null
-  if (game.online || game.custom || isSpecial(game)) return null
+  if (game.apex || game.online || game.custom || isSpecial(game)) return null
   if (game.daily) return profile.daily?.day === game.daily ? profile.daily.run : null
   return game.cup ? profile.records[game.variant] : getRecord(profile)
 }
@@ -225,6 +236,8 @@ function start(skip = false) {
       : 'E · Rakete   Q · Schild'
     $('#lapInfo').textContent = game.online ? 'Raketen · Online' : 'Raketen · ' + skills[game.skill]
   }
+  if (game.apex)
+    $('#lapInfo').textContent = 'Apex · ' + (game.apex.leg + 1) + '/3 · ' + legNames[game.apex.leg]
   controls.notice.className = 'goal'
   controls.count.textContent = ''
   noticeUntil = time + count
@@ -351,6 +364,26 @@ function event(name, value) {
       overlay = ''
       setMode('finish')
       online.showResult()
+      return
+    }
+    if (game.apex) {
+      const { week, leg } = game.apex
+      const best = apexRecord(profile, week, leg, game.player.finish)
+      learn(game, profile.learning)
+      const xp = complete(profile, game)
+      const saved = save(profile)
+      setMode('finish')
+      if (best) audio.play('best')
+      dialog(
+        best ? 'Neue Bestzeit' : 'Etappenziel',
+        `<div class="apexResult">${formatTime(game.player.finish)} · +${xp} XP</div>
+      <p>${leg ? 'Platz ' + game.position + ' · ' : ''}${game.pads} Turbofelder · ${game.hits} Treffer</p>
+      <p>${!saved ? 'Lokaler Speicher voll.' : week !== weekId() ? 'Die Woche ist abgelaufen.' : 'Bestzeiten im Club veröffentlichen.'}</p>
+      ${leg < 2 && week === weekId() ? `<button class="strip primary" data-do="apex" data-id="${leg + 1}">Weiter · ${legNames[leg + 1]}</button>` : ''}
+      <button class="strip" data-do="club">Apex Club</button><button class="strip" data-do="restart">Noch einmal</button><button class="strip" data-do="home">Hauptmenü</button>`,
+        false,
+        'Apex · ' + legNames[leg]
+      )
       return
     }
     remember(profile, game)
@@ -517,6 +550,24 @@ function action(name, id) {
   }
   if (name === 'home') {
     home()
+    return
+  }
+  if (name === 'club') {
+    if (mode === 'finish') home()
+    overlay = 'club'
+    openClub(profile, dialog, action)
+    return
+  }
+  if (name === 'apex') {
+    const week = weekId()
+    game = new Race(itinerary(week)[id], event, id === 0)
+    game.apex = { week, leg: id }
+    game.armed = id === 2
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    audio.setTrack(game.track.theme, game.track.world)
+    world.setTrack(game)
+    start()
     return
   }
   if (name === 'online' || name === 'rocketOnline') {

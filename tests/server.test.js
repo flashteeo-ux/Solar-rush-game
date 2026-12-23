@@ -96,3 +96,29 @@ test('Abandoned lobbies do not fill slots, and an inactive host is not advertise
   const joined = await send('9', 'join', 34000, { code })
   assert.equal(joined.players.length, 3)
 })
+test('Private rematch freezes one vote per finisher, keeps rockets and host, rejects strangers', async (t) => {
+  const db = openDB()
+  t.after(() => db.close())
+  let code
+  const send = (id, op, track = 4) =>
+    raceApi(db, { key: id.repeat(64), op, code, kit: 2, rockets: true, track }, 1000)
+  code = (await send('1', 'create')).code
+  await send('2', 'join')
+  await send('1', 'go')
+  await assert.rejects(send('1', 'vote'))
+  db.prepare("UPDATE racers SET finish=50000,sim='{}' WHERE room=?").bind(code).run()
+  await assert.rejects(send('3', 'round'))
+  await assert.rejects(send('2', 'again'))
+  await assert.rejects(send('2', 'vote', 1000))
+  await send('2', 'vote', 8)
+  await send('2', 'vote', 5)
+  assert.deepEqual((await send('1', 'vote', 5)).ballot, [[5, 2]])
+  const [a, b] = await Promise.all([send('1', 'again'), send('1', 'again')])
+  assert.equal(a.next, b.next)
+  assert.equal((await send('2', 'round')).next, a.next)
+  code = a.next
+  const next = await send('2', 'join')
+  assert.equal(next.track, 5)
+  assert.equal(next.rockets, true)
+  assert.equal(next.players.length, 2)
+})
