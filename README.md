@@ -1,4 +1,4 @@
-# Solar Rush 5.3 · Infinity
+# Solar Rush 5.4 · Infinity
 
 [Öffentlicher Acht-Piloten-Test und lokaler Lasttest mit 192 Piloten](docs/lasttest.md)
 
@@ -21,7 +21,7 @@ Der Server entscheidet über Ziel, Treffer und Rennzeit. Lag und Paketverluste k
 
 Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei Raketen und warte auf die Zielmarkierung. Feuere beim Ausfahren aus dem Looping auf einen Rivalen. Ein Treffer kostet ihn Tempo. Bei Raketenalarm kannst du spät die Spur wechseln oder den Schild aktivieren. Turbofelder laden je eine Rakete nach, maximal vier. Der Schild hält 1,2 Sekunden und lädt danach fünf Sekunden lang.
 
-* In **Einstellungen → KI-Stärke** oder vor dem Raketenrennen wählst du Einsteiger, Sport oder Elite. Die 13 Rivalen suchen Lücken, sparen Turbo und reagieren auf Angriffe. [Fahrstile, Lernsystem und Testdaten](docs/fahrer.md)
+* In **Einstellungen → KI-Stärke** oder vor dem Raketenrennen wählst du Einsteiger, Sport oder Elite. Die 13 Rivalen prüfen beim Überholen den rückwärtigen Verkehr, nehmen vor blockierten Spuren Gas weg und nutzen freie Ausfahrten zum Beschleunigen. Auf Elite reagieren sie besonders schnell. [Fahrstile, Lernsystem und Testdaten](docs/fahrer.md)
 * Unter **Spielmodi** warten drei neue Aufgaben. Gewinne bei **Boss Rush** zwei von drei Zwischenwertungen gegen wechselnde Rivalen. Bring beim **Frachttransport** mindestens die Hälfte der Ladung rechtzeitig ins Ziel. Verbinde in der **Stunt Arena** Drifts, Turbofelder und schnelle Stunts zu einer Serie mit bis zu fünffachem Multiplikator.
 * Wähle im **Hangar → Sponsoren & Lacke** einen Vertrag. Für ein abgeschlossenes reguläres Einzelspiel erhältst du 50 Credits plus Vertragsbonus. Mit Orion bringen zwei Raketentreffer 100 zusätzliche Credits. Alle vier Sonderlacke sind rein kosmetisch. Die Speicherung erfolgt im Browser.
 * Raketen gibt es im Spezialmodus online und gegen KI. Klassische Bestzeiten und Online-Rangläufe bleiben getrennt. Die ZIP enthält das Offline-Spiel. Für Online-Rennen wird eine gemeinsame Serverinstanz benötigt.

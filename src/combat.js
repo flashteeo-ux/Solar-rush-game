@@ -102,7 +102,8 @@ function launch(g, owner, target) {
   if (!incoming && !target.defendAt && duration > 0.55) {
     // Avoid perfect counterplay. The response pattern is reproducible on restart.
     const reaction = (c.fired * 37 + c.wave * 17 + Math.round(target.skill * 71)) % 100
-    shot.defense = reaction < 8 ? 'shield' : reaction < 18 + target.skill * 24 ? 'evade' : null
+    const chance = g.skill === 'rookie' ? 16 : g.skill === 'elite' ? 44 : 27
+    if (reaction < chance + target.skill * 24) shot.defense = reaction < 8 ? 'shield' : 'evade'
   }
 }
 
@@ -184,10 +185,17 @@ function fly(g, shot, dt) {
   const { target: p } = shot
   if (p.finish) return false
   if (shot.defense && shot.remaining <= shot.release + 0.075) {
-    if (shot.defense === 'shield') p.shield = 0.62
+    // A late swerve is unsafe in a narrow gate or in side-by-side traffic.
+    const gate = g.layout[p.index]
+    const boxed = gate?.walls.length && gate.s - p.s < Math.max(42, p.v * 0.65)
+    const crowded = g.field.some(
+      (car) => car !== p && !car.finish && Math.abs(car.s - p.s) < 10 && Math.abs(car.x - p.x) < 8
+    )
+    if (shot.defense === 'shield' || boxed || crowded || p.impact) p.shield = 0.62
     else {
       p.evadeUntil = g.time + 0.6
       p.evadeX = shot.aim
+      p.rethink = Math.min(p.rethink, g.time + 0.035)
     }
     p.defendAt = 5.4
     shot.defense = null

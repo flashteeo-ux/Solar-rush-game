@@ -109,6 +109,13 @@ export function grid(pilot) {
       name,
       style: styles[i % styles.length],
       rethink: 0,
+      followSpeed: Infinity,
+      holdBoost: false,
+      passingId: null,
+      apex: 0,
+      exitUntil: 0,
+      passDeadline: 0,
+      personality: i,
       passUntil: 0,
       passLane: null,
       slingshotUntil: 0,
@@ -142,7 +149,7 @@ function chooseLane(g, r, i, lanes, next, launch, elite) {
     // safe lane still takes priority over clipping the apex.
     if (!launch) {
       value += (lane - 1) * clip(curve * 0.72, -0.13, 0.13)
-      if (pickup) value += elite ? 0.33 : rookie ? -0.13 : 0.09 * r.style.risk
+      if (pickup) value += elite ? 0.39 : rookie ? -0.13 : 0.14 + 0.1 * r.style.risk
       else if (lane === 1 + r.style.side) value += 0.035
     }
     value -= travel * (gap < 117 ? 0.7 : 0.29)
@@ -167,21 +174,47 @@ function chooseLane(g, r, i, lanes, next, launch, elite) {
 function planPass(g, r, next, gap, lanes, elite) {
   const risk = r.style.risk
   const dodge = g.combat && r.evadeUntil > g.time
-  const look = elite ? 0.42 : 0.27 + 0.11 * risk
-  if (!dodge && (r.index === 0 || gap < 109 || r.impact)) return
-  if (dodge && next?.walls.length && gap < 42) return
-  let blocked = false
+  const look = elite ? 0.52 : 0.34 + 0.1 * risk
+  r.followSpeed = Infinity
+  r.holdBoost = false
+  let leader = null,
+    nearest = Infinity
   for (const car of g.field) {
     if (car === r || car.finish) continue
     const ds = car.s - r.s
-    if (ds <= 0 || ds > 42 || Math.abs(car.x - r.x) > 4.8) continue
-    const closing = r.v - car.v
-    if (ds - closing * look < 12 + risk * 6 && closing > -1) {
-      blocked = true
-      break
-    }
+    if (ds <= 0 || ds > 54 || ds >= nearest) continue
+    const lateral = car.x - r.x
+    if (Math.abs(lateral) > 4.8 && Math.abs(lateral + (car.vx - r.vx) * 0.18) > 4.4) continue
+    nearest = ds
+    leader = car
   }
-  if (!dodge && !blocked) return
+  // Stay alongside until the rear of the ship clears the opponent. A
+  // required gate or a new obstruction takes precedence over finishing a pass.
+  const alongside =
+    r.passingId === null ? null : g.field.find((car) => (car.personality ?? -1) === r.passingId)
+  if (
+    !dodge &&
+    alongside &&
+    !alongside.finish &&
+    g.time < r.passDeadline &&
+    r.s - alongside.s < 10 &&
+    alongside.s - r.s < 22 &&
+    (gap > 105 || !next?.walls.includes(r.passLane)) &&
+    (!leader || nearest > 16)
+  ) {
+    r.passUntil = g.time + 0.14
+    return
+  }
+  r.passingId = null
+  if (leader) {
+    const speedDiff = r.v - leader.v
+    const free = nearest - Math.max(0, speedDiff) * look
+    r.holdBoost = free < 15 + 5 * (1 - risk)
+    if (free < 10 && speedDiff > 0) r.followSpeed = Math.max(38, leader.v - (10 - free) * 0.65)
+    if (!dodge && (speedDiff < -1 || free > 15 + 6 * risk)) return
+  } else if (!dodge) return
+  if (!dodge && (r.index === 0 || gap < 109 || r.impact)) return
+  if (dodge && next?.walls.length && gap < 42) return
   let best = -Infinity,
     target = null
   for (let l = 0; l < 3; l++) {
@@ -189,15 +222,26 @@ function planPass(g, r, next, gap, lanes, elite) {
       dx = x - r.x
     if (Math.abs(dx) < 3.5 || Math.abs(dx) > 10.2) continue
     if (dodge && Math.abs(x - r.evadeX) < 4) continue
-    if (next?.walls.includes(l) && gap < 110) continue
+    // Leave enough road to return to the open lane before a wall.
+    const returnTime = 0.45 + 0.32 * Math.abs(l - r.lane)
+    if (next?.walls.includes(l) && gap < Math.max(110, r.v * returnTime + 18)) continue
     let space = 38
     for (const car of g.field) {
       if (car === r || car.finish) continue
       const ds = car.s - r.s
       if (Math.abs(ds) > 65) continue
       const dsThen = ds + (car.v - r.v) * look
-      if (Math.abs(car.x + car.vx * look * 0.5 - x) < 5.35)
-        space = Math.min(space, Math.abs(dsThen), Math.abs(ds))
+      if (Math.abs(car.x + car.vx * look * 0.5 - x) < 5.35) {
+        // A fast car can cross the entire gap between the two samples.
+        space = ds * dsThen <= 0 ? 0 : Math.min(space, Math.abs(dsThen), Math.abs(ds))
+      }
+      const mid = (x + r.x) * 0.5
+      if (
+        car !== leader &&
+        Math.abs(car.x + car.vx * look * 0.25 - mid) < 4.85 &&
+        Math.abs((ds + dsThen) * 0.5) < 7
+      )
+        space = 0
     }
     if (space < 12 - 4 * risk) continue
     const evade = dodge && Number.isFinite(r.evadeX) ? Math.abs(x - r.evadeX) : 0
@@ -208,7 +252,11 @@ function planPass(g, r, next, gap, lanes, elite) {
     }
   }
   if (target === null) return
+  r.followSpeed = Infinity
+  r.holdBoost = false
   r.passLane = target
+  r.passingId = dodge ? null : (leader.personality ?? -1)
+  r.passDeadline = g.time + 1.12 + risk * 0.35
   r.passUntil = g.time + (dodge ? 0.43 : 0.39 + 0.1 * risk)
   if (dodge) r.evadeUntil = 0
   if (!dodge && r.energy > r.style.reserve && gap > 136) r.slingshotUntil = g.time + 0.64
@@ -220,6 +268,7 @@ export function drive(g, r, i, dt, lanes) {
     return
   }
   // In Sport rocket races the two strongest drivers set the pace.
+  i = r.personality ?? i
   const rookie = g.skill === 'rookie',
     elite = g.skill === 'elite' || (!rookie && !!g.combat && r.skill >= 11 / 12)
   const launch = r.s < 1100 && !elite && !rookie && !g.combat
@@ -231,11 +280,22 @@ export function drive(g, r, i, dt, lanes) {
     r.contact = false
     chooseLane(g, r, i, lanes, next, launch, elite)
   }
-  if (!launch && g.time >= r.rethink && g.time >= r.passUntil) {
+  if (
+    !launch &&
+    ((g.time >= r.rethink && g.time >= r.passUntil) ||
+      (g.combat && r.evadeUntil > g.time && g.time >= r.rethink))
+  ) {
     r.rethink = g.time + (elite ? 0.076 : rookie ? 0.18 : 0.115) + (i % 5) * 0.008
+    const wasWaiting = r.holdBoost
     planPass(g, r, next, gap, lanes, elite)
+    if (wasWaiting && !r.holdBoost && r.energy > r.style.reserve && r.index > 0)
+      r.exitUntil = g.time + 0.5
+    const preview = clip(r.v * 0.52, 20, 60)
+    r.apex = clip((g.course(r.s + preview).dx - g.course(r.s).dx) * 4, -1.1, 1.1)
   }
-  const passing = g.time < r.passUntil && (gap > 75 || !next?.walls.length)
+  const passing =
+    g.time < r.passUntil &&
+    (gap > Math.max(75, r.v * (0.44 + 0.25 * Math.abs(r.passLane - r.lane))) || !next?.walls.length)
   const line = passing ? r.passLane : r.lane
   let target = lanes[line] + (elite ? 0.22 : rookie ? 0.75 : 0.46) * Math.sin(0.015 * r.s + i * 2)
   // In the crowded start formation, leave room in the two launch
@@ -247,6 +307,11 @@ export function drive(g, r, i, dt, lanes) {
       target = clip(other.x + (other.x > 0 ? -5.8 : 5.8), -7, 7)
       break
     }
+  }
+  // Aim for the inside shoulder, then open the steering toward the
+  // following exit. Keep the final approach centred on the pad or gate.
+  if (!launch && !passing && next && gap > 35) {
+    target += r.apex * clip((gap - 35) / 55)
   }
   const limit = rookie ? 13 + 3 * r.skill : elite ? 20 + 1.8 * r.skill : 17 + 3 * r.skill
   r.vx += (clip((target - r.x) * 4.6, -limit, limit) - r.vx) * dt * (7 + 2 * r.skill)
@@ -262,13 +327,25 @@ export function drive(g, r, i, dt, lanes) {
   // straights, keeping a reserve for a pass rather than rubber-banding.
   const attack =
     r.boss && (lesson > 0.25 || r.energy >= 58 || (gap > 85 && g.player.s - r.s > -8 && r.energy > 14))
+  // Spend surplus before a refill or when exiting a clear gate. Keep
+  // a reserve for the next pass.
+  const surge =
+    !rookie &&
+    !launch &&
+    r.index > 0 &&
+    r.energy > r.style.reserve + 14 &&
+    (g.time < r.exitUntil ||
+      (gap > 115 && r.energy > 58) ||
+      (next?.pad && next.lane === r.lane && gap > 28 && gap < 90 && r.energy > 63))
   const push =
-    (urge ||
+    (surge ||
+      urge ||
       attack ||
       g.time < r.slingshotUntil ||
       (elite && r.s > 185 && (r.energy > 34 || (gap > 45 && gap < 105 && r.energy > 15))) ||
       g.track.length - r.s < 120 + 2.5 * r.energy) &&
     !r.impact &&
+    !r.holdBoost &&
     r.padTimer <= 0 &&
     r.energy > (r.boost ? 0.02 : 5)
   r.energy = clip(r.energy + dt * (push ? -30 : 3), 0, 100)
@@ -282,7 +359,8 @@ export function drive(g, r, i, dt, lanes) {
         : 78 + 8 * r.skill + g.difficulty + 2 * Math.sin(0.009 * r.s + i * 4)
   const turbo = rookie ? 104 + 10 * r.skill : elite ? 124 + 2 * r.skill : launch || r.boss ? 129 : 124
   const response = r.boost ? 3.75 : r.v > top ? 1.65 : 1.22
-  r.v += ((r.boost ? turbo : top) - r.v) * dt * response
+  const desired = Math.min(r.boost ? turbo : top, r.followSpeed)
+  r.v += (desired - r.v) * dt * (r.followSpeed < r.v ? 3.5 : response)
   g.move(r, dt)
   r.x = clip(r.x, -8.4, 8.4)
   if (!next) return
@@ -300,6 +378,7 @@ export function drive(g, r, i, dt, lanes) {
     const reward = r.impact
       ? -1
       : clip((r.v - 87) / 55 - (r.contact ? 0.33 : 0) + (r.crossing ? 0.56 : next.pad ? -0.2 : 0), -1, 1)
-    r.observations[r.index++] = { lane: r.lane, reward }
+    const actualLane = r.x < -3.375 ? 0 : r.x > 3.375 ? 2 : 1
+    r.observations[r.index++] = { lane: actualLane, reward }
   }
 }

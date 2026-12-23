@@ -82,3 +82,34 @@ test('Identical starts separate the three levels, with Sport the default', () =>
   assert.ok(distance('rookie') < sport)
   assert.ok(sport < distance('elite'))
 })
+
+test('A closing queue with both sides occupied triggers a lift and conserves energy', () => {
+  const { g, r, traffic } = scenario()
+  g.field.push({ ...traffic, x: lanes[2] })
+  r.boost = true
+  const energy = r.energy
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.holdBoost, true)
+  assert.equal(r.boost, false)
+  assert(r.v < 95 && r.energy > energy)
+  g.time = 0.2
+  g.player.s = 1050
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.holdBoost, false)
+  assert(r.boost)
+})
+
+test('A pass stays open beside the rival and ends when the rear clears', () => {
+  const { g, r } = scenario()
+  drive(g, r, 0, STEP, lanes)
+  g.time = 0.5
+  r.x = lanes[2]
+  g.player.s = r.s - 2
+  drive(g, r, 0, STEP, lanes)
+  assert(r.passUntil > g.time)
+  g.time = 0.8
+  g.player.s = r.s - 14
+  drive(g, r, 0, STEP, lanes)
+  assert.equal(r.passingId, null)
+  assert(r.passUntil < g.time)
+})

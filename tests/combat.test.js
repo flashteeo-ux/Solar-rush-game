@@ -177,3 +177,16 @@ test('Full 120 Hz combat run over loop and jump gives repeatable results and riv
   }
   assert.deepEqual(run(), run())
 })
+
+test('A pilot who intended to dodge shields at a narrow gate instead', () => {
+  const { g, c } = fixture()
+  tickCombat(g, STEP, { fire: true })
+  const shot = c.shots[0],
+    p = shot.target
+  shot.defense = 'evade'
+  g.layout[p.index] = { s: p.s + 20, walls: [0, 2], lane: 1 }
+  tick(g, 0.5)
+  assert(p.shield > 0)
+  assert.equal(p.evadeUntil, 0)
+  assert.equal(c.hits, 0)
+})

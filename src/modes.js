@@ -21,9 +21,9 @@ export function prepareMode(g) {
     g.enemies = [ace]
   }
   if (g.rule === 'team') {
-    // Pair front and rear starters so neither team gets an entire fast column.
+    // Split each full row, both launch lanes and the four driving styles.
     g.player.team = 0
-    g.enemies.forEach((r, i) => (r.team = [2, 4, 5, 6, 8, 11].includes(i) ? 0 : 1))
+    g.enemies.forEach((r, i) => (r.team = [1, 3, 4, 6, 9, 10].includes(i) ? 0 : 1))
   }
   if (Object.hasOwn(extraModes, g.rule)) extraStart(g)
 }
