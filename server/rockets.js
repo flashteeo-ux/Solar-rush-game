@@ -43,7 +43,7 @@ export function opponents(rows, id, now) {
       }
     })
 }
-export function fight(g, id, tick, wall, cmd, others) {
+export function fight(g, id, tick, wall, cmd, others, threats = others) {
   const c = g.arsenal,
     p = g.player
   if (g.pads > c.pads) {
@@ -58,7 +58,7 @@ export function fight(g, id, tick, wall, cmd, others) {
   // Keep launch records longer than the maximum permitted connection gap.
   while (c.shots.length && c.shots[0].end < tick - 1320) c.shots.shift()
   while (c.events.length && c.events[0].tick < tick - 360) c.events.shift()
-  for (const r of others) {
+  for (const r of threats) {
     for (const shot of r.arsenal.shots) {
       if (shot.target !== id || tick < shot.end - 42 || tick > shot.end) continue
       c.aim[shot.key] ??= p.x

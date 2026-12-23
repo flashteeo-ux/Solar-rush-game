@@ -23,6 +23,8 @@ try {
     .trim()
     .split(' ')
     .at(-1)
+  let peakAt = 0,
+    peak = 0
   const latency = [],
     gaps = [],
     sizes = [],
@@ -66,6 +68,10 @@ try {
     const d = JSON.parse(raw)
     if (op === 'drive') {
       latency.push(performance.now() - at)
+      if (latency.at(-1) > peak) {
+        peak = latency.at(-1)
+        peakAt = Date.now() - p.start
+      }
       sizes.push(Buffer.byteLength(raw))
     }
     return d
@@ -148,6 +154,8 @@ try {
       requests: latency.length,
       finished: pilots.filter((p) => p.finish).length,
       ms: stats(latency),
+      peakAt,
+      over500: latency.filter((t) => t > 500).length,
       gapMs: stats(gaps),
       meanBytes: Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length),
       fired: sum('fired'),

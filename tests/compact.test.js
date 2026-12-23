@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { packMarks, restoreMarks } from '../src/netstate.js'
+import { packMarks, restoreMarks, predictSeconds } from '../src/netstate.js'
 import { Race } from '../src/race.js'
 import { initNetCombat, reconcile, onlineEffects } from '../src/netcombat.js'
 import { openDB } from '../server/sqlite.js'
@@ -85,4 +85,32 @@ test('Concurrent retries commit once and late readers see the same ammo count', 
     assert.equal(own.arsenal.ammo, 2)
     assert.equal(own.arsenal.shots.length, 1)
   }
+})
+test('Opponent prediction coasts continuously to a bounded stop during a gap', () => {
+  assert.equal(predictSeconds(-0.05), 0)
+  assert.equal(predictSeconds(0.48), 0.48)
+  assert.equal(predictSeconds(3), 0.78)
+  let previous = 0
+  for (let i = 1; i <= 150; i++) {
+    const next = predictSeconds(i / 100)
+    assert(next >= previous && next - previous <= 0.010001)
+    previous = next
+  }
+})
+test('Hosted single-statement writes keep track state isolated for each pilot', async (t) => {
+  const db = openDB()
+  t.after(() => db.close())
+  const worker = { prepare: db.prepare, batch: db.batch }
+  const send = (k, op, now, extra = {}) =>
+    raceApi(worker, { key: k.repeat(64), op, track: 4, kit: 0, compact: 1, ...extra }, now)
+  const { code } = await send('a', 'create', 1000, { rockets: true })
+  await send('b', 'join', 1100, { code })
+  const { start } = await send('a', 'go', 1200, { code })
+  const drive = (k, input) =>
+    send(k, 'drive', start + 3000, { code, from: 0, inputs: Array(260).fill(input) })
+  const a = await drive('a', 100)
+  const b = await drive('b', 100 | 512)
+  assert(a.snapshot.pads > b.snapshot.pads)
+  assert.notEqual(a.snapshot.marks, b.snapshot.marks)
+  assert.deepEqual((await send('a', 'sync', start + 3010, { code })).snapshot, a.snapshot)
 })

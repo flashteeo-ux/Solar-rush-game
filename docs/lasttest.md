@@ -1,4 +1,63 @@
-# Solar Rush 5.2 – Lasttest der Raketenrennen
+# Solar Rush 5.3 – Raketenrennen mit acht Piloten
+
+## Öffentlicher Spieltest
+
+Der Chromium-Browser hat die [öffentliche Website](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) geladen und einen privaten Raum auf Velocity Bay erstellt. Sieben weitere Piloten fuhren über die echte HTTP-Schnittstelle. Alle acht erreichten das Ziel. Die sieben Testpiloten feuerten 50 Raketen. Der Browser zeigte fünf eigene Treffer und zwei abgewehrte Angriffe.
+
+| Messung | Ergebnis |
+| --- | ---: |
+| Bilder während der Fahrt | 2.786 |
+| Mittlere Bildrate | 59,3 FPS |
+| Bildabstand am 95. und 99. Perzentil | 16,8 ms |
+| Anteil der Bildabstände über 25 ms | 0,65 % |
+| Fahrpakete der sieben HTTP-Piloten | 562 |
+| Antwortzeit im Median | 386 ms |
+| 95. Perzentil / Maximum | 444 / 681 ms |
+
+Gemessen wurden die Abstände von `requestAnimationFrame` während der Fahrt auf einem Cloud-Rechner mit Software-WebGL, bei 800 × 450, stummem Ton und automatischer Grafik. Die vereinfachte Szene war am Ende intern 480 Pixel breit. Die Anzeige und Eingabeflächen blieben in voller Auflösung. Die Messung erfasst einen Browser mit sieben Netzwerkgegnern. Sie misst weder acht gleichzeitig gerenderte Bildschirme noch die tatsächliche Ausgabe auf einem physischen Monitor. Auf dem vorherigen Cloud-Rechner lag derselbe Spiel-Build lokal bei 54,8 FPS. Eine feste Bildrate für jedes Gerät lässt sich daraus nicht ableiten.
+
+Ein separater öffentlicher Kurztest prüfte zwei parallele private Räume mit je zwei Piloten. Jede Antwort enthielt nur die Piloten des eigenen Raums. Raum eins registrierte einen Treffer, Raum zwei eine Schildabwehr. Bei 44 Fahrpaketen lagen Median, 95. Perzentil und Maximum bei 377, 418 und 441 ms. Diese Netzwerkwerte enthalten auch den Weg vom Testrechner über den ausgehenden Proxy zur Website.
+
+## Lokaler Lasttest mit 24 Räumen
+
+Die zwei folgenden Läufe nutzten dieselbe Cloud-Umgebung mit vier CPU-Kernen, Node 24, HTTP über Loopback und einer separaten SQLite-Datenbank. Die Clients warteten nach jeder Antwort 130 ms. Die Zeiten betreffen das lokale Backend. Der öffentliche Dienst verwendet einen Worker mit D1 und hat andere Laufzeiten.
+
+| Lauf | Im Ziel | Pakete | Median | p95 | p99 | Maximum | Über 500 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vor Auslagerung der Datenbankpflege | 192/192 | 55.526 | 14 ms | 65 ms | 133 ms | 620 ms | 192 |
+| Mit Hintergrundthread | 192/192 | 58.360 | 12 ms | 36 ms | 77 ms | 237 ms | 0 |
+
+Im abschließenden Lauf gab es keine Fehler. Der Server zählte 1.677 Abschüsse, 1.097 Treffer, 561 Schildabwehren und sieben Ausweichmanöver. Einzelne Raketen waren beim Zieleinlauf noch unterwegs. Der Abstand zwischen zwei Antworten eines Piloten betrug im Median 143 ms, am 95. Perzentil 168 ms und maximal 369 ms. Der Test prüft die Raumzuordnung, bestätigte Zielzeiten und die Trennung von der Wochenliga. Einzelne Läufe sind keine Kapazitätsgarantie.
+
+Im separaten lokalen Browserlauf mit dem finalen Server und sieben HTTP-Gegnern erreichten alle acht das Ziel. Der Browser zeichnete 2.689 Bilder mit durchschnittlich 59,4 FPS. 0,45 % der Bildabstände überschritten 25 ms. Die 2.057 Fahranfragen der sieben Testpiloten brauchten im Median 12 ms, am 95. Perzentil 19 ms und maximal 62 ms. Alle 693 automatisierten Tests bestanden.
+
+## Änderungen
+
+- Der Browser speichert den Hintergrund und feste Streckenpunkte zwischen Bildern. Entfernte Abschnitte brauchen weniger Polygone. Bei wiederholten Verzögerungen senkt die Automatik die interne Auflösung. Hohe und reduzierte Qualität behalten die WebGL-Szene.
+- Die Simulation läuft weiter mit 120 Schritten pro Sekunde. Die vereinfachte Ansicht aktualisiert die Anzeigen etwa alle 62 bis 67 ms. Bei ausbleibenden Paketen lässt das Spiel die geschätzte Bewegung der Gegner sanft auslaufen. Der Server bestätigt den Zieleinlauf.
+- Neue Feuer- und Schildbefehle können das nächste Fahrpaket vorziehen. Pro Pilot bleibt höchstens eine laufende Fahranfrage offen. Der Server teilt unveränderliche Streckendaten und prüft pro Paket nur die relevanten anfliegenden Raketen.
+- Der lokale Server wärmt die Simulation mit zwei flüchtigen Testräumen vor dem Start auf. Ein eigener Thread überträgt die SQLite-Protokolldaten in die Hauptdatei. Schreibvorgänge werden weiterhin erst nach dem Commit bestätigt.
+
+## Tests wiederholen
+
+Nach `npm ci` und `npm run build` die Messungen einzeln starten. Chromium wird unter `/usr/bin/chromium` oder über `BROWSER_PATH` gefunden.
+
+```sh
+npm test
+npm run test:load -- 24 90
+npm run test:flight-online
+```
+
+Die folgenden Befehle nutzen ausdrücklich den öffentlichen Spielserver. Sie sind für einzelne private Funktionstests durch den Betreiber vorgesehen. Der Lasttest bleibt lokal.
+
+```sh
+SOLAR_PRIVATE_MATCH=1 npm run test:flight-online
+SOLAR_PRIVATE_MATCH=1 node tests/private-rooms.mjs
+```
+
+---
+
+# Archiv der Messungen mit Solar Rush 5.2
 
 ## Ergebnisse
 

@@ -101,10 +101,10 @@ export async function createWorld(canvas) {
     parked = still ? race : null
     if (race.online?.rockets && race.autoView && race.combat) {
       const now = performance.now()
-      if (previousPaint) late = Math.max(0, late + (now - previousPaint > 120 ? 1 : -1))
+      if (previousPaint) late = Math.max(0, late + (now - previousPaint > 23 ? 1 : -0.25))
       previousPaint = now
       // Stay on the economical view for the remainder of this race only.
-      if (software || late >= 4) race.fastView = true
+      if (software || late >= 10) race.fastView = true
     } else {
       previousPaint = late = 0
     }

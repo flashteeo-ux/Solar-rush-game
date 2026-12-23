@@ -13,3 +13,10 @@ export function restoreMarks(layout, marks) {
   }
   return layout
 }
+
+// Unit slope up to 480 ms, then coast to rest over 600 ms.
+export function predictSeconds(lag) {
+  if (lag <= 0.48) return Math.max(0, lag)
+  const t = Math.min(lag - 0.48, 0.6)
+  return 0.48 + t * (1 - t / 1.2)
+}

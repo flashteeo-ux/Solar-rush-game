@@ -1,4 +1,5 @@
-// One rendered production client and seven independent HTTP pilots, loopback only.
+// One rendered production client and seven independent HTTP pilots, loopback by default.
+// Explicit live mode runs only one private unranked match on the game site.
 import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
@@ -7,23 +8,32 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, mkdtemp, copyFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+const live = process.env.SOLAR_PRIVATE_MATCH === '1'
+const timings = []
 await mkdir('test-results', { recursive: true })
 const cwd = await mkdtemp('test-results/room-')
 await mkdir(cwd + '/dist')
-await copyFile((process.env.BUILD || 'dist') + '/index.html', cwd + '/dist/index.html')
-const server = spawn(process.execPath, [resolve('server/local.js')], {
-  cwd,
-  env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
-  stdio: ['ignore', 'pipe', 'inherit']
-})
+if (!live) await copyFile((process.env.BUILD || 'dist') + '/index.html', cwd + '/dist/index.html')
+const server = live
+  ? null
+  : spawn(process.execPath, [resolve('server/local.js')], {
+      cwd,
+      env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
 let browser
 try {
-  const port = String((await once(server.stdout, 'data'))[0])
-    .trim()
-    .split(' ')
-    .at(-1)
-  const origin = 'http://127.0.0.1:' + port
+  const port = live
+    ? null
+    : String((await once(server.stdout, 'data'))[0])
+        .trim()
+        .split(' ')
+        .at(-1)
+  const origin = live
+    ? 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site'
+    : 'http://127.0.0.1:' + port
   browser = await chromium.launch({
+    proxy: live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined,
     executablePath: process.env.BROWSER_PATH || '/usr/bin/chromium',
     args: ['--enable-unsafe-swiftshader']
   })
@@ -47,6 +57,9 @@ try {
     requestAnimationFrame(count)
   })
   await page.goto(origin)
+  console.log(await page.title())
+  if (live) assert.match(await page.title(), /Solar Rush 5[.]3/)
+  assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
       .locator(sel)
@@ -62,13 +75,17 @@ try {
   const code = (await page.locator('#modalTitle').textContent()).split(' ')[1]
   const pilots = Array.from({ length: 7 }, () => randomBytes(32).toString('hex'))
   async function post(key, op, b = {}) {
+    const sent = performance.now()
     const r = await fetch(origin + '/api/race', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', origin },
+      signal: AbortSignal.timeout(5200),
       body: JSON.stringify({ key, code, op, kit: 1, compact: 1, ...b })
     })
     assert.equal(r.status, 200)
-    return r.json()
+    const result = await r.json()
+    if (op === 'drive') timings.push(performance.now() - sent)
+    return result
   }
   await Promise.all(pilots.map((key) => post(key, 'join')))
   await page.waitForSelector('#pilots .net-row:nth-child(8)')
@@ -105,7 +122,7 @@ try {
     await page.keyboard.down('e')
     await page.keyboard.down('q')
     await wait(7300)
-    await page.screenshot({ path: cwd + '/flight.png' })
+    if (process.env.CAPTURE) await page.screenshot({ path: cwd + '/flight.png' })
     await page.waitForSelector('#finishes .net-row:nth-child(8)')
     const frames = await page.evaluate(() => window.framesInRace)
     const intervals = frames
@@ -115,7 +132,10 @@ try {
     const fps = (1000 * (frames.length - 1)) / (frames.at(-1) - frames[0])
     console.log({
       frames: frames.length,
+      canvasWidth: await page.locator('#fastRace, #game').evaluateAll((nodes) => nodes.at(-1).width),
       fps: fps.toFixed(1),
+      pctOver25: ((100 * intervals.filter((x) => x > 25).length) / intervals.length).toFixed(2),
+      p99ms: intervals[Math.floor(0.99 * intervals.length)],
       p95ms: intervals[Math.floor(0.95 * intervals.length)],
       view: (await page.locator('#fastRace').isVisible()) ? 'FastView' : 'WebGL',
       score: await page.locator('#combatScore').textContent()
@@ -127,9 +147,18 @@ try {
     'Remote launches',
     shots.reduce((a, b) => a + b)
   )
+  timings.sort((a, b) => a - b)
+  console.log(
+    'Drive packets',
+    timings.length,
+    'median/p95/max ms',
+    [0.5, 0.95, 1].map((f) => Math.round(timings[Math.ceil(f * timings.length) - 1]))
+  )
+  const final = await post(pilots[0], 'sync')
+  assert.equal(final.players.filter((p) => p.finish).length, 8)
   assert(shots.some((n) => n > 0))
   assert.deepEqual(errors, [])
 } finally {
   await browser?.close()
-  server.kill()
+  server?.kill()
 }

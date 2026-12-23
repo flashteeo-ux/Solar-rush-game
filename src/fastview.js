@@ -4,11 +4,32 @@ import { lanes } from './race.js'
 export function createFastView(canvas) {
   const screen = document.createElement('canvas')
   screen.id = 'fastRace'
-  screen.style.cssText = 'position:fixed;inset:0;width:100%;height:100dvh;pointer-events:none'
+  screen.style.cssText =
+    'position:fixed;inset:0;width:100%;height:100dvh;pointer-events:none;will-change:transform'
   screen.setAttribute('aria-hidden', 'true')
   canvas.after(screen)
-  const ctx = screen.getContext('2d', { alpha: false })
-  let width, height, sky
+  const backdrop = document.createElement('canvas')
+  const main = screen.getContext('2d', { alpha: false, willReadFrequently: true })
+  let ctx = main
+  let width,
+    height,
+    sky,
+    previousCourse,
+    scale,
+    previousFrame,
+    misses = 0,
+    budget = 680
+  const samples = new Map()
+  // Cache fixed road samples only. The vehicles and camera remain continuous.
+  function sample(course, s) {
+    let p = samples.get(s)
+    if (!p) {
+      if (samples.size >= 256) samples.delete(samples.keys().next().value)
+      p = course(s)
+      samples.set(s, p)
+    }
+    return p
+  }
   function poly(color, ...xy) {
     ctx.fillStyle = color
     ctx.beginPath()
@@ -22,19 +43,70 @@ export function createFastView(canvas) {
     ctx.fill()
   }
   function draw(g, course) {
-    const w = canvas.clientWidth || innerWidth,
-      h = canvas.clientHeight || innerHeight
+    if (previousCourse !== course) {
+      samples.clear()
+      previousCourse = course
+      previousFrame = 0
+      misses = 0
+      budget = 680
+      width = 0
+    }
+    const w = innerWidth,
+      h = innerHeight
+    // Scale the scenery only. Keep the DOM controls at native resolution.
+    const now = performance.now()
+    if (previousFrame && budget > 480) {
+      misses = Math.max(0, misses + (now - previousFrame > 24 ? 1 : -0.025))
+      if (misses >= 4) {
+        budget -= 100
+        width = misses = 0
+      }
+    }
+    previousFrame = now
     if (width !== w || height !== h) {
       width = w
       height = h
-      const scale = Math.min(1, 1080 / w, 750 / h)
+      scale = Math.min(1, budget / w, (budget * 0.64) / h)
       screen.width = Math.round(w * scale)
       screen.height = Math.round(h * scale)
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      backdrop.width = screen.width
+      backdrop.height = screen.height
+      ctx = backdrop.getContext('2d', { alpha: false, willReadFrequently: true })
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
       sky = ctx.createLinearGradient(0, 0, 0, h)
       ;['#180d3d', '#5e388f', '#fa7456', '#302052', '#171635'].forEach((v, i) =>
         sky.addColorStop(i * 0.25, v)
       )
+      ctx.fillStyle = sky
+      ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = '#fbeaff99'
+      for (let i = 1; i < 75; i++)
+        ctx.fillRect(((i * 73.19) % 100) * w * 0.01, ((i * i * 7.39) % 100) * h * 0.0025, 1.4, 1.4)
+      const sunX = w * 0.68
+      dot('#ffb45922', sunX, h * 0.245, h * 0.2)
+      dot('#ffb45944', sunX, h * 0.245, h * 0.15)
+      dot('#ffdb90', sunX, h * 0.245, h * 0.117)
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = '#db516a'
+        ctx.fillRect(sunX - h * 0.12, h * (0.25 + i * 0.022), h * 0.24, 1 + i)
+      }
+      for (let layer = 0; layer < 2; layer++) {
+        const phase = 0.23 * layer
+        for (let i = -3; i < 12; i++) {
+          const seed = i + Math.floor(phase)
+          const x = ((i - (phase - Math.floor(phase))) * w) / 8
+          const top =
+            h *
+            (0.32 + 0.07 * layer + 0.073 * Math.sin(seed * 4.37 + layer) + 0.056 * Math.cos(seed * 1.23))
+          poly(layer ? '#38215a' : '#8d426f', x - w * 0.18, h * 0.6, x, top, x + w * 0.15, h * 0.6)
+          poly(layer ? '#522d71' : '#b75073', x, top, x + w * 0.15, h * 0.6, x + w * 0.04, h * 0.6)
+          poly('#f9908544', x, top, x + w * 0.084, (top + h * 0.6) * 0.5, x + w * 0.024, top + h * 0.05)
+        }
+      }
+      ctx.fillStyle = '#211633'
+      ctx.fillRect(0, h * 0.55, w, h * 0.45)
+      ctx = main
     }
     const p = g.player,
       a = course(p.s),
@@ -44,8 +116,8 @@ export function createFastView(canvas) {
     const back = g.cockpit ? 3 : g.wide ? 16 : 12
     const lift = g.cockpit ? 2 : back * 0.37
     const horizon = h * 0.41
-    function project(s, offset = 0, up = 0, flying = false) {
-      const c = course(s),
+    function project(s, offset = 0, up = 0, flying = false, road = false) {
+      const c = road ? sample(course, s) : course(s),
         angle = flying ? c.flightPitch : c.pitch
       const z = a.z - c.z - up * Math.sin(angle)
       const y = c.y - a.y - a.air + (flying ? c.air : 0) + up * Math.cos(angle)
@@ -59,47 +131,29 @@ export function createFastView(canvas) {
         k
       }
     }
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = '#fbeaff99'
-    for (let i = 1; i < 75; i++)
-      ctx.fillRect(((i * 73.19) % 100) * w * 0.01, ((i * i * 7.39) % 100) * h * 0.0025, 1.4, 1.4)
-    const sunX = w * (0.68 - a.dx * 0.14)
-    dot('#ffb45922', sunX, h * 0.245, h * 0.2)
-    dot('#ffb45944', sunX, h * 0.245, h * 0.15)
-    dot('#ffdb90', sunX, h * 0.245, h * 0.117)
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = '#db516a'
-      ctx.fillRect(sunX - h * 0.12, h * (0.25 + i * 0.022), h * 0.24, 1 + i)
-    }
-    for (let layer = 0; layer < 2; layer++) {
-      const phase = p.s * 0.001 * (1 + layer) + a.dx
-      for (let i = -3; i < 12; i++) {
-        const seed = i + Math.floor(phase)
-        const x = ((i - (phase - Math.floor(phase))) * w) / 8
-        const top =
-          h *
-          (0.32 + 0.07 * layer + 0.073 * Math.sin(seed * 4.37 + layer) + 0.056 * Math.cos(seed * 1.23))
-        poly(layer ? '#38215a' : '#8d426f', x - w * 0.18, h * 0.6, x, top, x + w * 0.15, h * 0.6)
-        poly(layer ? '#522d71' : '#b75073', x, top, x + w * 0.15, h * 0.6, x + w * 0.04, h * 0.6)
-        poly('#f9908544', x, top, x + w * 0.084, (top + h * 0.6) * 0.5, x + w * 0.024, top + h * 0.05)
-      }
-    }
-    ctx.fillStyle = '#211633'
-    ctx.fillRect(0, h * 0.55, w, h * 0.45)
+    ctx.resetTransform()
+    ctx.drawImage(backdrop, 0, 0)
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
     for (let i = 0; i < 12; i++) {
       ctx.fillStyle = '#dc61bf55'
       ctx.fillRect(0, h * (0.56 + 0.005 * (i + ((p.s * 0.045) % 1)) ** 2), w, 1)
     }
     const things = []
     const first = Math.floor((p.s - back) / 5) * 5
-    for (let s = first; s < p.s + 210; s += 5) {
-      const a = project(s),
-        b = project(s + 5)
-      if (!a || !b) continue
+    let point = project(first, 0, 0, false, true)
+    for (let s = first; s < p.s + 210;) {
+      const distance = s - p.s
+      const step = distance < 35 || s % 10 ? 5 : distance < 90 || s % 20 ? 10 : 20
+      const a = point,
+        b = project(s + step, 0, 0, false, true)
+      const start = s
+      s += step
+      point = b
+      if (!a || !b || (a.y > h && b.y > h) || (a.y < 0 && b.y < 0)) continue
       things.push({
-        s: 10000 + s,
+        s: 10000 + start,
         paint() {
+          const s = start
           function strip(l, r, color) {
             poly(color, a.x + l * a.k, a.y, b.x + l * b.k, b.y, b.x + r * b.k, b.y, a.x + r * a.k, a.y)
           }
@@ -107,15 +161,16 @@ export function createFastView(canvas) {
           strip(-10.7, 10.7, s % 10 ? '#272544' : '#2b294b')
           for (const side of [-1, 1]) {
             strip(side * 10.98, side * 11.26, '#66fff2')
-            strip(side * 8.8, side * 9.35, '#211d38')
-            if (s % 20 === 0) {
+
+            if (s % 20 === 0 && distance < 100) {
               const x = a.x + side * 10.9 * a.k
               ctx.fillStyle = '#59faff'
               ctx.fillRect(x - 0.1 * a.k, a.y - 1.2 * a.k, 0.2 * a.k, 1.2 * a.k)
             }
             strip(side * 9.9, side * 10.65, s % 15 ? '#ff7c34' : '#ffe597')
-            strip(side * 9.55, side * 9.68, '#fff3cc')
-            if (s % 15) strip(side * 3.3, side * 3.44, '#737497')
+            if (distance < 65) strip(side * 9.55, side * 9.68, '#fff3cc')
+            if ((distance < 35 && s % 15) || (distance >= 35 && s % 30))
+              strip(side * 3.3, side * 3.44, '#737497')
           }
         }
       })
@@ -257,9 +312,10 @@ export function createFastView(canvas) {
     draw,
     hide() {
       screen.hidden = true
+      previousFrame = 0
     },
     show() {
-      screen.hidden = false
+      if (screen.hidden) screen.hidden = false
     }
   }
 }

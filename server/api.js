@@ -4,7 +4,7 @@ import { arsenal, opponents, fight } from './rockets.js'
 // rooms.listed: 0 private, 1 open, 2 quick duel, 3 private rockets, 4 open rockets.
 const armedRoom = (room) => room.listed === 3 || room.listed === 4
 import { Race, STEP } from '../src/race.js'
-import { tracks } from '../src/course.js'
+import { tracks, makeCourse } from '../src/course.js'
 import { decode } from '../src/protocol.js'
 
 function check(ok, message = 'Ungültige Anfrage.', status = 400) {
@@ -24,6 +24,17 @@ async function pilot(key, db) {
   return Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// Only immutable geometry is shared. Race owns its mutable encounter flags.
+const courses = new Map()
+function geometry(track) {
+  if (!courses.has(track)) {
+    const layout = layoutFor(track)
+    for (const e of layout) Object.freeze(e.walls)
+    courses.set(track, { course: makeCourse(track), layout })
+  }
+  return courses.get(track)
+}
+
 // Only the server creates and advances simulation snapshots. The high-water mark
 // makes resending a lost packet safe. No times, coordinates or stats are trusted.
 function advance(room, me, b, now, others) {
@@ -38,7 +49,7 @@ function advance(room, me, b, now, others) {
   // Commands ahead of the server clock stay in the client queue.
   const stop = Math.min(b.inputs.length, wallTicks - b.from)
   if (stop <= start) return null
-  const g = new Race(room.track, undefined, true)
+  const g = new Race(room.track, undefined, true, geometry(room.track))
   g.chassis = me.kit
   if (me.sim) {
     const prev = me.state ?? JSON.parse(me.sim)
@@ -46,13 +57,17 @@ function advance(room, me, b, now, others) {
     if (prev.marks) restoreMarks(g.layout, prev.marks)
   }
   if (armed) g.arsenal ??= arsenal()
+  // Only consider incoming shots that can enter the aim window this packet.
+  const threats = others?.filter((r) =>
+    r.arsenal.shots.some((q) => q.target === me.id && q.end > me.tick && q.end - 42 <= b.from + stop)
+  )
   let tick = me.tick
   for (let i = start; i < stop && !g.player.finish; i++) {
     const n = b.inputs[i]
     check(Number.isInteger(n) && n >= 0 && n <= (armed ? 4095 : 1023) && (n & 255) <= 200)
     g.step(STEP, decode(n))
     tick++
-    if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others)
+    if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others, threats)
   }
   const { player, energy, hits, pads, split, splitTimes, time, layout, maxSpeed } = g
   const state = {
@@ -315,10 +330,11 @@ export async function raceApi(db, b, now = Date.now()) {
             now
           )
         )
-      const updated =
-        armedRoom(room) && typeof db.drive === 'function'
+      const updated = !armedRoom(room)
+        ? await db.batch(batch)
+        : typeof db.drive === 'function'
           ? await db.drive(batch[0])
-          : await db.batch(batch)
+          : [await batch[0].run()]
       if (updated[0].meta.changes === 1) Object.assign(me, change, { stamp: now })
       else grid = null
     }

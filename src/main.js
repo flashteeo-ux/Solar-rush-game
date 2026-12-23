@@ -85,7 +85,8 @@ let time = 0,
   turbo = 0,
   rotation = 0,
   preview = profile.paint
-let lastFrame = 0,
+let lastHud = 0,
+  lastFrame = 0,
   carry = 0,
   lastPaint = 0,
   slow = 0,
@@ -905,7 +906,7 @@ function frame(now, simulationOnly = false) {
     }
     turbo += ((game.player.boost ? 1 : 0) - turbo) * (1 - Math.exp(-dt * 8))
     audio.update(game.player.v / 134, game.player.boost, cmd.steer, game.player.s / game.track.length)
-    if (profile.quality === 0 && scale > 0.55 && game.time > 0.5) {
+    if (!game.fastView && profile.quality === 0 && scale > 0.55 && game.time > 0.5) {
       slow = Math.max(0, slow + (dt > 0.041 ? 1 : -0.65))
       if (slow > 12) {
         scale = Math.max(0.55, scale - 0.15)
@@ -914,8 +915,12 @@ function frame(now, simulationOnly = false) {
       }
     }
   }
-  if (driving()) hud()
   if (simulationOnly) return
+  // The clock still uses simulation time. Group DOM updates between paints.
+  if (driving() && (!game.fastView || now - lastHud >= 62)) {
+    hud()
+    lastHud = now
+  }
   // Keep controllers responsive on menus without redrawing a frozen scene.
   if (game.photo || driving() || now - lastPaint > (frozen || overlay ? 450 : 32) || lastPaint === 0) {
     world.render(game, time, menu, mode === 'garage', rotation, turbo)

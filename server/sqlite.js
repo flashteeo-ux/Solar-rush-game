@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs'
 export function openDB(file = ':memory:') {
   const sql = new DatabaseSync(file)
   sql.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;')
+  // Avoid long automatic WAL checkpoints on the request path during busy
+  // races. Retain a fallback threshold if the maintenance worker stops.
+  sql.exec('PRAGMA wal_autocheckpoint=8192')
   const version = sql.prepare('PRAGMA user_version').get().user_version
   const migrations = ['0000_races.sql', '0001_weekly.sql']
   for (let i = version; i < migrations.length; i++) {
@@ -67,6 +70,8 @@ export function openDB(file = ':memory:') {
         throw e
       }
     },
-    close: () => sql.close()
+    close: () => {
+      sql.close()
+    }
   }
 }

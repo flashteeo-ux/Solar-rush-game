@@ -1,3 +1,4 @@
+import { predictSeconds } from './netstate.js'
 import { reconcile, onlineEffects } from './netcombat.js'
 import { dialog } from './panels.js'
 import { tracks } from './course.js'
@@ -66,7 +67,9 @@ export function onlineHub(profile, launch, stop) {
     ack = 0,
     finished = false,
     results = false,
-    lastGood = 0
+    lastGood = 0,
+    waitingForDrive = false,
+    sentAt = 0
   function cancel() {
     clearTimeout(timer)
     serial++
@@ -75,6 +78,7 @@ export function onlineHub(profile, launch, stop) {
     if (room && !finished) api({ op: 'leave', code: room.code }).catch(() => {})
     room = game = null
     results = false
+    waitingForDrive = false
     packet = []
     ack = 0
     finished = false
@@ -348,6 +352,8 @@ export function onlineHub(profile, launch, stop) {
     if (waiting.length) later(sync, 1200)
   }
   async function sync() {
+    waitingForDrive = false
+    sentAt = performance.now()
     const generation = serial
     const inputs = packet.slice(ack, ack + 600)
     try {
@@ -399,15 +405,32 @@ export function onlineHub(profile, launch, stop) {
         return
       }
     }
-    later(sync, game.player.finish ? 180 : game.time ? (room.rockets ? 130 : 190) : 750)
+    // Keep one request in flight. Spread first updates across the grid
+    // instead of waking every pilot on the same countdown boundary.
+    waitingForDrive = room.rockets && !finished
+    const stagger = parseInt(room.id.slice(0, 2), 16) % 85
+    const delay = game.player.finish
+      ? 180
+      : game.time
+        ? room.rockets
+          ? 130
+          : 190
+        : room.rockets
+          ? clamp(room.at - performance.now() + 45 + stagger, 40, 750)
+          : 750
+    later(sync, delay)
   }
   function update(dt) {
     for (const r of game.enemies) {
       const p = r.target
       if (!p || r.out) continue
-      const lead = p.finish ? 0 : clamp(game.time - r.tick / 120, 0, room.rockets ? 0.48 : 0.34)
+      // With high RTT, ease out the final velocity instead of freezing at
+      // 480 ms and teleporting on the next packet. Never predict a finish.
+      const lag = Math.max(0, game.time - r.tick / 120)
+      const lead = p.finish ? 0 : room.rockets ? predictSeconds(lag) : Math.min(lag, 0.34)
       const slope = game.course(p.s)
-      const s = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
+      const predicted = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
+      const s = room.rockets && !p.finish ? Math.min(predicted, game.track.length - 0.01) : predicted
       const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 15)
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
@@ -418,6 +441,12 @@ export function onlineHub(profile, launch, stop) {
   }
   function step(cmd) {
     const n = encode(cmd) | (room.rockets ? (cmd.fire ? 1024 : 0) | (cmd.shield ? 2048 : 0) : 0)
+    // Send the leading edge of a weapon press early, without overlapping
+    // a pending update or continuously speeding up held-fire traffic.
+    if (waitingForDrive && n & 3072 & ~(packet.at(-1) || 0)) {
+      waitingForDrive = false
+      later(sync, Math.max(0, sentAt + 90 - performance.now()))
+    }
     packet.push(n)
     return decode(n)
   }

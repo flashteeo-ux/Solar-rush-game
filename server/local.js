@@ -1,23 +1,20 @@
+import { Worker } from 'node:worker_threads'
+import { warmup } from './warmup.js'
 import { createServer } from 'node:http'
 import { mkdirSync, existsSync, readFileSync } from 'node:fs'
 import { openDB } from './sqlite.js'
 import { raceApi } from './api.js'
 mkdirSync('data', { recursive: true })
-const db = openDB('data/league.sqlite')
+const file = 'data/league.sqlite'
+const db = openDB(file)
+const maintenance = new Worker(new URL('./checkpoint.js', import.meta.url), { workerData: file })
+maintenance.on('error', (e) => console.warn('SQLite automatic checkpoint fallback:', e.message))
+maintenance.unref()
 const port = Number(process.env.PORT || 3000)
 const server = createServer(async (req, res) => {
   try {
     const path = req.url.split('?')[0]
     if (path === '/api/race' && req.method === 'POST') {
-      const chunks = []
-      let size = 0
-      for await (const buf of req) {
-        if ((size += buf.length) > 8192) {
-          res.writeHead(413).end()
-          return
-        }
-        chunks.push(buf)
-      }
       const url = new URL('http://' + req.headers.host + '/api/race')
       if (req.headers.origin && new URL(req.headers.origin).host === url.host)
         url.protocol = new URL(req.headers.origin).protocol
@@ -29,19 +26,35 @@ const server = createServer(async (req, res) => {
         return reply(400, { error: 'Ungültige Anfrage.' })
       if (req.headers.origin && req.headers.origin !== url.origin)
         return reply(403, { error: 'Ungültige Herkunft.' })
-      let body
-      try {
-        body = JSON.parse(Buffer.concat(chunks))
-      } catch {
-        return reply(400, { error: 'Ungültige Anfrage.' })
-      }
-      try {
-        reply(200, await raceApi(db, body))
-      } catch (e) {
-        reply(e.status || 503, {
-          error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.'
-        })
-      }
+      // Most pilot updates arrive in one chunk. Bound the body even for
+      // chunked requests and avoid building an async iterator per packet.
+      let first,
+        chunks,
+        size = 0
+      req.on('error', () => res.destroy())
+      req.on('data', (chunk) => {
+        if (size > 8192) return
+        size += chunk.length
+        if (size > 8192) return res.writeHead(413).end()
+        if (!first) first = chunk
+        else (chunks ??= [first]).push(chunk)
+      })
+      req.on('end', async () => {
+        if (size > 8192) return
+        let body
+        try {
+          body = JSON.parse(chunks ? Buffer.concat(chunks, size) : first)
+        } catch {
+          return reply(400, { error: 'Ungültige Anfrage.' })
+        }
+        try {
+          reply(200, await raceApi(db, body))
+        } catch (e) {
+          reply(e.status || 503, {
+            error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.'
+          })
+        }
+      })
       return
     }
     if (path === '/favicon.ico') {
@@ -65,6 +78,7 @@ const server = createServer(async (req, res) => {
 })
 // Keep lobby connections alive across the five-second starting countdown.
 server.keepAliveTimeout = 15000
+await warmup()
 server.listen(port, process.env.HOST || '0.0.0.0', () =>
   console.log('Solar Rush port ' + server.address().port)
 )

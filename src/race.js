@@ -63,15 +63,15 @@ const handling = [
   { cruise: 88, turbo: 134, lateral: 18.8, response: 6.4, armour: 0.16, drain: 42 }
 ]
 export class Race {
-  constructor(variant, emit = () => {}, solo = false) {
+  constructor(variant, emit = () => {}, solo = false, geometry) {
     this.emit = emit
     this.track = tracks[variant]
     this.difficulty = this.track.difficulty ?? variant % 4
     this.variant = variant
-    this.course = makeCourse(variant)
+    this.course = geometry?.course ?? makeCourse(variant)
     this.solo = solo
     this.chassis = 0
-    this.layout = layoutFor(variant)
+    this.layout = geometry ? geometry.layout.map((e) => ({ ...e })) : layoutFor(variant)
     this.reset()
   }
   reset() {
