@@ -1,10 +1,19 @@
-# Solar Rush 7.0 · Flux-Liga
+# Solar Rush 8.0 · Storm
 
 [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-7.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-8.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
 ![Velocity Bay](docs/solar-rush.png)
+
+## Neu in 8.0
+
+Wähle zuerst eine Strecke und öffne **Spielmodi → Sturmserie**. In der Einzelspieler-Serie beginnt jeden UTC-Monat eine neue Saison. Sechs Kapitel führen von Bronze bis Legende. Deine Rivalen wechseln mit dem Rang. Ab 20, 50, 90, 140 und 200 Punkten gibt es jeweils 150 Credits. Nur dein bestes Ergebnis je Strecke zählt. Der Saisonrang wird im Profil gespeichert und ist unabhängig von der Online-Rangliste.
+
+- Durchbrich mit aktivem Turbo drei Sperren. Einzelne Sperren schwingen seitwärts. An einer Gabelung der Fahrspuren liefert das blaue Feld Schub und das goldene 45 Energie. Die vier Turbo-Farben im Saisonmenü sind rein optisch.
+- Nach einem klassischen Rennen, Zeitfahren oder Sturmrennen kannst du die letzten acht Sekunden mit halber Geschwindigkeit aus drei Perspektiven abspielen. Escape beendet die Wiederholung. Die Aufzeichnung bleibt im Arbeitsspeicher.
+- Die Lenkung reagiert beim Gegenlenken und Loslassen schneller. Nässe, Reflexionen, Nebel und Niederschlag variieren je nach Strecke und Zeit. Die Kamera reagiert auf Tempo und Windschatten.
+- Im Multiplayer dürfen neue Raketen- und Schildbefehle bei zwei laufenden Anfragen einen zusätzlichen Sendeplatz nutzen. Positionskorrekturen berücksichtigen die letzte bekannte Geschwindigkeit. Für einen Versionswechsel vor dem gemeinsamen Rennen die Seite auf allen Geräten neu laden.
 
 ## Erster Rennlauf
 
@@ -14,7 +23,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-7.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-7.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-8.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-8.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -84,7 +93,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-7.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-8.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

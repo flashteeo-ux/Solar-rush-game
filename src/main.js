@@ -1,3 +1,7 @@
+import { capture, playback } from './reel.js'
+import { season, standing, chapters, prize, rivals } from './storm.js'
+import './storm.css'
+let reelStart = null
 import { available, stages, total, target, finishFlux } from './flux.js'
 import { fluxMenu, fluxFinish, fluxHud } from './flux-view.js'
 import { openClub } from './club.js'
@@ -236,6 +240,22 @@ function start(skip = false) {
     profile.lastTrack = game.variant
     save(profile)
   }
+  game.reel =
+    !game.online &&
+    !game.custom &&
+    !game.daily &&
+    !game.flux &&
+    !game.apex &&
+    !game.twin &&
+    !game.cup &&
+    !game.chase &&
+    !game.armed &&
+    ['classic', 'storm'].includes(game.rule)
+      ? []
+      : null
+  game.nextShot = 0
+  game.player.trail = profile.trail
+  if (game.rule === 'storm') game.extra.rival = game.enemies[rivals[standing(profile.storm).level]]
   game.skill = profile.skill
   if (game.online?.rockets) initNetCombat(game)
   else if (game.armed) initCombat(game)
@@ -326,6 +346,14 @@ function message(text, cls = '', duration = 0.95) {
 function event(name, value) {
   if (game.online?.rockets && name === 'finish' && !value) return
   audio.play(name)
+  if (name === 'capacitor') {
+    audio.play('pad')
+    message('Energie +45', 'gain', 0.6)
+  }
+  if (name === 'breach') {
+    audio.play('boost')
+    message('Durchbruch · ' + game.extra.breaks, 'gain', 0.75)
+  }
   if (name === 'fluxBurst') message('Flux · Extraschub!', 'gain', 1)
   if (name === 'fluxMiss') message('Ring verpasst', 'loss', 0.65)
   if (name === 'split') {
@@ -377,6 +405,10 @@ function event(name, value) {
     return
   }
   if (name === 'finish') {
+    if (game.reel) {
+      game.nextShot = 0
+      capture(game)
+    }
     if (game.twin) {
       setMode('finish')
       const delta = game.player.finish - game.twin.time
@@ -460,6 +492,10 @@ function event(name, value) {
       result = { best, previous: previous?.time, saved: save(profile) }
     } else if (isSpecial(game)) result = { saved: save(profile) }
     else result = record(profile, game)
+    if (game.rule === 'storm') {
+      result.storm = prize(profile, game)
+      result.saved = save(profile)
+    }
     result.baseline = previous
     result.cr = cr
     result.xp = xp
@@ -516,6 +552,17 @@ function changeResolution() {
   world.resize(scale)
 }
 function action(name, id) {
+  if (reelStart !== null) {
+    if (['back', 'exitReel'].includes(name)) {
+      reelStart = null
+      $('#reelExit').remove()
+      $('#modal').hidden = false
+      $('#modal [data-do=reel]').focus()
+      lastPaint = 0
+    }
+    return
+  }
+
   if (mode === 'loading' || (game?.photo && name !== 'back')) return
   if (name === 'photo' && mode === 'pause' && !game.online) {
     closeDialog()
@@ -666,6 +713,40 @@ function action(name, id) {
     start()
     return
   }
+  if (name === 'reel' && mode === 'finish' && game.reel?.length) {
+    reelStart = lastFrame
+    $('#modal').hidden = true
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<button id="reelExit" data-do="exitReel">½× · Zieleinlauf beenden ×</button>'
+    )
+    $('#reelExit').focus()
+    return
+  }
+  if ((name === 'storm' || name === 'trail') && mode === 'menu') {
+    if (name === 'trail' && [0, 1, 2, 3].includes(id)) {
+      profile.trail = id
+      save(profile)
+    }
+    overlay = 'storm'
+    profile.storm = season(profile.storm)
+    const r = standing(profile.storm)
+    dialog(
+      'Sturmserie',
+      `<div id="stormCard"><strong>${r.name} · ${r.points} P</strong>
+    <progress max="${r.next || r.points}" value="${r.points}"></progress>
+    <small>${r.next ? 'Noch ' + (r.next - r.points) + ' Punkte bis zum Aufstieg' : 'Höchster Rang'} · ${profile.storm.month}</small>
+    <p>${chapters[r.level]}</p>
+    <small>Turbo-Spur</small><br>${['Serie', 'Polar', 'Solar', 'Orchidee'].map((x, i) => '<button data-do="trail" data-id="' + i + '" aria-pressed="' + (profile.trail === i) + '">' + x + '</button>').join('')}</div>
+    <p>Blau gibt Schub, Gold lädt 45 Energie. Schlage deinen Rivalen für 3 Bonuspunkte und durchbrich drei Sperren mit Turbo. Nur die beste Wertung je Strecke zählt. Jeder Aufstieg bringt 150 CR.</p>
+    <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
+    <button class="strip" data-do="atlas">Strecke wählen</button>`,
+      true,
+      'Solar Rush 8.0 · Saison'
+    )
+    return
+  }
+  if (name === 'stormStart') name = 'storm'
   if (name === 'modes') {
     overlay = 'modes'
     modeScreen(profile)
@@ -781,7 +862,7 @@ function action(name, id) {
     const rule = game.armed ? 'launchRocket' : isSpecial(game) ? game.rule : null
     selectTrack(profile.index + 1)
     save(profile)
-    if (rule) return action(rule)
+    if (rule) return action(rule === 'storm' ? 'stormStart' : rule)
     start()
     return
   }
@@ -1021,6 +1102,15 @@ function hud() {
 
 function frame(now, simulationOnly = false) {
   now = Math.max(lastFrame, now)
+  if (reelStart !== null) {
+    const clip = playback(game, (now - reelStart) / 1000)
+    if (clip) {
+      world.render(clip, clip.time, 0, false, 0, clip.player.boost ? 1 : 0)
+      requestAnimationFrame(frame)
+      return
+    }
+    action('exitReel')
+  }
   const cmd = input.read()
   const dt = lastFrame ? clamp((now - lastFrame) * 0.001, 0, 0.18) : 0
   lastFrame = now
@@ -1044,6 +1134,7 @@ function frame(now, simulationOnly = false) {
     if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
     while (carry >= STEP && mode === 'race' && !game.player.finish) {
       if (!game.online) observe(game, cmd)
+      capture(game)
       game.step(STEP, game.online ? online.step(cmd) : cmd)
       if (game.armed && !game.online && mode === 'race') tickCombat(game, STEP, cmd)
       input.consume()

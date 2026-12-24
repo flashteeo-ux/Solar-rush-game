@@ -61,7 +61,7 @@ export function openClub(profile, dialog, action) {
       .map(([id, title]) => button(id, title))
       .join('')}</div><div id="clubPage"></div><p id="clubMsg" role="status"></p></div>`,
     true,
-    'Solar Rush · 7.0'
+    'Solar Rush · 8.0'
   )
   const root = document.querySelector('#club'),
     page = root.querySelector('#clubPage'),

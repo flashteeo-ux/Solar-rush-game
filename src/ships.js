@@ -290,6 +290,13 @@ export function makeShips(scene, source) {
       shadow.material.opacity = 0.79 - hover * 0.75
       const drive = r.boost ? 1 : r.v / 230
       for (const { flame, flare, light, side } of engines) {
+        if (!index && r.trail && r.boost) {
+          flame.material.uniforms.color.value.set([0, 0x42edff, 0xff8324, 0xff38bc][r.trail])
+          flame.userData.tint = true
+        } else if (flame.userData.tint) {
+          flame.material.uniforms.color.value.copy(flare.material.color)
+          flame.userData.tint = false
+        }
         if (r.police) {
           const shade = Math.sin(10 * t) * side > 0 ? 0xff2551 : 0x227bff
           flare.material.color.set(shade)
@@ -300,7 +307,7 @@ export function makeShips(scene, source) {
         flame.scale.set(
           nozzle === 2 ? 1.22 : 1,
           nozzle === 2 ? 0.82 : 0.68,
-          (0.35 + drive * 5) * flicker * pulse
+          (0.35 + drive * (r.trail && r.boost ? 6.8 : 5)) * flicker * pulse
         )
         flare.material.opacity = (0.56 + drive * 0.38) * flicker
         flare.scale.set(2.35 + drive * 1.4, 1.62 + drive, 1)

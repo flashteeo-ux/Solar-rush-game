@@ -1,4 +1,9 @@
 export const extraModes = {
+  storm: [
+    'boost',
+    'Sturmserie · 8.0',
+    'Durchbrich drei Sperren mit Turbo. Einzelne Sperren bewegen sich.'
+  ],
   rush: [
     'boost',
     'Boss Rush',
@@ -18,6 +23,7 @@ export const extraModes = {
 
 export function extraStart(g) {
   g.extra = null
+  if (g.rule === 'storm') g.extra = { breaks: 0 }
   if (g.rule === 'rush') {
     g.enemies = [g.enemies[5], g.enemies[10], g.enemies[12]]
     g.enemies.forEach((r, i) =>
@@ -61,6 +67,10 @@ export function extraStep(g, dt) {
   const e = g.extra
   if (!e) return
   const p = g.player
+  if (g.rule === 'storm') {
+    g.modeWon = e.breaks >= 3
+    return
+  }
   if (g.rule === 'rush') {
     const rival = g.enemies[e.stage]
     if (rival && p.s >= ((e.stage + 1) * g.track.length) / 3) {
@@ -95,6 +105,7 @@ export function extraStep(g, dt) {
 export function extraHud(g) {
   const e = g.extra
   if (!e) return ''
+  if (g.rule === 'storm') return (e.rival?.name || 'Sturm') + ' · ' + e.breaks + '/3'
   if (g.rule === 'rush') {
     const r = g.enemies[e.stage]
     const distance = Math.ceil(((e.stage + 1) * g.track.length) / 3 - g.player.s)
@@ -106,6 +117,8 @@ export function extraHud(g) {
 }
 
 export function extraResult(g) {
+  if (g.rule === 'storm')
+    return (g.modeWon ? 'Route offen' : 'Ziel erreicht') + ' · ' + g.extra.breaks + ' Sperren'
   const e = g.extra
   if (!e) return ''
   if (g.rule === 'rush')

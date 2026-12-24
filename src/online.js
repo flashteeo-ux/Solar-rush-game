@@ -425,17 +425,21 @@ export function onlineHub(profile, launch, stop) {
     }
   }
   function scheduleDrive(fast = false) {
-    if (!game || finished || windowState.inflight >= 2) return
+    if (!game || finished) return
+    if (fast) windowState.urgent = true
+    fast = !!windowState.urgent
+    if (windowState.inflight >= (fast ? 3 : 2)) return
     const elapsed = performance.now() - windowState.sent
-    const period = fast ? 55 : windowState.period(room.rockets)
-    later(sync, Math.max(0, period - elapsed))
+    const period = fast ? 32 : windowState.period(room.rockets)
+    later(fast ? () => sync(true) : sync, Math.max(0, period - elapsed))
   }
-  async function sync() {
+  async function sync(priority = false) {
     const generation = serial,
       link = windowState
-    if (link.inflight >= 2) return
+    if (link.inflight >= (priority ? 3 : 2)) return
     const sent = performance.now(),
       seq = link.send(sent)
+    link.urgent = false
     const wasFinished = finished
     const inputs = packet.slice(ack, ack + 600)
     if (inputs.length && !game.player.finish) scheduleDrive()
@@ -517,7 +521,10 @@ export function onlineHub(profile, launch, stop) {
       const slope = game.course(p.s)
       const predicted = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
       const s = !p.finish ? Math.min(predicted, game.track.length - 0.01) : predicted
-      const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 15)
+      // Advance with the last known velocity before blending the remaining error.
+      if (!p.finish && lag < 0.48 && !r.finish && s > r.s)
+        r.s = Math.min(s, r.s + (dt * p.v) / Math.hypot(1, slope.dx, slope.dy))
+      const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 21)
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
       for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]

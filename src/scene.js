@@ -162,7 +162,7 @@ export async function createWorld(canvas) {
     camera.rotation.set(
       mix(pitch, portrait ? -0.239 : -0.102 + tilt * 0.55, menu),
       mix(yaw, portrait ? (garage ? 0 : 0.025) : 0.248 / tight + tilt, menu),
-      mix(p.roll * 0.17, 0, menu),
+      mix(p.roll * 0.21, 0, menu),
       'XYZ'
     )
     const inside = !!race.cockpit && !race.photo && menu === 0 && !garage
@@ -170,6 +170,10 @@ export async function createWorld(canvas) {
       camera.position.set(px + shake * Math.sin(t * 56) * 0.24, y + air + 2.14 * cp, z + 2.14 * sp)
       camera.fov = 74 + zoom + boost * 6
       camera.rotation.set(flightPitch - 0.059 + 0.116 * crest, yaw, p.roll * 0.44, 'XYZ')
+    }
+    if (!inside && !race.photo && !menu) {
+      camera.fov += Math.min(1, p.v / 140) * 2.4 + race.draft * 1.8
+      camera.rotation.y -= p.vx * 0.00125
     }
     cockpit(inside, race, boost)
     ships[0].group.visible = !inside

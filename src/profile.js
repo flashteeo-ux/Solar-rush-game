@@ -1,3 +1,4 @@
+import { season } from './storm.js'
 import { improveSectors, readSectors } from './sector.js'
 import { readFlux } from './flux.js'
 import { apexSave } from './apex.js'
@@ -51,6 +52,8 @@ export function validateProfile(saved) {
     tracks.map((_, i) => (Array.isArray(slots) ? validatedRun(slots[i]) : null))
   const profile = {
     ...readSeason(saved),
+    storm: season(saved.storm, tracks.length),
+    trail: [1, 2, 3].includes(saved.trail) ? saved.trail : 0,
     lastTrack: inRange(saved.lastTrack, tracks.length - 1) ? saved.lastTrack : null,
     flux: readFlux(saved.flux),
     apex: apexSave(saved.apex),

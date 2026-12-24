@@ -284,7 +284,9 @@ export function road(scene, course, variant, trackId = variant) {
           col+=reflectedColor*reflectStrength*fade*(.27+.32*fresnel+grain*.22);
         }
         float strip=1.-smoothstep(.0,.19,.5-abs(vUv.x-.5));
-        col+=led*strip*strip*(wet*.081+.012);
+        float pools=smoothstep(.28,.85,.5+.24*sin(p.z*.38+p.x)+.24*sin(p.x*3.1-p.z*.23));
+        col+=led*strip*strip*(wet*(.085+.17*pools)+.012);
+        col+=color*wet*pools*shine*(.04+.36*fresnel);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -368,11 +370,13 @@ export function road(scene, course, variant, trackId = variant) {
       const { x, y, z = -s, pitch = 0, stunt } = course(s)
       const allowed = reflector && !stunt && quality > 0.7 && Math.abs(pitch) < 0.25
       // Fade over 48 metres either side of take-off or a loop approach.
-      strength = allowed ? wet : 0
+      const damp = wet * (0.82 + 0.18 * Math.sin(t * 0.41 + Math.sin(t * 0.17)))
+      shader.uniforms.wet.value = damp
+      strength = allowed ? damp : 0
       if (allowed && (course(s + 48).stunt || course(s - 48).stunt)) {
         for (let d = 4; d <= 48; d += 4) {
           if (course(s + d).stunt || course(s - d).stunt) {
-            strength = (wet * d) / 48
+            strength = (damp * d) / 48
             break
           }
         }

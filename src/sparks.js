@@ -105,6 +105,10 @@ export function createSparks(scene) {
   const head = new T.Vector3(),
     tail = new T.Vector3()
   return function update(race, t, course) {
+    if (race.clip) {
+      mesh.visible = false
+      return
+    }
     if (race !== lastRace || race.time < lastTime || race.hits < lastHits) {
       started = -Infinity
       lastHits = 0

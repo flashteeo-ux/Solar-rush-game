@@ -1,3 +1,4 @@
+import { offset, fork } from './storm.js'
 import { resetFlux, tickFlux } from './flux.js'
 import { prepareMode, advanceMode } from './modes.js'
 import { grid, drive } from './ai.js'
@@ -94,6 +95,7 @@ export class Race {
     this.replay = [0, 0]
     this.position = this.enemies.length + 1
     for (const e of this.layout) {
+      if (e.broken) delete e.broken
       e.hit = false
       e.hitLane = null
       e.used = false
@@ -183,7 +185,10 @@ export class Race {
     this.maxSpeed = Math.max(this.maxSpeed, r.v * 3.6)
     const slope = this.course(r.s + 3).dx - this.course(r.s - 3).dx
     const centrifugal = (slope / 6) * r.v * r.v * (0.45 + this.difficulty * 0.055)
-    r.vx += dt * ((clamp(steer, -1, 1) * hull.lateral - r.vx) * hull.response - centrifugal)
+    const axis = clamp(steer, -1, 1)
+    const correction = axis * r.vx < 0 ? 1.38 : Math.abs(axis) < 0.04 ? 1.24 : 1.08
+    r.vx +=
+      dt * ((axis * hull.lateral - r.vx) * hull.response * (r.impact > 0 ? 1 : correction) - centrifugal)
     this.move(r, dt)
     if (Math.abs(r.x) > 8.92) {
       const sign = Math.sign(r.x)
@@ -195,6 +200,16 @@ export class Race {
       const delta = encounter.s - r.s
       if (delta > 9) break
       if (delta < -10) continue
+      if (
+        this.rule === 'storm' &&
+        !encounter.used &&
+        fork(encounter) >= 0 &&
+        Math.abs(r.x - lanes[fork(encounter)]) < 2.85
+      ) {
+        encounter.used = true
+        this.energy = Math.min(100, this.energy + 45)
+        this.emit('capacitor')
+      }
       if (encounter.pad && !encounter.used && Math.abs(r.x - lanes[encounter.lane]) < 2.85) {
         encounter.used = true
         r.padTimer = Math.max(r.padTimer, 0.86)
@@ -204,10 +219,16 @@ export class Race {
       }
       if (!encounter.hit && Math.abs(delta) < 3.7) {
         for (const lane of encounter.walls) {
-          const x = lanes[lane]
+          const x = lanes[lane] + (this.rule === 'storm' ? offset(encounter, this.time) : 0)
           if (Math.abs(r.x - x) < 3.65) {
             encounter.hit = true
             encounter.hitLane = lane
+            if (this.rule === 'storm' && r.boost) {
+              this.extra.breaks++
+              encounter.broken = this.time
+              this.emit('breach')
+              break
+            }
             this.hit(0.4, (x === 0 ? (r.x >= 0 ? 1 : -1) : -Math.sign(x)) * 12, 'Barriere')
             break
           }

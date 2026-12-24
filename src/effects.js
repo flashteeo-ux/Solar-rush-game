@@ -1,3 +1,4 @@
+import { offset, fork } from './storm.js'
 import * as T from 'three'
 import { texture, clearGroup } from './materials.js'
 import { lanes } from './race.js'
@@ -88,7 +89,7 @@ export function obstacles(scene, race, course) {
       const stripe = new T.Mesh(bar, rimMat)
       stripe.position.y = 1.12
       wall.add(stripe)
-      wall.userData = { slot, lane: j }
+      wall.userData = { slot, lane: j, origin: wall.position.x }
       group.add(wall)
     }
     if (!e.pad) continue
@@ -129,18 +130,66 @@ export function obstacles(scene, race, course) {
     pad.add(aura)
     pad.userData = { slot, pad: true }
     group.add(pad)
+    if (fork(e) >= 0) {
+      const alt = new T.Mesh(padGeo, new T.MeshBasicMaterial({ color: 0xffbd2b }))
+      alt.position.x = lanes[fork(e)] - lanes[e.lane]
+      alt.userData = { slot, pad: true, alt: true }
+      group.add(alt)
+    }
   }
+  const shards = new T.InstancedMesh(
+    new T.OctahedronGeometry(0.24),
+    new T.MeshBasicMaterial({ color: 0xffb32d }),
+    36
+  )
+  shards.frustumCulled = false
+  const chip = new T.Object3D()
+  scene.add(shards)
   scene.add(group)
   return {
     update(s, time, menu, live) {
+      shards.visible = false
       glowMat.opacity = 0.25 + 0.16 * Math.sin(time * 13)
       for (const obj of group.children) {
         const { slot, pad, lane } = obj.userData
         const e = live.layout[slot]
-        obj.visible = menu < 0.8 && e.s - s < 330 && e.s - s > -19 && (pad || e.hitLane !== lane)
+        if (!pad && obj.userData.origin !== undefined)
+          obj.position.x = obj.userData.origin + (live.rule === 'storm' ? offset(e, live.time) : 0)
+        if (
+          !pad &&
+          e.broken &&
+          e.hitLane === lane &&
+          live.time >= e.broken &&
+          live.time - e.broken < 0.7
+        ) {
+          const u = live.time - e.broken
+          shards.visible = true
+          for (let i = 0; i < 36; i++) {
+            const a = i * 2.4
+            chip.position.copy(obj.position)
+            chip.position.x += Math.cos(a) * (1 + u * 12)
+            chip.position.y += u * (6 + (i % 8)) - 14 * u * u
+            chip.position.z += Math.sin(a) * u * 13
+            chip.scale.setScalar(1 - u / 0.7)
+            chip.rotation.set(a, u * 12, a + u * 4)
+            chip.updateMatrix()
+            shards.setMatrixAt(i, chip.matrix)
+          }
+          shards.instanceMatrix.needsUpdate = true
+        }
+        obj.visible =
+          (!obj.userData.alt || live.rule === 'storm') &&
+          menu < 0.8 &&
+          e.s - s < 330 &&
+          e.s - s > -19 &&
+          (pad || e.hitLane !== lane)
       }
     },
     dispose() {
+      shards.removeFromParent()
+      shards.dispose()
+      shards.material.dispose()
+      shards.geometry.dispose()
       clearGroup(group)
     }
   }

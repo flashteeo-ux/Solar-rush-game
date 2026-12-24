@@ -111,6 +111,8 @@ export function finishScreen(g, result) {
   dialog(
     modeResult(g) || name,
     `
+    ${result.storm ? '<p class="fxAnalysis">' + result.storm.name + ' · ' + g.extra.rival.name + (result.storm.duel ? ' geschlagen' : ' vorne') + ' · +' + result.storm.delta + ' Punkte · ' + result.storm.points + ' gesamt · +' + result.storm.credits + ' CR Aufstieg</p>' : ''}
+    ${g.reel?.length ? action('reel', 'Zieleinlauf · ½×', false, 'play') : ''}
     <div class="raceResult"><div class="summary">
       <span>${title}</span><strong>${formatTime(value)} ${delta}</strong>
       <span>Höchsttempo</span><strong>${Math.round(g.maxSpeed)} km/h</strong>

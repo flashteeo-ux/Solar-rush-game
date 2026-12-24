@@ -139,7 +139,7 @@ export function createSky(scene) {
   sky.renderOrder = 1000
   sky.frustumCulled = false
   scene.add(sky)
-  let menuSunX, daylight, baseFog
+  let menuSunX, daylight, baseFog, rain, density
   function theme(n, id = n, lamps) {
     menuSunX = id === 4 ? 0.18 : 0.09
     const weather = climate(id)
@@ -164,6 +164,8 @@ export function createSky(scene) {
               : 0.0042
     )
     daylight = !(weather.underwater || weather.orbital || weather.night)
+    rain = weather.rain
+    density = scene.fog.density
     baseFog = scene.fog.color.clone()
     scene.background = scene.fog.color
   }
@@ -173,6 +175,11 @@ export function createSky(scene) {
     uniforms.dusk.value = daylight ? phase : 0
     if (daylight) scene.fog.color.copy(baseFog).lerp(glow, phase * 0.32)
     uniforms.time.value = time
+    if (rain) {
+      const wave = Math.sin(time * 0.41 + Math.sin(time * 0.17))
+      uniforms.cover.value = 0.13 + 0.055 * wave
+      scene.fog.density = density * (1 + 0.17 * wave)
+    }
     precip.tick(time)
     sky.position.copy(camera.position)
     uniforms.sun.value

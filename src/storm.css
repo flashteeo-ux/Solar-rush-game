@@ -1,0 +1,49 @@
+#stormCard {
+  background:
+    radial-gradient(ellipse at top right, #73448b88, transparent 70%),
+    linear-gradient(110deg, #112a42, #171429);
+  border-left: 3px solid var(--ice);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+#stormCard strong {
+  font: italic 800 1.65em var(--sport);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+#stormCard progress {
+  margin-top: 10px;
+  width: 100%;
+  accent-color: var(--ice);
+  height: 8px;
+}
+#stormCard small {
+  color: var(--ice);
+}
+#stormCard button {
+  display: inline-flex;
+  padding: 10px;
+  border: 1px solid #fff5;
+  margin: 3px;
+  font-size: 14px;
+  background: #131525;
+}
+#stormCard button[aria-pressed='true'] {
+  color: var(--ice);
+  border-color: currentColor;
+}
+#reelExit {
+  position: absolute;
+  top: 6%;
+  right: 5%;
+  z-index: 20;
+  background: #121226ed;
+  border-left: 3px solid var(--ice);
+  padding: 13px;
+  color: white;
+  font-weight: 700;
+}
+.eventList [data-do='storm'] {
+  background: linear-gradient(105deg, #47316d, #132a45);
+  border-color: var(--ice);
+}

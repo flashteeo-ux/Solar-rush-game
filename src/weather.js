@@ -87,8 +87,10 @@ export function precipitation(scene) {
         float t=time+float(gl_VertexID%2)*mix(.038,.048,snow);
         vec3 pos=position*size+time*speed;
         pos=mod(pos-cameraPosition+size*.5,size)-size*.5;
+        float gust=.5+.5*sin(time*.41+sin(time*.17));
+        pos.x+=(1.-snow)*sin(time*.84)*pos.y*.18;
         pos.x+=snow*sin(pos.y+time*2.);
-        brightness=(.16+.44*snow)*(1.-smoothstep(17.,26.,length(pos)))*smoothstep(2.,5.,length(pos));
+        brightness=(.08+.18*gust+.35*snow)*(1.-smoothstep(17.,26.,length(pos)))*smoothstep(2.,5.,length(pos));
         gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+pos+speed*(t-time),1.);
       }`,
     fragmentShader: `

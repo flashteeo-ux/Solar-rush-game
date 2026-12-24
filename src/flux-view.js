@@ -26,7 +26,7 @@ export function fluxMenu(profile, dialog) {
  <p>Fliege durch drei Ringe in Folge für einen Extraschub. Je ein Stern für Zieleinlauf, Sieg und das Ringziel der Klasse. Jeder neue Stern bringt 75 CR.</p>
  <div class="fxGrid">${cards}</div></div>`,
     true,
-    'Solar Rush 7.0 · ' + (score === 36 ? 'Ligameister' : '12 Duelle')
+    'Solar Rush 8.0 · ' + (score === 36 ? 'Ligameister' : '12 Duelle')
   )
 }
 export function fluxFinish(profile, g, result, xp, saved, dialog) {
