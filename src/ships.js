@@ -46,6 +46,19 @@ function flameMesh() {
 }
 
 export function makeShips(scene, source) {
+  const veil = new T.MeshBasicMaterial({
+    color: 0x55ffff,
+    transparent: true,
+    opacity: 0.115,
+    depthWrite: false,
+    blending: T.AdditiveBlending
+  })
+  const phaseSkin = new T.MeshBasicMaterial({
+    color: 0xb592ff,
+    transparent: true,
+    opacity: 0.21,
+    depthWrite: false
+  })
   const glow = halo()
   const shadowMap = texture(256, 256, (c) => {
     c.filter = 'blur(9px)'
@@ -113,7 +126,7 @@ export function makeShips(scene, source) {
       flare.position.z += 0.13
       glint.position.copy(flare.position)
       model.add(flare, flame, glint, light)
-      engines.push({ flame, flare, light, side })
+      engines.push({ flame, flare, glint, light, side })
     }
     group.add(model, shadow)
     scene.add(group)
@@ -150,11 +163,35 @@ export function makeShips(scene, source) {
       c.fillText(String(custom.number).padStart(2, '0'), 91, 133, 166)
       map.needsUpdate = true
     }
+    const stockModel = index ? [4, 0, 0, 0, 1, 2, 3][index % 7] : 0
+    const originals = new Map()
+    let effect = null
+    function skin(next) {
+      if (next === effect) return
+      for (const [node, original] of originals) node.material = original
+      originals.clear()
+      effect = next
+      if (next)
+        model.traverse((o) => {
+          if (o.isMesh && !o.material.transparent) {
+            originals.set(o, o.material)
+            o.material = next
+          }
+        })
+    }
+    function remote(id = stockModel) {
+      if (!index || id === airframe) return
+      skin(null)
+      airframe = id
+      for (const piece of factory) piece.visible = !airframe
+      equip({ airframe })
+    }
     function paint(i, workshop) {
+      skin(null)
       const custom = !index && workshop?.enabled ? workshop : null
       const [main, body, accent, glow] = custom?.colors ?? paints[i].slice(1)
       finish = [main, body, accent, glow]
-      airframe = index ? [4, 0, 0, 0, 1, 2, 3][index % 7] : custom?.airframe || 0
+      airframe = index ? stockModel : custom?.airframe || 0
       for (const piece of factory) piece.visible = !airframe
       equip(index ? { airframe } : custom)
       if (!index) {
@@ -180,6 +217,7 @@ export function makeShips(scene, source) {
     paint(index % paints.length)
     function position(r, course, t, menu, heading, garage, distance = 0) {
       const { x, y, z, dx, flightPitch, air, jump } = course(r.s)
+      skin(r.cloak ? veil : r.phase ? phaseSkin : null)
       const angle = Math.atan(dx)
       group.position.set(x + r.x + menu * 2.45, y + air, z)
       group.rotation.set(flightPitch, -angle, 0, 'XYZ')
@@ -193,12 +231,13 @@ export function makeShips(scene, source) {
       )
       // Keep hull geometry, body kit and paint stable. Fade only projected lighting.
       const fade = T.MathUtils.smoothstep(distance, 42, 105)
-      shadow.visible = !jump && fade < 1
+      shadow.visible = !r.cloak && !jump && fade < 1
       shadow.position.set(-0.12, 0.078, 0.33)
       shadow.rotation.y = model.rotation.y
       shadow.material.opacity = (0.79 - hover * 0.75) * (1 - fade)
       const drive = r.boost ? 1 : r.v / 230
-      for (const { flame, flare, light, side } of engines) {
+      for (const { flame, flare, glint, light, side } of engines) {
+        flame.visible = glint.visible = flare.visible = !r.cloak
         if (!index && r.trail && r.boost) {
           flame.material.uniforms.color.value.set([0, 0x42edff, 0xff8324, 0xff38bc][r.trail])
           flame.userData.tint = true
@@ -222,7 +261,7 @@ export function makeShips(scene, source) {
         flare.scale.set(2.35 + drive * 1.4, 1.62 + drive, 1)
         light.position.set(side * 1.15, -model.position.y + 0.14, 3.48 + drive)
         light.material.opacity = 0.53 * (1 - fade)
-        light.visible = !garage && !jump && fade < 1
+        light.visible = !r.cloak && !garage && !jump && fade < 1
       }
     }
     const setKit = addKits(model, materials)
@@ -239,6 +278,7 @@ export function makeShips(scene, source) {
       group,
       paint,
       position,
+      remote,
       kit,
       get airframe() {
         return airframe

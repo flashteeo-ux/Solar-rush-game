@@ -66,7 +66,10 @@ export function fight(g, id, tick, wall, cmd, others, threats = others) {
       const x = c.aim[shot.key]
       delete c.aim[shot.key]
       let kind = 'missileHit'
-      if (p.shield || tick < c.protectedUntil) {
+      if (p.cloak) {
+        kind = 'dodge'
+        c.dodges++
+      } else if (p.shield || tick < c.protectedUntil) {
         kind = 'block'
         c.blocks++
       } else if (Math.abs(p.x - x) > 3.1) {
@@ -88,7 +91,7 @@ export function fight(g, id, tick, wall, cmd, others, threats = others) {
   let best = Infinity,
     target
   for (const r of others) {
-    if (!r.active || Math.abs(r.tick - tick) > 120) continue
+    if (r.player.cloak || !r.active || Math.abs(r.tick - tick) > 120) continue
     const gap = r.player.s + (r.player.v * (tick - r.tick)) / 120 - p.s
     if (gap < -4 || gap > 240) continue
     const cost = Math.abs(gap) + Math.abs(p.x - r.player.x) * 2

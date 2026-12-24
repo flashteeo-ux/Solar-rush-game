@@ -1,3 +1,4 @@
+import { additions } from './airframes.js'
 import * as T from 'three'
 
 // Kit geometry is shared across the grid. Each racer keeps its own paint materials.
@@ -297,10 +298,11 @@ export function customParts(model, materials) {
       add(finish, g)
     }
     if (id.startsWith('hull')) {
-      const n = Number(id.slice(-1)) - 1
+      const n = Number(id.slice(4)) - 1
+      const design = additions[n - 4]
       // Cross sections (z, half-width, spine, keel) form a faceted monocoque.
-      const nose = [-3.35, -4.12, -2.88, -3.74][n]
-      const beam = [1.21, 0.83, 1.32, 0.95][n]
+      const nose = design ? -design[1] : [-3.35, -4.12, -2.88, -3.74][n]
+      const beam = design?.[2] ?? [1.21, 0.83, 1.32, 0.95][n]
       const shell = (finish, sections) => {
         const coords = []
         const rings = sections.map(([z, w, h, l]) => [
@@ -346,41 +348,43 @@ export function customParts(model, materials) {
         [0.59, 0.56, 0.82, 0.48],
         [0.96, 0.31, 0.61, 0.49]
       ])
-      const plan = [
+      const plan =
+        design?.[5] ??
         [
-          [0.53, -1.96],
-          [2.94, -0.21],
-          [3.21, 1.35],
-          [2.41, 2.18],
-          [1.32, 1.53],
-          [0.52, 1.18]
-        ],
-        [
-          [0.44, -0.91],
-          [1.13, -0.43],
-          [2.96, 2.39],
-          [3, 3.13],
-          [1.04, 2.12],
-          [0.52, 1.41]
-        ],
-        [
-          [0.55, -2.21],
-          [2.92, -2.67],
-          [2.96, -1.46],
-          [1.91, -0.71],
-          [2.45, 2.07],
-          [0.58, 1.51]
-        ],
-        [
-          [0.51, -1.73],
-          [1.73, -0.48],
-          [2.94, -2.09],
-          [2.79, 0.56],
-          [1.71, 2.17],
-          [0.56, 1.82]
-        ]
-      ][n]
-      const slope = [0.03, 0.23, 0.02, 0.32][n]
+          [
+            [0.53, -1.96],
+            [2.94, -0.21],
+            [3.21, 1.35],
+            [2.41, 2.18],
+            [1.32, 1.53],
+            [0.52, 1.18]
+          ],
+          [
+            [0.44, -0.91],
+            [1.13, -0.43],
+            [2.96, 2.39],
+            [3, 3.13],
+            [1.04, 2.12],
+            [0.52, 1.41]
+          ],
+          [
+            [0.55, -2.21],
+            [2.92, -2.67],
+            [2.96, -1.46],
+            [1.91, -0.71],
+            [2.45, 2.07],
+            [0.58, 1.51]
+          ],
+          [
+            [0.51, -1.73],
+            [1.73, -0.48],
+            [2.94, -2.09],
+            [2.79, 0.56],
+            [1.71, 2.17],
+            [0.56, 1.82]
+          ]
+        ][n]
+      const slope = design?.[3] ?? [0.03, 0.23, 0.02, 0.32][n]
       wing('Carbon', plan, 0.1, 0.29, slope)
       const inset = (k) => plan.map(([x, z]) => [1.62 + (x - 1.62) * k, z * k])
       wing('Amber', inset(0.97), 0.147, 0.05, slope)
@@ -415,7 +419,7 @@ export function customParts(model, materials) {
           'Carbon',
           new T.BoxGeometry(0.35, 0.055, 0.085).translate(1.15, 0.488 + i * 0.012, 1.06 + i * 0.145)
         )
-      const finHeight = [0.48, 1.14, 0.76, 1.34][n]
+      const finHeight = design?.[4] ?? [0.48, 1.14, 0.76, 1.34][n]
       function fin(mat, x, size) {
         const path = new T.Shape(
           [
@@ -434,6 +438,44 @@ export function customParts(model, materials) {
             .rotateZ(-0.31)
             .translate(x, 0.31, 1.08)
         )
+      }
+      if (design) {
+        const tip = plan.reduce((a, b) => (a[0] > b[0] ? a : b))
+        const x = tip[0] * 0.85 + 1.62 * 0.15,
+          y = 0.19 + (x - 1.6) * slope,
+          z = tip[1] * 0.85
+        if (n % 3 === 1) {
+          const len = n === 5 ? 1.9 : 1.24
+          add(
+            'Titanium',
+            new T.CylinderGeometry(0.14, 0.075, len, 8).rotateX(Math.PI / 2).translate(x, y, z)
+          )
+          add('Plasma', new T.TorusGeometry(0.142, 0.027, 6, 12).translate(x, y, z + len * 0.49))
+        } else if (n % 3 === 2) {
+          for (const side of [-1, 1])
+            add('Plasma', new T.BoxGeometry(0.09, 0.14, 0.48).translate(x - 0.12, y, z + side * 0.22))
+        } else {
+          const blade = new T.BoxGeometry(0.11, 0.86, 0.78).rotateX(0.42).rotateZ(-0.16)
+          add('Vermilion', blade.translate(x, y + 0.23, z))
+          add(
+            'Plasma',
+            new T.BoxGeometry(0.13, 0.07, 0.74).rotateX(0.42).translate(x + 0.06, y + 0.63, z + 0.16)
+          )
+        }
+        if (n === 8 || n === 11 || n === 13) {
+          wing(
+            'Amber',
+            [
+              [0.47, -2.24],
+              [1.96, -2.54],
+              [1.77, -1.95],
+              [0.48, -1.43]
+            ],
+            0.33,
+            0.1,
+            0.08
+          )
+        }
       }
       fin('Amber', 1.35, 1)
       fin('Vermilion', 1.37, 0.9)

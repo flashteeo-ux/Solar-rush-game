@@ -1,5 +1,6 @@
 // Project the same centreline, ramp heights and loop tangents on the CPU
 // when WebGL is software-rendered. Rendering never advances the simulation.
+import { additions } from './airframes.js'
 import { lanes } from './race.js'
 export function createFastView(canvas, ships) {
   const screen = document.createElement('canvas')
@@ -207,6 +208,7 @@ export function createFastView(canvas, ships) {
     }
     for (const [i, r] of g.field.entries()) {
       if (
+        (i && r.cloak) ||
         r.out ||
         r.s < p.s - 4 ||
         r.s > p.s + 200 ||
@@ -223,6 +225,8 @@ export function createFastView(canvas, ships) {
           ctx.translate(b.x, b.y)
           ctx.scale(b.k, b.k)
           ctx.rotate(-r.roll)
+          if (r.cloak) ctx.globalAlpha = 0.28
+          else if (r.phase) ctx.globalAlpha = 0.65
           const [tint, body, accent, glow] = ships[i].finish
           const hull = ships[i].airframe
           ctx.fillStyle = '#06051866'
@@ -258,11 +262,21 @@ export function createFastView(canvas, ships) {
           poly(accent, -0.62, 0.43, 0.62, 0.43, 0.47, 0.55, -0.47, 0.55)
           for (const d of [-1, 1]) {
             if (hull) {
-              const tip = [0, 3.21, 3, 2.96, 2.94][hull] * d
-              const rise = [0, -0.26, 0.22, -1.26, -1.56][hull]
+              const design = additions[hull - 5]
+              const tip =
+                (design ? Math.max(...design[5].map((v) => v[0])) : [0, 3.21, 3, 2.96, 2.94][hull]) * d
+              const rise = design ? -design[3] * 4 : [0, -0.26, 0.22, -1.26, -1.56][hull]
               poly(tint, d * 0.4, 0.04, d * 1.6, -0.47, tip, rise, tip, 0.24, d * 1.23, 0.52)
               poly(accent, d * 1.37, -0.22, tip, rise, tip, rise + 0.14)
-              poly(body, d * 1.05, -0.16, d * 1.68, -[0, 0.85, 1.68, 1.21, 1.9][hull], d * 1.9, -0.16)
+              poly(
+                body,
+                d * 1.05,
+                -0.16,
+                d * 1.68,
+                -(design ? design[4] + 0.4 : [0, 0.85, 1.68, 1.21, 1.9][hull]),
+                d * 1.9,
+                -0.16
+              )
             } else
               poly(tint, d * 0.37, 0.05, d * 2.13, -0.36, d * 2.5, -1.17, d * 2.7, 0.14, d * 1.6, 0.52)
             poly('#fffc', d * 1.7, -0.18, d * 1.88, -0.25, d * 2.2, 0.22, d * 2, 0.3)

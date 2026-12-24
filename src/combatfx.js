@@ -283,7 +283,7 @@ export function createCombatFX(scene, camera) {
       blasts = 0
     bubble.material.uniforms.clock.value = g.time
     for (const r of g.field) {
-      if (!(r.shield > 0) || r.s < p.s - 5 || r.s > p.s + 180) continue
+      if (r.cloak || !(r.shield > 0) || r.s < p.s - 5 || r.s > p.s + 180) continue
       const field = shields(fields++)
       place(field, course, r.s, r.x, 1.12)
     }

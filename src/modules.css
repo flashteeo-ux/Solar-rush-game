@@ -1,0 +1,70 @@
+#modules {
+  display: flex;
+  gap: 5px;
+  position: absolute;
+  right: var(--pad);
+  top: calc(var(--pad) + max(52px, 4.5vw));
+  z-index: 3;
+}
+#modules button {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 46px;
+  padding: 5px;
+  color: #f6fbff;
+  background: #10142cdf;
+  border: 1px solid #70faff8a;
+  transform: skew(-5deg);
+  font: italic 800 13px var(--sport);
+}
+#modules b {
+  color: var(--ice);
+  font-size: 15px;
+}
+#modules button.active {
+  background: #034553ea;
+  border-color: var(--ice);
+}
+#modules button.wait {
+  color: #c6ccdd;
+  background: #111527b0;
+  border-color: #7d85ab88;
+}
+#modules .wait b {
+  color: #dadbef;
+}
+#modules button.held {
+  color: #ffdc36;
+}
+body:not([data-mode='race']) #modules {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 510px) {
+  #modules {
+    right: 3vw;
+    top: calc(var(--pad) + 54px);
+    flex-direction: column;
+    gap: 4px;
+  }
+  #modules button {
+    min-width: 48px;
+    min-height: 41px;
+    padding: 3px;
+    font-size: 11px;
+  }
+  #modules b {
+    font-size: 13px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #modules {
+    flex-direction: row;
+    top: calc(var(--pad) + 47px);
+  }
+  #modules button {
+    min-width: 44px;
+    min-height: 38px;
+  }
+}

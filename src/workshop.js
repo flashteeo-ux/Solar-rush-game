@@ -1,3 +1,4 @@
+import { models as airframes } from './airframes.js'
 // Four independent paint channels: upper hull, lower hull, accents, plasma.
 // Factory paints are unlocked separately and remain available when disabled.
 export const liveries = [
@@ -83,7 +84,7 @@ export const liveries = [
   ['Pulsar GT', 'ffce14', '150f28', 'ff285c', '34faff']
 ].map(([name, ...colors]) => ({ name, colors: colors.map((hex) => '#' + hex) }))
 
-export const airframes = ['Serie', 'Manta', 'Kestrel', 'Hammerhead', 'Spectre']
+export { airframes }
 const wings = ['Serie', 'Delta', 'Vektor']
 const engines = ['Serie', 'Impuls', 'Turbine']
 const range = (n, length, fallback = 0) => (Number.isInteger(n) && n >= 0 && n < length ? n : fallback)

@@ -449,6 +449,7 @@ export function onlineHub(profile, launch, stop) {
         code: room.code,
         op: inputs.length ? 'drive' : 'sync',
         compact: 1,
+        airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
         from: ack,
         inputs
       })
@@ -527,6 +528,9 @@ export function onlineHub(profile, launch, stop) {
       const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 21)
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
+      r.cloak = Math.max(0, (p.cloak || 0) - lag * 120)
+      r.phase = Math.max(0, (p.phase || 0) - lag * 120)
+      r.airframe = p.airframe
       for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
     }
     if (room.rockets) onlineEffects(game, dt)
@@ -534,6 +538,7 @@ export function onlineHub(profile, launch, stop) {
   }
   function step(cmd) {
     const n = encode(cmd) | (room.rockets ? (cmd.fire ? 1024 : 0) | (cmd.shield ? 2048 : 0) : 0)
+    if (n >>> 12) scheduleDrive(true)
     if (room.rockets && n & 3072) {
       previewCombat(game, n, packet.length + 1)
       if (n & 3072 & ~(packet.at(-1) || 0)) scheduleDrive(true)

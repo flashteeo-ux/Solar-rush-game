@@ -6,7 +6,41 @@
 
 ![Velocity Bay](docs/solar-rush.png)
 
-## Neue Modelle und Lackierungen
+## Upgrades im Rennen
+
+Alle Piloten haben Zugriff auf drei Fähigkeiten. Drücke die Zahlentaste oder tippe auf die entsprechende Schaltfläche im Rennen. Jede Aktivierung startet eine gemeinsame Abklingzeit von 18 Sekunden. Im Multiplayer prüft der Server die Eingaben. Auf dem Controller entsprechen die Tasten dem Xbox-Layout.
+
+| Taste | Controller | Wirkung |
+| --- | --- | --- |
+| 1 | L3 | Tarnung für 3,5 Sekunden. Gegner sehen dich weder auf der Strecke noch auf dem Radar. Raketen verfehlen dich, wenn du beim Einschlag getarnt bist. Dein eigener Gleiter bleibt als Orientierung sichtbar. |
+| 2 | R3 | Phasenantrieb für 4 Sekunden. Du fliegst durch Sperren. Fahrbahnränder und Raketen bleiben gefährlich. |
+| 3 | Steuerkreuz oben | Bis zu 45 Energiepunkte sofort. Bei vollem Akku bleibt die Fähigkeit bereit. |
+
+## Zehn zusätzliche Fahrzeuge
+
+Wähle **Hangar → Werkstatt → Modell**. Alle 14 Spezialmodelle verwenden die Fahreigenschaften des gewählten Grundmodells. Die Modellauswahl wird beim Start eines Online-Rennens übertragen. Lackierung und Anbauteile bleiben lokal.
+
+| Raptor | Trident |
+| --- | --- |
+| ![Raptor](docs/model5.png) | ![Trident](docs/model6.png) |
+
+| Halo | Arrow |
+| --- | --- |
+| ![Halo](docs/model7.png) | ![Arrow](docs/model8.png) |
+
+| Scorpion | Orca |
+| --- | --- |
+| ![Scorpion](docs/model9.png) | ![Orca](docs/model10.png) |
+
+| Comet | Mirage |
+| --- | --- |
+| ![Comet](docs/model11.png) | ![Mirage](docs/model12.png) |
+
+| Atlas | Eclipse X |
+| --- | --- |
+| ![Atlas](docs/model13.png) | ![Eclipse X](docs/model14.png) |
+
+## Weitere Modelle und Lackierungen
 
 | Manta | Kestrel |
 | --- | --- |
@@ -14,7 +48,7 @@
 | **Hammerhead** | **Spectre** |
 | ![Hammerhead](docs/hammerhead.png) | ![Spectre](docs/spectre.png) |
 
-Die WebGL-Ansicht behält die Rümpfe und Anbauteile im gesamten sichtbaren Feld bei. Mit der Entfernung verblassen die Schatten und der Lichtschein auf der Strecke. Für volle Auflösung wähle **Einstellungen → Auflösung → Hoch**. Auf langsamer Hardware kann das die Bildrate senken. Im automatischen Modus kann das Online-Raketenrennen auf eine vereinfachte Ansicht wechseln. Die Werkstatt ist lokal, andere Spieler sehen keine synchronisierten Sonderlackierungen.
+Die WebGL-Ansicht behält die Rümpfe und Anbauteile im gesamten sichtbaren Feld bei. Mit der Entfernung verblassen die Schatten und der Lichtschein auf der Strecke. Für volle Auflösung wähle **Einstellungen → Auflösung → Hoch**. Auf langsamer Hardware kann das die Bildrate senken. Im automatischen Modus kann das Online-Raketenrennen auf eine vereinfachte Ansicht wechseln. Andere Spieler sehen das gewählte Modell mit einer lokalen Lackierung.
 
 ## Neu in 8.0
 
@@ -144,7 +178,7 @@ Mit **C** wechselst du zwischen Nahansicht, weiter Kamera und Cockpit. Unter **P
 
 ## Hangar und Streckeneditor
 
-Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 80 weitere Designs. Unter **Hangar → Werkstatt → Modell** wählst du zusätzlich Manta, Kestrel, Hammerhead oder Spectre. Die vier Rümpfe übernehmen die Fahreigenschaften des gewählten Gleiters. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
+Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 80 weitere Designs. Unter **Hangar → Werkstatt → Modell** wählst du aus 14 weiteren Rümpfen. Die Rümpfe übernehmen die Fahreigenschaften des gewählten Gleiters. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
 
 Unter **Spielmodi → Streckeneditor** wählst du eine der 100 Vorlagen. Die Streckenform bleibt erhalten. Setze mit **Turbo**, **Barriere** und **Löschen** die Felder pro Spur. Ein neuer Startwert verteilt sie neu. Bis zu 50 Änderungen lassen sich zurücknehmen. **Speichern** sichert den Entwurf im Browser. Mit **Kopieren** und **Importieren** kannst du den Code weitergeben. **Testflug** startet ohne Wertung.
 

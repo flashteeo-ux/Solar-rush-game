@@ -11,7 +11,13 @@ function pursuit(g, dt) {
     const row = g.layout.find((r) => r.s > cop.s - 5)
     const pinned = row && row.walls.length && row.s - cop.s < 78
     const wave = Math.sin(g.time * (0.65 + 0.1 * i) + g.track.seed)
-    const target = pinned ? lanes[row.lane] : clamp(p.x + (i ? 1.3 : 3) * wave, -8, 8)
+    const target = p.cloak
+      ? row
+        ? lanes[row.lane]
+        : 0
+      : pinned
+        ? lanes[row.lane]
+        : clamp(p.x + (i ? 1.3 : 3) * wave, -8, 8)
     cop.vx = mix(cop.vx, clamp((target - cop.x) * 2.2, -17, 17), dt * 7)
     // An overtake by more than a car length triggers the next pursuit.
     const pace = (i ? 99 : 92) + g.difficulty + 6 * wave
@@ -34,7 +40,7 @@ function pursuit(g, dt) {
     const dx = Math.abs(cop.x - p.x)
     // Hide a police craft passing through the chase camera.
     cop.out = ds < 6 && dx < 4.9
-    if (Math.abs(ds) < 15 && dx < 5.2) contact = true
+    if (!p.cloak && Math.abs(ds) < 15 && dx < 5.2) contact = true
   }
   const gain = contact ? (p.boost ? -18 : 28) : -8
   g.lock = clamp(g.lock + dt * gain, 0, 100)

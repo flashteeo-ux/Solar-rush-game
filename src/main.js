@@ -1,3 +1,5 @@
+import { modules } from './modules.js'
+import './modules.css'
 import { capture, playback } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
 import './storm.css'
@@ -350,6 +352,10 @@ function event(name, value) {
   if (name === 'capacitor') {
     audio.play('pad')
     message('Energie +45', 'gain', 0.6)
+  }
+  if (name === 'module') {
+    audio.play('shield')
+    message(modules[value] + (value === 3 ? ' +45' : ' aktiv'), 'gain', 1)
   }
   if (name === 'breach') {
     audio.play('boost')
@@ -1024,6 +1030,19 @@ function bind() {
   if (navigator.maxTouchPoints > 0) document.body.classList.add('touch')
 }
 function hud() {
+  const pilotState = game.player
+  for (let i = 0; i < 3; i++) {
+    const b = $('#modules').children[i]
+    const ticks = [pilotState.cloak, pilotState.phase, 0][i]
+    const label = ticks
+      ? (ticks / 120).toFixed(1) + 's'
+      : pilotState.cooldown
+        ? Math.ceil(pilotState.cooldown / 120) + 's'
+        : String(i + 1)
+    if (b.firstElementChild.textContent !== label) b.firstElementChild.textContent = label
+    b.classList.toggle('active', !!ticks)
+    b.classList.toggle('wait', !!pilotState.cooldown && !ticks)
+  }
   const r = game.player
   const pos =
     game.rule === 'stunt'
@@ -1063,6 +1082,7 @@ function hud() {
   if (!game.solo || game.online)
     for (const [i, pilot] of game.field.entries()) {
       const dot = $('#radar').children[i]
+      dot.style.visibility = i && pilot.cloak ? 'hidden' : ''
       if (game.rule === 'team' && i > 0) dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
@@ -1138,6 +1158,7 @@ function frame(now, simulationOnly = false) {
       capture(game)
       game.step(STEP, game.online ? online.step(cmd) : cmd)
       if (game.armed && !game.online && mode === 'race') tickCombat(game, STEP, cmd)
+      cmd.module = 0
       input.consume()
       sampleReplay(game)
       carry -= STEP

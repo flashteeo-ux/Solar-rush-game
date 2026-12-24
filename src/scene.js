@@ -110,6 +110,7 @@ export async function createWorld(canvas) {
     } else {
       previousPaint = late = 0
     }
+    for (let i = 0; i < race.enemies.length; i++) ships[i + 1]?.remote(race.enemies[i].airframe)
     if (race.fastView && race.online?.rockets && race.combat) {
       fastView ??= createFastView(canvas, ships)
       fastView.show()
@@ -185,6 +186,7 @@ export async function createWorld(canvas) {
     ships[0].kit(race.chassis || 0)
     ships[0].position(p, course, t, menu, heading, garage)
     const visible = (e) =>
+      !e.cloak &&
       !e.out &&
       menu < 0.82 &&
       e.s > p.s - 6 &&

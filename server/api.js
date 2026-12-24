@@ -4,6 +4,7 @@ import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
 // rooms.listed: 0 private, 1 open, 2 quick duel, 3 private rockets, 4 open rockets.
 const armedRoom = (room) => room.listed === 3 || room.listed === 4
+import { models } from '../src/airframes.js'
 import { Race, STEP } from '../src/race.js'
 import { tracks, makeCourse } from '../src/course.js'
 import { decode } from '../src/protocol.js'
@@ -57,6 +58,8 @@ function advance(room, me, b, now, others) {
     Object.assign(g, prev)
     if (prev.marks) restoreMarks(g.layout, prev.marks)
   }
+  if (!me.tick && Number.isInteger(b.airframe) && b.airframe >= 0 && b.airframe < models.length)
+    g.player.airframe = b.airframe
   if (armed) g.arsenal ??= arsenal()
   // Only consider incoming shots that can enter the aim window this packet.
   const threats = others?.filter((r) =>
@@ -65,7 +68,7 @@ function advance(room, me, b, now, others) {
   let tick = me.tick
   for (let i = start; i < stop && !g.player.finish; i++) {
     const n = b.inputs[i]
-    check(Number.isInteger(n) && n >= 0 && n <= (armed ? 4095 : 1023) && (n & 255) <= 200)
+    check(Number.isInteger(n) && n >= 0 && n <= 16383 && (armed || !(n & 3072)) && (n & 255) <= 200)
     g.step(STEP, decode(n))
     tick++
     if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others, threats)
@@ -467,8 +470,8 @@ export async function raceApi(db, b, now = Date.now()) {
           landed: { [id]: landed[id] || 0 }
         }
         if (!mine) {
-          const { s, x, v, vx, roll, impact, boost, finish } = p
-          p = { s, x, v, vx, roll, impact, boost, finish }
+          const { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe } = p
+          p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe }
         }
       }
       return {

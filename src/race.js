@@ -1,3 +1,4 @@
+import { tickModule } from './modules.js'
 import { offset, fork } from './storm.js'
 import { resetFlux, tickFlux } from './flux.js'
 import { prepareMode, advanceMode } from './modes.js'
@@ -54,6 +55,9 @@ const pilot = (x, s) => ({
   finish: 0,
   impact: 0,
   immune: 0,
+  cloak: 0,
+  phase: 0,
+  cooldown: 0,
   padTimer: 0
 })
 // Solaris, Falcon, Titan. Speeds are m/s, response is the steering rate
@@ -115,7 +119,7 @@ export class Race {
     r.padTimer = Math.max(0, r.padTimer - dt)
   }
   separate(a, b) {
-    if (a.finish || b.finish) return
+    if (a.cloak || b.cloak || a.finish || b.finish) return
     const ahead = a.s > b.s ? a : b,
       behind = ahead === a ? b : a
     const ds = ahead.s - behind.s,
@@ -156,10 +160,11 @@ export class Race {
     this.emit('hit', type)
   }
 
-  step(dt, { steer = 0, boost = false, brake = false } = {}) {
+  step(dt, { module = 0, steer = 0, boost = false, brake = false } = {}) {
     const r = this.player
     if (r.finish || this.knockedOut) return
     const hull = handling[this.chassis] ?? handling[0]
+    tickModule(this, module)
     this.time += dt
     if (!this.solo)
       for (let i = 0; i < this.enemies.length; i++) drive(this, this.enemies[i], i, dt, lanes)
@@ -217,7 +222,7 @@ export class Race {
         this.pads++
         this.emit('pad')
       }
-      if (!encounter.hit && Math.abs(delta) < 3.7) {
+      if (!r.phase && !encounter.hit && Math.abs(delta) < 3.7) {
         for (const lane of encounter.walls) {
           const x = lanes[lane] + (this.rule === 'storm' ? offset(encounter, this.time) : 0)
           if (Math.abs(r.x - x) < 3.65) {

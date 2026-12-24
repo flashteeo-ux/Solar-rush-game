@@ -27,7 +27,7 @@ scene.add(new T.HemisphereLight(0xffffff,0x97aaff,2))
 const sun=new T.DirectionalLight(0xffefdb,3)
 sun.position.set(6,7,4)
 scene.add(sun)
-camera.position.set(4,7.5,7)
+camera.position.set(4.5,8.7,8.1)
 camera.lookAt(0,1,0)
 const flat=()=>({x:0,y:0,z:0,dx:0,flightPitch:0,air:0})
 const pilot={s:0,x:0,v:0,vx:0,impact:0,roll:0}
@@ -46,7 +46,7 @@ loadShip().then(src=>{
  })
  window.previewModel=id=>{
  const ship=ships[0]
- ship.paint(0,readWorkshop({enabled:true,airframe:id,preset:[50,54,59,66,79][id]}))
+ ship.paint(0,readWorkshop({enabled:true,airframe:id,preset:[50,54,59,66,79][id]??(id*7)%80}))
  ship.kit(0)
  inspect(ship,0)
  renderer.render(scene,camera)
@@ -75,12 +75,12 @@ try {
     assert.ok(near.length >= 4)
     for (const parts of far) assert.deepEqual(parts, near)
   }
-  for (let i = 0; i <= 4; i++) {
+  for (let i = 0; i <= 14; i++) {
     assert.equal(await p.evaluate((i) => window.previewModel(i), i), 0)
     await p.screenshot({ path: dir + '/' + i + '.png' })
   }
   assert.deepEqual(errors, [])
-  console.log('13 rivals, five distances, stock and four custom models verified')
+  console.log('13 rivals, five distances, stock and fourteen custom models verified')
 } finally {
   await browser.close()
 }

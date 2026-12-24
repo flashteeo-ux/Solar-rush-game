@@ -9,6 +9,7 @@ const remaining = (v, dt) => (v <= dt + 1e-9 ? 0 : v - dt)
 
 function viable(g, pilot) {
   return (
+    !pilot.cloak &&
     !pilot.finish &&
     !pilot.shield &&
     !pilot.immune &&
@@ -147,7 +148,7 @@ function impact(g, shot) {
   const { owner, target: p } = shot
   const c = g.combat
   const local = p === g.player
-  const miss = Math.abs(p.x - shot.x) > 3.05
+  const miss = p.cloak || Math.abs(p.x - shot.x) > 3.05
   if (p.finish) return
   if (miss) {
     if (local) {

@@ -10,6 +10,8 @@ export function capture(g) {
     roll: r.roll,
     impact: r.impact,
     boost: r.boost,
+    cloak: r.cloak,
+    phase: r.phase,
     kit: r.kit,
     trail: r.trail,
     out: r.out

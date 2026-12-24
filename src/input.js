@@ -2,6 +2,9 @@
 const keys = {
   ArrowLeft: 'left',
   KeyA: 'left',
+  Digit1: 'mod1',
+  Digit2: 'mod2',
+  Digit3: 'mod3',
   KeyE: 'fire',
   KeyQ: 'shield',
   ArrowRight: 'right',
@@ -110,6 +113,9 @@ export function setupInput(action, isDriving) {
       const stick = pad.axes[0] || 0
       const digital = Number(!!down[15]) - Number(!!down[14])
       input.steer = digital || Math.sign(stick) * Math.max(0, (Math.abs(stick) - 0.15) / 0.85)
+      if (tapped(10)) taps.add('mod1')
+      if (tapped(11)) taps.add('mod2')
+      if (tapped(12)) taps.add('mod3')
       input.fire = !!(down[2] || down[5])
       input.shield = !!(down[3] || down[4])
       input.boost = !!(down[0] || down[7])
@@ -137,6 +143,7 @@ export function setupInput(action, isDriving) {
     for (const key of pressed) held[keys[key]] = true
     for (const button of pointers.values()) held[button.dataset.hold] = true
     if (held.left || held.right) input.steer = Number(held.right) - Number(held.left)
+    for (let i = 1; i <= 3; i++) if (taps.has('mod' + i)) input.module = i
     if (held.fire || taps.has('fire')) input.fire = true
     if (held.shield || taps.has('shield')) input.shield = true
     if (held.boost) input.boost = true

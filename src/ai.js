@@ -180,7 +180,7 @@ function planPass(g, r, next, gap, lanes, elite) {
   let leader = null,
     nearest = Infinity
   for (const car of g.field) {
-    if (car === r || car.finish) continue
+    if (car === r || car.cloak || car.finish) continue
     const ds = car.s - r.s
     if (ds <= 0 || ds > 54 || ds >= nearest) continue
     const lateral = car.x - r.x
@@ -195,6 +195,7 @@ function planPass(g, r, next, gap, lanes, elite) {
   if (
     !dodge &&
     alongside &&
+    !alongside.cloak &&
     !alongside.finish &&
     g.time < r.passDeadline &&
     r.s - alongside.s < 10 &&
@@ -227,7 +228,7 @@ function planPass(g, r, next, gap, lanes, elite) {
     if (next?.walls.includes(l) && gap < Math.max(110, r.v * returnTime + 18)) continue
     let space = 38
     for (const car of g.field) {
-      if (car === r || car.finish) continue
+      if (car === r || car.cloak || car.finish) continue
       const ds = car.s - r.s
       if (Math.abs(ds) > 65) continue
       const dsThen = ds + (car.v - r.v) * look
@@ -303,7 +304,15 @@ export function drive(g, r, i, dt, lanes) {
   if (launch && r.index > 0 && (gap > 117 || !next?.walls.length)) {
     for (const other of g.field) {
       const ds = other.s - r.s
-      if (other === r || other.finish || ds < 0 || ds > 20 || Math.abs(other.x - target) > 4.9) continue
+      if (
+        other === r ||
+        other.cloak ||
+        other.finish ||
+        ds < 0 ||
+        ds > 20 ||
+        Math.abs(other.x - target) > 4.9
+      )
+        continue
       target = clip(other.x + (other.x > 0 ? -5.8 : 5.8), -7, 7)
       break
     }

@@ -158,6 +158,8 @@ try {
     await page.waitForSelector('body[data-mode=race]', { state: 'attached' })
     await page.keyboard.down('e')
     await page.keyboard.down('q')
+    await page.keyboard.press('1')
+    await page.waitForSelector('[data-hold=mod1].active', { timeout: 6000 })
     await wait(7300)
     if (process.env.CAPTURE) await page.screenshot({ path: cwd + '/flight.png' })
     await page.waitForSelector('#finishes .net-row:nth-child(8)')

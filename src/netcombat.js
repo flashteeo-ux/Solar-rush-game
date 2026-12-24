@@ -92,7 +92,7 @@ export function onlineEffects(g, dt) {
   let best = Infinity
   for (const r of g.enemies) {
     const gap = r.s - g.player.s
-    if (r.out || !r.target || r.finish || gap < -4 || gap > 240) continue
+    if (r.cloak || r.out || !r.target || r.finish || gap < -4 || gap > 240) continue
     const cost = Math.abs(gap) + Math.abs(r.x - g.player.x) * 2
     if (cost < best) {
       c.target = r
