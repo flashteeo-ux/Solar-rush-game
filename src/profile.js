@@ -51,6 +51,7 @@ export function validateProfile(saved) {
     tracks.map((_, i) => (Array.isArray(slots) ? validatedRun(slots[i]) : null))
   const profile = {
     ...readSeason(saved),
+    lastTrack: inRange(saved.lastTrack, tracks.length - 1) ? saved.lastTrack : null,
     flux: readFlux(saved.flux),
     apex: apexSave(saved.apex),
     skill: ['rookie', 'sport', 'elite'].includes(saved.skill)

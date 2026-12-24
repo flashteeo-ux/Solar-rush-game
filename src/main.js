@@ -31,6 +31,7 @@ import './style.css'
 import './panels.css'
 import './season.css'
 import './infinity.css'
+import './launch.css'
 import { initCombat, tickCombat } from './combat.js'
 import { combatHud, combatBrief, skills } from './infinity.js'
 import { Race, STEP, clamp } from './race.js'
@@ -107,6 +108,20 @@ function sound() {
   button.title = (enabled ? 'Stummschalten' : 'Ton einschalten') + ' (M)'
 }
 function showTrack() {
+  const last = profile.lastTrack
+  const first = last === null
+  const touch = navigator.maxTouchPoints > 0
+  const launch = $('#launch')
+  launch.hidden = first && profile.xp > 0
+  $('#record').hidden = !getRecord(profile)
+  launch.dataset.do = first ? 'briefing' : 'lastTrack'
+  $('#launch strong').textContent = first ? 'Erster Rennlauf' : 'Weiterfahren'
+  $('#launch small').textContent = first
+    ? touch
+      ? 'Links lenken · rechts Turbo halten'
+      : '← → Lenken · Leertaste für Turbo'
+    : tracks[last].name + (profile.solo ? ' · Zeitfahren' : ' · Rennen')
+  launch.title = $('#launch small').textContent
   $('#fluxBanner b').textContent = total(profile.flux) + ' / 36 ★'
   $('#rank').textContent = 'Level ' + String(1 + Math.floor(profile.xp / 500)).padStart(2, '0')
   $('#career b').style.width = (profile.xp % 500) / 5 + '%'
@@ -120,7 +135,7 @@ function showTrack() {
   $('#index').textContent =
     'Strecke ' + String(profile.index + 1).padStart(2, '0') + ' / ' + tracks.length
   $('#distance').textContent = (game.track.length / 1000).toFixed(1).replace('.', ',') + ' km'
-  $('#title').textContent = game.track.name
+  $('#title').title = $('#title').textContent = game.track.name
   $('#best').textContent = formatTime(getRecord(profile)?.time)
   $('#routeBadges').innerHTML = trackBadges(profile)
   $('#startLabel').textContent = profile.solo ? 'Zeitfahren' : 'Rennen starten'
@@ -198,6 +213,29 @@ function start(skip = false) {
   rotation = 0
   turbo = 0
   game.reset()
+  $('#hud').classList.toggle(
+    'simple',
+    !(
+      game.online ||
+      game.flux ||
+      game.cup ||
+      game.chase ||
+      game.apex ||
+      game.daily ||
+      game.twin ||
+      isSpecial(game)
+    )
+  )
+  if (
+    !game.daily &&
+    !game.custom &&
+    !game.chase &&
+    tracks[game.variant] &&
+    profile.lastTrack !== game.variant
+  ) {
+    profile.lastTrack = game.variant
+    save(profile)
+  }
   game.skill = profile.skill
   if (game.online?.rockets) initNetCombat(game)
   else if (game.armed) initCombat(game)
@@ -705,6 +743,29 @@ function action(name, id) {
       settings()
       $('[data-do=camera]').focus({ preventScroll: true })
     } else if (driving()) message(game.cockpit ? 'Cockpit' : game.wide ? 'Weite Kamera' : 'Nahkamera')
+    return
+  }
+  if (name === 'briefing' && mode === 'menu') {
+    overlay = 'briefing'
+    const touch = navigator.maxTouchPoints > 0
+    dialog(
+      'Erster Rennlauf',
+      `<p>Dein Gleiter gibt automatisch Gas. Weiche den Barrieren aus und lade auf den blauen Feldern Turbo nach.</p>
+    <div id="briefing">
+    <div>Lenken <b>${touch ? 'Pfeile links' : '← → oder A / D'}</b></div>
+    <div>Turbo halten <b>${touch ? 'Blitz rechts' : 'Leertaste'}</b></div>
+    <div>Bremsen <b>${touch ? 'Bremse rechts' : '↓ oder S'}</b></div>
+    <div>Pause <b>${touch ? 'Ⅱ oben rechts' : 'Esc'}</b></div>
+    </div><button class="strip primary" data-do="start">${profile.solo ? 'Zeitfahren' : 'Rennen starten'}</button>`,
+      true,
+      'Solar Rush · Schnellstart'
+    )
+    return
+  }
+  if (name === 'lastTrack' && mode === 'menu' && profile.lastTrack !== null) {
+    selectTrack(profile.lastTrack)
+    save(profile)
+    start()
     return
   }
   if (name === 'start') {

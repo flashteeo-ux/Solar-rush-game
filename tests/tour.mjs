@@ -25,10 +25,12 @@ const browser = await chromium.launch({
 })
 try {
   for (const [width, height] of [
+    [320, 568],
+    [640, 320],
     [320, 666],
     [1280, 720]
   ]) {
-    const page = await browser.newPage({ viewport: { width, height } })
+    const page = await browser.newPage({ hasTouch: width < 1000, viewport: { width, height } })
     const errors = []
     page.on('pageerror', (e) => {
       errors.push(e.message)
@@ -55,7 +57,56 @@ try {
       await page.screenshot({ path: resolve(dir, label + width + '.png') })
       if (issues.length) errors.push([label, issues])
     }
+    await check('home' + height)
+    const launch = page.locator('#launch')
+    const overlap = async (a, b) => {
+      const A = await page.locator(a).boundingBox(),
+        B = await page.locator(b).boundingBox()
+      assert.ok(
+        A.y + A.height <= B.y || B.y + B.height <= A.y || A.x + A.width <= B.x || B.x + B.width <= A.x,
+        a + ' overlaps ' + b + ' at ' + width + 'x' + height
+      )
+    }
+    await overlap('#launch', 'nav')
+    await overlap('#launch', '#track')
+    await launch.focus()
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('#briefing')
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.do), 'start')
+    await check('briefing' + height)
+    await esc()
+    assert.ok(await launch.evaluate((b) => b === document.activeElement))
+    await launch.click()
+    await page.click('#modal [data-do=start]')
+    await page.waitForSelector('#hud:visible')
+    await check('hud' + height)
+    if (width < 1000) await overlap('#driving', '#power')
+    await esc()
+    await click('home')
+    const title = await page.locator('#title').textContent()
+    await click('next')
+    await page.reload()
+    await page.waitForSelector('#lobby:visible')
+    assert.notEqual(await page.locator('#title').textContent(), title)
+    assert.ok((await launch.textContent()).includes(title))
+    await launch.click()
+    await page.waitForSelector('#hud:visible')
+    assert.equal(await page.locator('#lapInfo').textContent(), title)
+    await esc()
+    await click('home')
+    await page
+      .locator('#title')
+      .evaluate((el) => (el.textContent = 'Überlange Streckenbezeichnung '.repeat(5)))
+    await overlap('#launch', '#track')
     await click('atlas')
+    await check('atlas' + height)
+    if (height === 320 || height === 568) {
+      assert.deepEqual(errors, [])
+      console.log('Passed start at', width, height)
+      await page.close()
+      continue
+    }
+
     assert.equal(await page.locator('[data-do=pick]').count(), 100)
     await page.selectOption('#worldFilter', '11')
     await check('world')

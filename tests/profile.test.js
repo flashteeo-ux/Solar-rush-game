@@ -92,3 +92,12 @@ test('race clock displays milliseconds and rolls over at the minute', () => {
   assert.equal(formatTime(0.007), '00:00,007')
   assert.equal(formatTime(null), '––:––,–––')
 })
+
+test('last driven track is independent of menu selection and rejects malformed imports', (t) => {
+  for (const lastTrack of [0, 99, -1, 100, 3.5, '4', {}, null]) {
+    storage(t, { index: 5, lastTrack })
+    const p = loadProfile()
+    assert.equal(p.index, 5)
+    assert.equal(p.lastTrack, lastTrack === 0 || lastTrack === 99 ? lastTrack : null)
+  }
+})

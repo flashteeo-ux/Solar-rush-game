@@ -19,7 +19,9 @@ const action = (name, text, primary = false, i = '') =>
   `<button data-do="${name}" class="strip ${primary ? 'primary' : ''}">${i ? icon(i) : ''}${text}</button>`
 const closeButton =
   '<button data-do="back" class="close" aria-label="Zurück">' + icon('close') + '</button>'
+let opener
 export function dialog(name, body, close = true, eyebrow = 'Solar Rush') {
+  if (modal.hidden) opener = document.activeElement
   modal.hidden = false
   for (const e of ['#lobby', '#hud', '#garage', '#top']) $(e).inert = true
   contents.innerHTML =
@@ -38,6 +40,8 @@ export function closeDialog() {
   modal.hidden = true
   contents.innerHTML = ''
   for (const e of ['#lobby', '#hud', '#garage', '#top']) $(e).inert = false
+  if (opener?.isConnected) opener.focus({ preventScroll: true })
+  opener = null
 }
 export function pauseScreen(g) {
   dialog(

@@ -6,6 +6,12 @@
 
 ![Velocity Bay](docs/solar-rush.png)
 
+## Erster Rennlauf
+
+Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. Öffne die Karte für eine kurze Einführung oder wähle direkt **Rennen starten**. Die vollständige Steuerung findest du jederzeit über das Gamepad-Symbol im Menü.
+
+**Weiterfahren** startet die zuletzt gefahrene reguläre Strecke von der Startlinie im aktuell gewählten Rennen oder Zeitfahren. Durchblättern ändert diesen Schnellzugriff nicht. Online-Räume, Spezialregeln und Zwischenstände werden dabei nicht wiederhergestellt. Tagessprints, Verfolgungen und eigene Kurse ersetzen den gespeicherten Kurs nicht.
+
 ## Spielen ohne Internet
 
 Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-7.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-7.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.

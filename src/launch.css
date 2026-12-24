@@ -1,0 +1,149 @@
+#launch {
+  position: absolute;
+  left: var(--side);
+  bottom: 3.7dvh;
+  width: min(39vw, 52dvh);
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 0.5em 0.95em;
+  gap: 0.6em;
+  background: linear-gradient(110deg, #101227f7, #17172deb);
+  border-left: 3px solid var(--ice);
+  box-shadow: 0 4px 18px #07091955;
+  font:
+    600 clamp(12px, min(1.2vw, 1.95dvh), 20px)/1.25 Barlow,
+    sans-serif;
+  text-transform: none;
+  color: white;
+}
+#launch:hover {
+  background: #202643;
+}
+#launch span {
+  min-width: 0;
+}
+#launch strong {
+  display: block;
+  font: italic 800 1.2em var(--sport);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ice);
+}
+#launch small {
+  display: block;
+  font-size: 1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#launch [data-i] {
+  font-size: 1.5em;
+  color: var(--gold);
+  flex: none;
+}
+#title,
+.courseHead strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#briefing {
+  display: grid;
+  gap: 0.55em;
+  margin: 1em 0;
+}
+#briefing div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  background: #ffffff0d;
+  padding: 0.65em 0.8em;
+}
+#briefing b {
+  color: var(--ice);
+  text-align: right;
+}
+@media (max-aspect-ratio: 49/50) {
+  #launch {
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: max(42dvh, calc(28.8dvh + 83px));
+    width: min(91vw, 55dvh);
+    font-size: clamp(12px, 1.85dvh, 18px);
+  }
+  #launch small {
+    white-space: normal;
+  }
+  nav .strip.primary {
+    grid-column: 1/-1;
+    height: max(44px, 6.6dvh);
+  }
+  nav .strip.onlineBtn {
+    grid-column: 1/-1;
+    height: max(34px, 4.95dvh);
+    font-size: min(4.6vw, 2.3dvh);
+  }
+
+  nav .strip:nth-child(n + 3) {
+    font-size: min(4.25vw, 2.3dvh);
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 49/50) {
+  #launch {
+    bottom: 2dvh;
+    min-height: 36px;
+    width: 44vw;
+    font-size: clamp(10px, 3dvh, 13px);
+    padding: 0.3em 0.65em;
+  }
+}
+@media (max-width: 760px), (max-height: 490px) {
+  .touch #hints,
+  .touch #radar,
+  .touch #hud.simple #lapInfo {
+    display: none;
+  }
+  .touch #hud #speed strong {
+    font-size: clamp(22px, 6.8vmin, 32px);
+  }
+  .touch #power b {
+    font-size: 13px;
+  }
+  .touch #hud #energy {
+    height: 8px;
+  }
+  .touch #pause {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .touch #driving {
+    bottom: max(3dvh, env(safe-area-inset-bottom));
+  }
+  .touch #driving button {
+    width: clamp(48px, 17vmin, 78px);
+  }
+  .touch #hud:not(:has(#arsenal:not([hidden]))) :is(#speed, #power) {
+    bottom: calc(max(3dvh, env(safe-area-inset-bottom)) + clamp(48px, 17vmin, 78px) + 8px);
+  }
+}
+
+@media (min-aspect-ratio: 49/50) {
+  #record {
+    left: auto;
+    right: var(--edge);
+    bottom: calc(6dvh + max(72px, 6.8vw));
+    font-size: clamp(11px, 1vw, 16px);
+    background: #111327cc;
+    padding: 4px 10px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 49/50) {
+  #record {
+    bottom: 20dvh;
+    font-size: 10px;
+  }
+}
