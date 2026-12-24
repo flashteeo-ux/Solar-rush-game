@@ -98,6 +98,7 @@ let lastHud = 0,
   lastFrame = 0,
   carry = 0,
   lastPaint = 0,
+  fastTime = 0,
   slow = 0,
   scale = 1
 const controls = {}
@@ -548,7 +549,7 @@ function garage(paint) {
 }
 function changeResolution() {
   scale = profile.quality === 2 ? 0.64 : 1
-  slow = 0
+  slow = fastTime = 0
   world.resize(scale)
 }
 function action(name, id) {
@@ -1154,10 +1155,12 @@ function frame(now, simulationOnly = false) {
     }
     turbo += ((game.player.boost ? 1 : 0) - turbo) * (1 - Math.exp(-dt * 8))
     audio.update(game.player.v / 134, game.player.boost, cmd.steer, game.player.s / game.track.length)
-    if (!game.fastView && profile.quality === 0 && scale > 0.55 && game.time > 0.5) {
-      slow = Math.max(0, slow + (dt > 0.041 ? 1 : -0.65))
-      if (slow > 12) {
-        scale = Math.max(0.55, scale - 0.15)
+    if (!game.fastView && profile.quality === 0 && game.time > 0.5) {
+      slow = scale <= 0.8 ? 0 : Math.max(0, slow + (dt > 0.041 ? 1 : -0.65))
+      fastTime = dt < 0.023 && scale < 1 ? fastTime + dt : Math.max(0, fastTime - dt * 4)
+      if ((slow > 12 && scale > 0.8) || fastTime > 3) {
+        scale = fastTime > 3 ? Math.min(1, scale + 0.1) : Math.max(0.8, scale - 0.1)
+        fastTime = 0
         world.resize(scale)
         slow = 0
       }

@@ -6,6 +6,16 @@
 
 ![Velocity Bay](docs/solar-rush.png)
 
+## Neue Modelle und Lackierungen
+
+| Manta | Kestrel |
+| --- | --- |
+| ![Manta](docs/manta.png) | ![Kestrel](docs/kestrel.png) |
+| **Hammerhead** | **Spectre** |
+| ![Hammerhead](docs/hammerhead.png) | ![Spectre](docs/spectre.png) |
+
+Die WebGL-Ansicht behält die Rümpfe und Anbauteile im gesamten sichtbaren Feld bei. Mit der Entfernung verblassen die Schatten und der Lichtschein auf der Strecke. Für volle Auflösung wähle **Einstellungen → Auflösung → Hoch**. Auf langsamer Hardware kann das die Bildrate senken. Im automatischen Modus kann das Online-Raketenrennen auf eine vereinfachte Ansicht wechseln. Die Werkstatt ist lokal, andere Spieler sehen keine synchronisierten Sonderlackierungen.
+
 ## Neu in 8.0
 
 Wähle zuerst eine Strecke und öffne **Spielmodi → Sturmserie**. In der Einzelspieler-Serie beginnt jeden UTC-Monat eine neue Saison. Sechs Kapitel führen von Bronze bis Legende. Deine Rivalen wechseln mit dem Rang. Ab 20, 50, 90, 140 und 200 Punkten gibt es jeweils 150 Credits. Nur dein bestes Ergebnis je Strecke zählt. Der Saisonrang wird im Profil gespeichert und ist unabhängig von der Online-Rangliste.
@@ -134,7 +144,7 @@ Mit **C** wechselst du zwischen Nahansicht, weiter Kamera und Cockpit. Unter **P
 
 ## Hangar und Streckeneditor
 
-Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 50 weitere Designs. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
+Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 80 weitere Designs. Unter **Hangar → Werkstatt → Modell** wählst du zusätzlich Manta, Kestrel, Hammerhead oder Spectre. Die vier Rümpfe übernehmen die Fahreigenschaften des gewählten Gleiters. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
 
 Unter **Spielmodi → Streckeneditor** wählst du eine der 100 Vorlagen. Die Streckenform bleibt erhalten. Setze mit **Turbo**, **Barriere** und **Löschen** die Felder pro Spur. Ein neuer Startwert verteilt sie neu. Bis zu 50 Änderungen lassen sich zurücknehmen. **Speichern** sichert den Entwurf im Browser. Mit **Kopieren** und **Importieren** kannst du den Code weitergeben. **Testflug** startet ohne Wertung.
 

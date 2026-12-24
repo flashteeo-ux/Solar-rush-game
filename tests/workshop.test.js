@@ -3,10 +3,10 @@ import { strict as assert } from 'node:assert'
 import { Group, MeshBasicMaterial } from 'three'
 import { customParts } from '../src/bodykits.js'
 import { liveries, readWorkshop } from '../src/workshop.js'
-test('Fifty named finishes can be customized independently of one another', () => {
-  assert.equal(liveries.length, 50)
-  assert.equal(new Set(liveries.map((p) => p.name)).size, 50)
-  assert.equal(new Set(liveries.map((p) => p.colors.join('/'))).size, 50)
+test('Eighty named finishes can be customized independently of one another', () => {
+  assert.equal(liveries.length, 80)
+  assert.equal(new Set(liveries.map((p) => p.name)).size, 80)
+  assert.equal(new Set(liveries.map((p) => p.colors.join('/'))).size, 80)
   for (const [preset, finish] of liveries.entries()) {
     const profile = readWorkshop({ enabled: true, preset, number: 99, engine: 1, wing: 2 })
     assert.deepEqual(profile.colors, finish.colors)
@@ -21,7 +21,8 @@ test('Invalid garage settings use safe stock values', () => {
   const bad = {
     wing: -1,
     engine: 3,
-    preset: 50,
+    preset: 80,
+    airframe: 5,
     enabled: 1,
     number: '07',
     colors: ['bad', '#123', null, '#fffffx']
@@ -60,4 +61,27 @@ test('Optional wing and nozzle meshes use finite geometry, mirror evenly and are
     assert.equal(g.boundingBox.min.x, -g.boundingBox.max.x)
     assert.ok(g.boundingBox.max.x < 3.3)
   })
+})
+
+test('Four new airframes have separate, mirrored meshes and survive profile import', () => {
+  const model = new Group()
+  const equip = customParts(model, {})
+  for (let airframe = 1; airframe <= 4; airframe++) {
+    const setup = readWorkshop({ enabled: true, preset: 79, airframe })
+    assert.equal(readWorkshop(JSON.parse(JSON.stringify(setup))).airframe, airframe)
+    equip(setup)
+    const visible = model.children.filter((c) => c.visible)
+    assert.equal(visible.length, 1)
+    assert.equal(visible[0].name, 'hull' + airframe)
+    visible[0].traverse((o) => {
+      if (!o.isMesh) return
+      const g = o.geometry
+      g.computeBoundingBox()
+      assert.ok(g.attributes.position.array.every(Number.isFinite))
+      assert.ok(g.attributes.normal.array.every(Number.isFinite))
+      assert.equal(g.boundingBox.min.x, -g.boundingBox.max.x)
+    })
+  }
+  equip(null)
+  assert.ok(model.children.every((c) => !c.visible))
 })

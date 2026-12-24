@@ -50,9 +50,40 @@ export const liveries = [
   ['Nomad', 'b9a787', '59584f', '214b41', 'fcdf96'],
   ['Toxic', 'baec27', '311b5c', 'd468e4', '8ffe00'],
   ['Starlight', '51469c', 'dfd9fa', 'f8a54a', 'b478ff'],
-  ['Phoenix', 'ffb318', 'c01932', 'fff8cb', 'ff6125']
+  ['Phoenix', 'ffb318', 'c01932', 'fff8cb', 'ff6125'],
+  ['Icebreaker', 'e3fbff', '203454', '00cdd2', 'ff7344'],
+  ['Night Orchid', '211336', '593da2', 'ff88bb', 'de61ff'],
+  ['Redline', 'c60321', '1c1b21', 'faf9ec', 'ff4100'],
+  ['Deep Space', '101428', '323f56', 'ceb16f', '76faff'],
+  ['Quicksilver', 'a8b7c8', '303645', 'f5edff', '52aaff'],
+  ['Sundown', 'f65b4b', '45253d', 'ffb83e', 'ff2659'],
+  ['Lime Wire', 'c6ff00', '0a3030', 'e8ffdf', '63ff37'],
+  ['Royal Flush', '5427bc', '250932', 'ebbb59', 'fff894'],
+  ['Glacier Bay', '377699', 'b2faf4', 'fff6ce', '0cf5ff'],
+  ['Tokyo Signal', 'ff1866', '1d1d49', '52ffec', 'ff38af'],
+  ['Violet Storm', '6c48ff', '292848', 'bdf8ff', 'b478ff'],
+  ['Amber Dawn', 'fda800', '42200e', 'ffeab0', 'ffd431'],
+  ['Desert Fox', 'c49b63', '493938', 'ff5b14', 'ffa942'],
+  ['Blue Steel', '305484', '141a21', '8cabce', '379cff'],
+  ['Mint Circuit', '82ffcb', '124749', 'fcfff1', '46ffe7'],
+  ['Borealis', '101b3a', '203885', 'd6fcff', '15bdf5'],
+  ['White Tiger', 'faf8f2', '262934', 'f4741a', 'facc58'],
+  ['Copperhead', 'b55b26', '262737', '51d2cc', 'ff6221'],
+  ['Black Cherry', '4b0025', '201927', 'fd6d81', 'ff033d'],
+  ['Dragonfly', '0a7373', '132233', 'c7ff44', '57ffa4'],
+  ['Abyss', '111827', '0f334d', '28a7ed', '2255ff'],
+  ['Solar Crown', 'ffc430', 'fdf6e4', '572d14', 'fff81c'],
+  ['Ultraviolet', '931bff', '171441', '32fcf7', 'ed38ff'],
+  ['Inferno', 'f43310', '3d1117', 'f9be0d', 'ff512c'],
+  ['Sea Glass', '4bd2cc', 'e8fff5', '1d6493', '53ceff'],
+  ['Snow Leopard', 'eaefff', '61677b', '13192e', '66ffff'],
+  ['Tangerine', 'ff7639', '21294e', 'e3e7fa', 'ff9045'],
+  ['Racing Jade', '005f44', '012d35', 'ddbe76', 'a4ffb7'],
+  ['Lunar Pearl', 'b2a6cc', '352f4b', 'ffdae5', 'dca0ff'],
+  ['Pulsar GT', 'ffce14', '150f28', 'ff285c', '34faff']
 ].map(([name, ...colors]) => ({ name, colors: colors.map((hex) => '#' + hex) }))
 
+export const airframes = ['Serie', 'Manta', 'Kestrel', 'Hammerhead', 'Spectre']
 const wings = ['Serie', 'Delta', 'Vektor']
 const engines = ['Serie', 'Impuls', 'Turbine']
 const range = (n, length, fallback = 0) => (Number.isInteger(n) && n >= 0 && n < length ? n : fallback)
@@ -65,6 +96,7 @@ export function readWorkshop(value) {
       const custom = value?.colors?.[i]
       return typeof custom === 'string' && /^#[0-9a-f]{6}$/i.test(custom) ? custom.toLowerCase() : color
     }),
+    airframe: range(value?.airframe, airframes.length),
     wing: range(value?.wing, wings.length),
     engine: range(value?.engine, engines.length),
     number: range(value?.number, 100, 7)
@@ -80,7 +112,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
   const button = document.createElement('button')
   button.id = 'tune'
   button.type = 'button'
-  button.textContent = 'Werkstatt · 50 Designs'
+  button.textContent = 'Werkstatt · Modelle & ' + liveries.length + ' Designs'
   garage.querySelector('[data-do=back]').before(button)
   const caption = garage.querySelector('p')
   const heading = garage.querySelector('h2')
@@ -109,6 +141,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     editor.id = 'workshop'
     editor.innerHTML = `
       <small>Werkstatt · <span id="workStatus"></span></small>
+      <label class="airframe">Modell<select name="airframe">${options(airframes)}</select></label>
       <div class="presetBar">
        <button aria-label="Vorheriges Design" data-skip="-1">‹</button>
        <select name="preset" aria-label="Design">${options(liveries.map(({ name }, i) => digits(i + 1) + ' · ' + name))}</select>
@@ -134,7 +167,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     const field = (name) => query('[name=' + name + ']')
     const channelInputs = [...editor.querySelectorAll('input')]
     function refresh() {
-      for (const id of ['preset', 'wing', 'engine', 'number']) field(id).value = setup[id]
+      for (const id of ['preset', 'airframe', 'wing', 'engine', 'number']) field(id).value = setup[id]
       channelInputs.forEach((input, i) => (input.value = setup.colors[i]))
       query('#workStatus').textContent = setup.enabled ? 'Aktiv' : 'Serie aktiv'
       query('#stock').textContent = setup.enabled ? 'Serienlack verwenden' : 'Design aktivieren'
@@ -154,7 +187,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
       skip.onclick = () => setPreset(setup.preset + Number(skip.dataset.skip))
     }
     field('preset').onchange = () => setPreset(Number(field('preset').value))
-    for (const key of ['wing', 'engine', 'number']) {
+    for (const key of ['airframe', 'wing', 'engine', 'number']) {
       field(key).onchange = () => {
         setup[key] = Number(field(key).value)
         apply()

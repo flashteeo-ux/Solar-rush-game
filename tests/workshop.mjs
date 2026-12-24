@@ -37,6 +37,7 @@ try {
     click('#tune')
     click('[data-skip="-1"]')
     for (const [key, value] of [
+      ['airframe', 4],
       ['engine', 2],
       ['wing', 1],
       ['number', 42]
@@ -51,7 +52,8 @@ try {
   })
   const check = () => p.evaluate(() => JSON.parse(localStorage.getItem('solar-rush-profile-1')).workshop)
   const setup = await check()
-  assert.equal(setup.preset, 49)
+  assert.equal(setup.preset, 79)
+  assert.equal(setup.airframe, 4)
   assert.equal(setup.colors[0], '#00cdea')
   assert.equal(setup.number, 42)
   assert.equal(setup.enabled, true)

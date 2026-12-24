@@ -111,7 +111,7 @@ export async function createWorld(canvas) {
       previousPaint = late = 0
     }
     if (race.fastView && race.online?.rockets && race.combat) {
-      fastView ??= createFastView(canvas)
+      fastView ??= createFastView(canvas, ships)
       fastView.show()
       fastView.draw(race, course)
       return
@@ -200,17 +200,13 @@ export async function createWorld(canvas) {
       for (let i = 1; i < ships.length; i++) ships[i].paint((paintId + 1 + ((i - 1) % 5)) % 6)
       lastTeam = false
     }
-    const nearby = race.enemies
-      .filter((e) => visible(e) && e.s < p.s + 48)
-      .sort((a, b) => a.s - b.s)
-      .slice(0, quality < 0.7 ? 2 : 4)
     for (let i = 1; i < ships.length; i++) {
       const enemy = race.enemies[i - 1]
       ships[i].group.visible = !!enemy && visible(enemy)
       if (ships[i].group.visible) {
         enemy.police = !!race.pursuit
         ships[i].kit(enemy.kit ?? i % 3)
-        ships[i].position(enemy, course, t, 0, 0, false, nearby.includes(enemy))
+        ships[i].position(enemy, course, t, 0, 0, false, enemy.s - p.s)
       }
     }
     ghost(race, menu, course)

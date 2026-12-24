@@ -296,6 +296,149 @@ export function customParts(model, materials) {
       )
       add(finish, g)
     }
+    if (id.startsWith('hull')) {
+      const n = Number(id.slice(-1)) - 1
+      // Cross sections (z, half-width, spine, keel) form a faceted monocoque.
+      const nose = [-3.35, -4.12, -2.88, -3.74][n]
+      const beam = [1.21, 0.83, 1.32, 0.95][n]
+      const shell = (finish, sections) => {
+        const coords = []
+        const rings = sections.map(([z, w, h, l]) => [
+          [0, h, z],
+          [w * 0.66, h - 0.04, z],
+          [w, (h + l) * 0.5, z],
+          [w * 0.72, l, z],
+          [0, l, z]
+        ])
+        for (let i = 1; i < rings.length; i++) {
+          const a = rings[i - 1],
+            b = rings[i]
+          for (let j = 0; j < 4; j++)
+            coords.push(...a[j], ...b[j], ...a[j + 1], ...a[j + 1], ...b[j], ...b[j + 1])
+        }
+        for (const [ring, front] of [
+          [rings[0], true],
+          [rings.at(-1), false]
+        ])
+          for (let j = 1; j < 4; j++)
+            coords.push(...ring[0], ...ring[front ? j : j + 1], ...ring[front ? j + 1 : j])
+        const g = new T.BufferGeometry()
+        g.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+        add(finish, g)
+      }
+      shell('Vermilion', [
+        [nose, 0.12, 0.08, -0.14],
+        [-1.58, beam * 0.7, 0.34, -0.36],
+        [0.28, beam, 0.55, -0.49],
+        [1.02, 0.93, 0.55, -0.43],
+        [2.38, 0.74, 0.55, -0.28],
+        [2.86, 0.54, 0.14, -0.13]
+      ])
+      shell('Titanium', [
+        [-2.15, 0.12, 0.31, 0.1],
+        [-0.46, 0.71, 0.94, 0.22],
+        [0.64, 0.59, 0.76, 0.32],
+        [1.02, 0.36, 0.59, 0.36]
+      ])
+      shell('Canopy', [
+        [-2.12, 0.1, 0.34, 0.24],
+        [-0.46, 0.67, 1.01, 0.34],
+        [0.59, 0.56, 0.82, 0.48],
+        [0.96, 0.31, 0.61, 0.49]
+      ])
+      const plan = [
+        [
+          [0.53, -1.96],
+          [2.94, -0.21],
+          [3.21, 1.35],
+          [2.41, 2.18],
+          [1.32, 1.53],
+          [0.52, 1.18]
+        ],
+        [
+          [0.44, -0.91],
+          [1.13, -0.43],
+          [2.96, 2.39],
+          [3, 3.13],
+          [1.04, 2.12],
+          [0.52, 1.41]
+        ],
+        [
+          [0.55, -2.21],
+          [2.92, -2.67],
+          [2.96, -1.46],
+          [1.91, -0.71],
+          [2.45, 2.07],
+          [0.58, 1.51]
+        ],
+        [
+          [0.51, -1.73],
+          [1.73, -0.48],
+          [2.94, -2.09],
+          [2.79, 0.56],
+          [1.71, 2.17],
+          [0.56, 1.82]
+        ]
+      ][n]
+      const slope = [0.03, 0.23, 0.02, 0.32][n]
+      wing('Carbon', plan, 0.1, 0.29, slope)
+      const inset = (k) => plan.map(([x, z]) => [1.62 + (x - 1.62) * k, z * k])
+      wing('Amber', inset(0.97), 0.147, 0.05, slope)
+      wing('Porcelain', inset(0.88), 0.197, 0.05, slope)
+      wing('Vermilion', inset(0.67), 0.242, 0.05, slope)
+      function tube(mat, z, len, front, rear) {
+        const g = new T.CylinderGeometry(rear, front, len, n === 2 ? 8 : 16)
+        add(
+          mat,
+          g
+            .rotateX(Math.PI / 2)
+            .scale(1, 0.84, 1)
+            .translate(1.15, -0.04, z)
+        )
+      }
+      tube('Carbon', 0.37, 3.85, 0.28, 0.66)
+      tube('Porcelain', 0.68, 2.56, 0.39, 0.7)
+      tube('Amber', 1.92, 0.16, 0.72, 0.71)
+      tube('Vermilion', 2.21, 0.43, 0.71, 0.67)
+      tube('Titanium', 2.6, 0.36, 0.68, 0.62)
+      tube('Carbon', 2.81, 0.08, 0.6, 0.59)
+      tube('Plasma', 2.86, 0.04, 0.5, 0.5)
+      tube('Core', 2.89, 0.03, 0.36, 0.36)
+      for (const [z, r] of [
+        [2.41, 0.68],
+        [2.72, 0.63],
+        [2.87, 0.54]
+      ])
+        add('Plasma', new T.TorusGeometry(r, 0.026, 6, 20).scale(1, 0.84, 1).translate(1.15, -0.04, z))
+      for (let i = 0; i < 5; i++)
+        add(
+          'Carbon',
+          new T.BoxGeometry(0.35, 0.055, 0.085).translate(1.15, 0.488 + i * 0.012, 1.06 + i * 0.145)
+        )
+      const finHeight = [0.48, 1.14, 0.76, 1.34][n]
+      function fin(mat, x, size) {
+        const path = new T.Shape(
+          [
+            [0, 0],
+            [0.89, finHeight],
+            [1.24, finHeight],
+            [1.02, 0.12],
+            [1.17, 0]
+          ].map(([z, y]) => new T.Vector2(z * size, y * size))
+        )
+        const g = new T.ExtrudeGeometry(path, { depth: 0.066, bevelEnabled: false })
+        add(
+          mat,
+          g
+            .rotateY(-Math.PI / 2)
+            .rotateZ(-0.31)
+            .translate(x, 0.31, 1.08)
+        )
+      }
+      fin('Amber', 1.35, 1)
+      fin('Vermilion', 1.37, 0.9)
+      fin('Plasma', 1.39, 0.62)
+    }
     if (id === 'wing1') {
       const outline = [
         [1.28, -0.62],
@@ -437,10 +580,12 @@ export function customParts(model, materials) {
     model.add(assembly)
   }
   return function equip(workshop) {
+    const hull = 'hull' + (workshop?.airframe || 0)
+    if (workshop?.airframe && !assemblies.has(hull)) build(hull)
     const wing = 'wing' + (workshop?.wing || 0)
     const engine = 'engine' + (workshop?.engine || 0)
     if (workshop?.wing && !assemblies.has(wing)) build(wing)
     if (workshop?.engine && !assemblies.has(engine)) build(engine)
-    for (const [id, part] of assemblies) part.visible = id === wing || id === engine
+    for (const [id, part] of assemblies) part.visible = id === hull || id === wing || id === engine
   }
 }

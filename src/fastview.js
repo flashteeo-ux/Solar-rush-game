@@ -1,7 +1,7 @@
 // Project the same centreline, ramp heights and loop tangents on the CPU
 // when WebGL is software-rendered. Rendering never advances the simulation.
 import { lanes } from './race.js'
-export function createFastView(canvas) {
+export function createFastView(canvas, ships) {
   const screen = document.createElement('canvas')
   screen.id = 'fastRace'
   screen.style.cssText =
@@ -18,7 +18,7 @@ export function createFastView(canvas) {
     scale,
     previousFrame,
     misses = 0,
-    budget = 680
+    budget = 800
   const samples = new Map()
   // Cache fixed road samples only. The vehicles and camera remain continuous.
   function sample(course, s) {
@@ -48,14 +48,14 @@ export function createFastView(canvas) {
       previousCourse = course
       previousFrame = 0
       misses = 0
-      budget = 680
+      budget = 800
       width = 0
     }
     const w = innerWidth,
       h = innerHeight
     // Scale the scenery only. Keep the DOM controls at native resolution.
     const now = performance.now()
-    if (previousFrame && budget > 480) {
+    if (previousFrame && budget > 600) {
       misses = Math.max(0, misses + (now - previousFrame > 24 ? 1 : -0.025))
       if (misses >= 4) {
         budget -= 100
@@ -223,7 +223,8 @@ export function createFastView(canvas) {
           ctx.translate(b.x, b.y)
           ctx.scale(b.k, b.k)
           ctx.rotate(-r.roll)
-          const tint = i ? ['#71eabb', '#b288ff', '#fcd531', '#53cdff'][i % 4] : '#ff5324'
+          const [tint, body, accent, glow] = ships[i].finish
+          const hull = ships[i].airframe
           ctx.fillStyle = '#06051866'
           ctx.beginPath()
           ctx.ellipse(0, 0.95, 2.54, 0.38, 0, 0, Math.PI * 2)
@@ -251,17 +252,24 @@ export function createFastView(canvas) {
             -1.85,
             0.76
           )
-          poly('#eef4ff', -2.5, -0.04, 0, -1.07, 2.5, -0.04, 0, 0.44)
+          poly(body, -2.5, -0.04, 0, -1.07, 2.5, -0.04, 0, 0.44)
           poly('#172951', -1, -0.35, 0, -1, 1, -0.35, 0, -0.11)
           poly('#3896c6', -0.85, -0.38, 0, -0.91, 0.52, -0.51, 0, -0.62)
-          poly('#ffba3f', -0.62, 0.43, 0.62, 0.43, 0.47, 0.55, -0.47, 0.55)
+          poly(accent, -0.62, 0.43, 0.62, 0.43, 0.47, 0.55, -0.47, 0.55)
           for (const d of [-1, 1]) {
-            poly(tint, d * 0.37, 0.05, d * 2.13, -0.36, d * 2.5, -1.17, d * 2.7, 0.14, d * 1.6, 0.52)
+            if (hull) {
+              const tip = [0, 3.21, 3, 2.96, 2.94][hull] * d
+              const rise = [0, -0.26, 0.22, -1.26, -1.56][hull]
+              poly(tint, d * 0.4, 0.04, d * 1.6, -0.47, tip, rise, tip, 0.24, d * 1.23, 0.52)
+              poly(accent, d * 1.37, -0.22, tip, rise, tip, rise + 0.14)
+              poly(body, d * 1.05, -0.16, d * 1.68, -[0, 0.85, 1.68, 1.21, 1.9][hull], d * 1.9, -0.16)
+            } else
+              poly(tint, d * 0.37, 0.05, d * 2.13, -0.36, d * 2.5, -1.17, d * 2.7, 0.14, d * 1.6, 0.52)
             poly('#fffc', d * 1.7, -0.18, d * 1.88, -0.25, d * 2.2, 0.22, d * 2, 0.3)
             poly('#180f2a', d * 1.15, 0.25, d * 2, 0.19, d * 2.33, 0.65, d * 1, 0.65)
-            dot('#00dfff40', d * 1.6, 0.37, 0.61)
-            poly('#3bfdff99', d * 1.38, 0.45, d * 1.94, 0.45, d * 1.98, r.boost ? 2.1 : 1)
-            dot('#19ecff', d * 1.6, 0.37, 0.36)
+            dot(glow + '40', d * 1.6, 0.37, 0.61)
+            poly(glow + '99', d * 1.38, 0.45, d * 1.94, 0.45, d * 1.98, r.boost ? 2.1 : 1)
+            dot(glow, d * 1.6, 0.37, 0.36)
             dot('white', d * 1.6, 0.37, 0.22)
           }
           if (r === g.combat.target) {
