@@ -39,6 +39,8 @@ export function reconcile(g, data, me, packet) {
   const a = me.arsenal
   // Restore server physics and replay only inputs the server hasn't processed.
   // In particular a late missile can invalidate a predicted finish.
+  const oldS = g.player.s + (c.offsetS || 0),
+    oldX = g.player.x + (c.offsetX || 0)
   const { player, marks, ...state } = data.snapshot
   if (marks) restoreMarks(g.layout, marks)
   Object.assign(g.player, player)
@@ -50,6 +52,9 @@ export function reconcile(g, data, me, packet) {
   } finally {
     g.emit = emit
   }
+  // Smooth small corrections only in the camera and ship, never in physics.
+  c.offsetS = Math.abs(oldS - g.player.s) < 16 && !g.player.finish ? oldS - g.player.s : 0
+  c.offsetX = Math.abs(oldX - g.player.x) < 4 && !g.player.finish ? oldX - g.player.x : 0
   if (a.fired > c.fired && !c.pendingShot) emit('fire')
   if (a.shieldEnd > c.shieldEnd && !c.pendingShield) emit('shield')
   if (c.pendingShot?.start <= me.tick) c.pendingShot = null

@@ -142,12 +142,16 @@ try {
         await wait(15)
         continue
       }
-      const inputs = Array.from(
-        { length: end - from },
-        (_, j) => 100 | 1024 | ((from + j + 60 * i) % 500 < 120 ? 256 : 0)
-      )
+      const inputs = Array.from({ length: end - from }, (_, j) => {
+        const tick = from + j
+        const power = tick === 0 ? 4 + i : tick === 2400 && i < 3 ? 11 + i : 0
+        return 100 | 1024 | (power << 12) | ((tick + 60 * i) % 500 < 120 ? 256 : 0)
+      })
       const d = await post(key, 'drive', { inputs, from })
       const me = d.players.find((p) => p.id === d.id)
+      for (const tick of i < 3 ? [0, 2400] : [0]) {
+        if (from <= tick && me.tick > tick) assert.equal(me.p.cooldown, 2161 - (me.tick - tick))
+      }
       if (me.finish) return me.arsenal.fired
       from = me.tick
       await wait(130)

@@ -1,6 +1,6 @@
 # Solar Rush 8.0 · Storm
 
-[Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
+[Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-8.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
@@ -8,7 +8,14 @@
 
 ## Upgrades im Rennen
 
-Alle Piloten haben Zugriff auf drei Fähigkeiten. Drücke die Zahlentaste oder tippe auf die entsprechende Schaltfläche im Rennen. Jede Aktivierung startet eine gemeinsame Abklingzeit von 18 Sekunden. Im Multiplayer prüft der Server die Eingaben. Auf dem Controller entsprechen die Tasten dem Xbox-Layout.
+Unter **Einstellungen → Fähigkeiten** belegst du drei Plätze mit einer Auswahl aus 13 Fähigkeiten. Wähle zuerst die Taste, dann die Fähigkeit. Bereits belegte Fähigkeiten tauschen die Plätze. Die Auswahl bleibt lokal gespeichert.
+
+- **Nachbrenner** aktiviert den Turbo für 2,8 Sekunden. **Reaktor** ermöglicht 6 Sekunden Turbo ohne Energieverbrauch. **Katapult** beschleunigt sofort auf rund 540 km/h.
+- **Magnet** sammelt 6 Sekunden lang Turbofelder quer über die Strecke. **Verstärker** verdoppelt 7 Sekunden lang Energie und Turbodauer neuer Felder.
+- **Panzer** schützt 5 Sekunden vor Schäden. **Leitplanke** lässt dich 8 Sekunden verlustfrei abprallen. **Reparatur** beendet einen Aufprall und stellt Fahrt und Stabilität wieder her.
+- **Präzision** reduziert 6 Sekunden lang Kurvendrift. **Spurpilot** steuert 5 Sekunden zur nächsten freien Spur, solange du nicht selbst lenkst.
+
+Die Tabelle zeigt die Standardbelegung. Drücke die Zahlentaste oder tippe auf die entsprechende Schaltfläche im Rennen. Jede Aktivierung startet eine gemeinsame Abklingzeit von 18 Sekunden. Im Multiplayer prüft der Server die Eingaben. Auf dem Controller entsprechen die Tasten dem Xbox-Layout.
 
 | Taste | Controller | Wirkung |
 | --- | --- | --- |

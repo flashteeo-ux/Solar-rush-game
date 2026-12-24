@@ -13,7 +13,7 @@ test('Registration codes tolerate formatting but reject truncation and invalid i
 })
 test('Overlapping requests do not rewind progress after reordering', () => {
   const link = new DriveWindow()
-  assert.equal(link.period(true), 130)
+  assert.equal(link.period(true), 100)
   const one = link.send(0),
     two = link.send(130)
   assert.equal(link.receive(two, 550, 31, 0), true)
@@ -66,5 +66,14 @@ test('steady high latency allows faster snapshots, jitter restores conservative 
   assert.equal(link.capacity(), 3)
   assert.equal(link.capacity(true), 4)
   link.receive(link.send(1800), 3000, 6, 5)
+  assert.equal(link.capacity(), 2)
+})
+test('stable links ramp up gradually and keep an emergency slot', () => {
+  const link = new DriveWindow()
+  for (let i = 1; i <= 12; i++) link.receive(link.send(i * 100), 380, i, i - 1)
+  assert.equal(link.capacity(), 4)
+  assert.equal(link.capacity(true), 5)
+  assert.equal(link.period(true), 100)
+  link.receive(link.send(1300), 2500, 13, 12)
   assert.equal(link.capacity(), 2)
 })

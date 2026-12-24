@@ -1,4 +1,4 @@
-import { modules } from './modules.js'
+import { modules, descriptions } from './modules.js'
 import './modules.css'
 import { capture, playback } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
@@ -526,7 +526,7 @@ function back() {
     return
   }
   if (overlay === 'online') online.cancel()
-  if (overlay === 'credits') {
+  if (overlay === 'abilities' || overlay === 'credits') {
     settings()
     return
   }
@@ -558,7 +558,40 @@ function changeResolution() {
   slow = fastTime = 0
   world.resize(scale)
 }
+function abilities(slot = 0) {
+  overlay = 'abilities'
+  dialog(
+    'Fähigkeiten',
+    '<p>Wähle eine Taste und dann ihre Fähigkeit. Alle teilen sich 18 s Abklingzeit.</p><div class="slots">' +
+      profile.loadout
+        .map(
+          (n, i) =>
+            `<button data-do="slot" data-id="${i}" aria-pressed="${slot === i}">${i + 1} · ${modules[n]}</button>`
+        )
+        .join('') +
+      '</div>' +
+      modules
+        .slice(1)
+        .map(
+          (m, i) =>
+            `<button class="power" data-do="assign" data-id="${i + 1}" data-slot="${slot}" aria-pressed="${profile.loadout[slot] === i + 1}"><strong>${m}</strong> ${descriptions[i + 1]}</button>`
+        )
+        .join('') +
+      '<button class="strip primary" data-do="back">Fertig</button>'
+  )
+  document.querySelectorAll('[data-do=slot]')[slot].focus()
+}
 function action(name, id) {
+  if (name === 'abilities' || name === 'slot') return abilities(name === 'slot' ? id : 0)
+  if (name === 'assign' && overlay === 'abilities') {
+    const slot = Number($('[data-do=assign]').dataset.slot)
+    const ids = profile.loadout,
+      other = ids.indexOf(id)
+    if (other >= 0) ids[other] = ids[slot]
+    ids[slot] = id
+    save(profile)
+    return abilities(slot)
+  }
   if (reelStart !== null) {
     if (['back', 'exitReel'].includes(name)) {
       reelStart = null
@@ -1033,7 +1066,13 @@ function hud() {
   const pilotState = game.player
   for (let i = 0; i < 3; i++) {
     const b = $('#modules').children[i]
-    const ticks = [pilotState.cloak, pilotState.phase, 0][i]
+    const id = profile.loadout[i]
+    if (b.dataset.power !== String(id)) {
+      b.dataset.power = id
+      b.lastChild.textContent = modules[id]
+      b.title = descriptions[id]
+    }
+    const ticks = pilotState.power === id ? pilotState.duration : 0
     const label = ticks
       ? (ticks / 120).toFixed(1) + 's'
       : pilotState.cooldown
@@ -1133,6 +1172,7 @@ function frame(now, simulationOnly = false) {
     action('exitReel')
   }
   const cmd = input.read()
+  if (cmd.module) cmd.module = profile.loadout[cmd.module - 1]
   const dt = lastFrame ? clamp((now - lastFrame) * 0.001, 0, 0.18) : 0
   lastFrame = now
   const frozen = mode === 'pause' || mode === 'finish'

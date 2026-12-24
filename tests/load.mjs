@@ -65,7 +65,7 @@ try {
         }
       )
       req.on('error', fail)
-      req.end(JSON.stringify({ op, key, track, kit, code, compact: 1, ...fields }))
+      req.end(JSON.stringify({ op, key, track, kit, code, compact: 2, ...fields }))
     })
     const d = JSON.parse(raw)
     if (op === 'drive') {
@@ -126,11 +126,13 @@ try {
           p.last = now
           assert(d.rockets && d.players.map((r) => r.id).join() === p.ids)
           const me = d.players.find((r) => r.id === d.id)
-          assert(me.tick >= p.tick && me.tick <= end && Number.isFinite(me.p.s) && !me.stale)
+          assert(
+            me.tick >= p.tick && me.tick <= end && Number.isFinite(d.snapshot.player.s) && !me.stale
+          )
           p.tick = me.tick
           p.finish = me.finish
           p.a = me.arsenal
-          if (!p.finish) await wait(Math.max(0, 130 - (performance.now() - sent)))
+          if (!p.finish) await wait(Math.max(0, 100 - (performance.now() - sent)))
         }
       } catch (e) {
         errors.push(e.message)
@@ -148,6 +150,8 @@ try {
       await wait(250)
       state = await send(group[0], 'sync')
     }
+    const totals = await send(group[0], 'sync', { compact: 0 })
+    for (const p of group) p.a = totals.players.find((r) => r.id === p.id)?.arsenal
     if (seconds >= 90) assert.equal(state.players.filter((p) => p.finish).length, 8)
     for (const p of group)
       if (p.finish) assert(state.players.some((r) => r.id === p.id && r.finish === p.finish))

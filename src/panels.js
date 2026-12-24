@@ -66,7 +66,8 @@ export function settingsScreen(p, paused) {
     'Einstellungen',
     (paused
       ? ''
-      : option('solo', 'Modus', p.solo ? 'Zeitfahren' : 'Rennen') +
+      : option('abilities', 'Fähigkeiten', 'Belegen') +
+        option('solo', 'Modus', p.solo ? 'Zeitfahren' : 'Rennen') +
         option('skill', 'KI-Stärke', skills[p.skill]) +
         (p.solo
           ? '<p>Fliege allein gegen den Geist deiner persönlichen Bestzeit.</p>'

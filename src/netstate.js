@@ -14,11 +14,11 @@ export function restoreMarks(layout, marks) {
   return layout
 }
 
-// Unit slope up to 480 ms, then coast to rest over 600 ms.
-export function predictSeconds(lag) {
-  if (lag <= 0.48) return Math.max(0, lag)
-  const t = Math.min(lag - 0.48, 0.6)
-  return 0.48 + t * (1 - t / 1.2)
+// Unit slope up to the link horizon, then coast to rest over 600 ms.
+export function predictSeconds(lag, horizon = 0.48) {
+  if (lag <= horizon) return Math.max(0, lag)
+  const t = Math.min(lag - horizon, 0.6)
+  return horizon + t * (1 - t / 1.2)
 }
 
 // Limit the number of overlapping requests. Each includes all inputs since
@@ -36,11 +36,11 @@ export class DriveWindow {
   capacity(priority = false) {
     // Add one slot only after observing a sustained, steady long round trip.
     const steady =
-      this.samples >= 5 && this.rtt > 420 && this.rtt < 1050 && this.spread < this.rtt * 0.28
-    return (steady ? 3 : 2) + Number(priority)
+      this.samples >= 5 && this.rtt > 240 && this.rtt < 1050 && this.spread < this.rtt * 0.28
+    return (steady ? (this.samples >= 10 && this.rtt > 350 ? 4 : 3) : 2) + Number(priority)
   }
   period(armed) {
-    return Math.max(armed ? 130 : 160, Math.min(650, this.rtt / this.capacity()))
+    return Math.max(armed ? 100 : 120, Math.min(650, this.rtt / this.capacity()))
   }
   send(now) {
     this.sent = now

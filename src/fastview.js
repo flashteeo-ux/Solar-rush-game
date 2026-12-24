@@ -43,7 +43,7 @@ export function createFastView(canvas, ships) {
     ctx.fillStyle = color
     ctx.fill()
   }
-  function draw(g, course) {
+  function draw(g, course, p = g.player) {
     if (previousCourse !== course) {
       samples.clear()
       previousCourse = course
@@ -109,8 +109,7 @@ export function createFastView(canvas, ships) {
       ctx.fillRect(0, h * 0.55, w, h * 0.45)
       ctx = main
     }
-    const p = g.player,
-      a = course(p.s),
+    const a = course(p.s),
       f = Math.min(h * 0.86, w * 0.95)
     const cos = Math.cos(a.flightPitch),
       sin = Math.sin(a.flightPitch)

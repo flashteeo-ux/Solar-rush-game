@@ -1,3 +1,4 @@
+import { modules } from '../src/modules.js'
 import { packId, fillGrid } from './bots.js'
 import { packMarks, restoreMarks } from '../src/netstate.js'
 import { layoutFor } from '../src/race.js'
@@ -68,7 +69,13 @@ function advance(room, me, b, now, others) {
   let tick = me.tick
   for (let i = start; i < stop && !g.player.finish; i++) {
     const n = b.inputs[i]
-    check(Number.isInteger(n) && n >= 0 && n <= 16383 && (armed || !(n & 3072)) && (n & 255) <= 200)
+    check(
+      Number.isInteger(n) &&
+        n >= 0 &&
+        n < modules.length * 4096 &&
+        (armed || !(n & 3072)) &&
+        (n & 255) <= 200
+    )
     g.step(STEP, decode(n))
     tick++
     if (armed && !g.player.finish) fight(g, me.id, tick, wallTicks, n, others, threats)
@@ -438,7 +445,8 @@ export async function raceApi(db, b, now = Date.now()) {
   const rockets = armedRoom(room)
   if (room.start && rows.some((r) => r.id === packId))
     rows = await fillGrid(rows, room, now, rockets, query, db)
-  const compact = rockets && b.compact === 1
+  const lean = b.compact === 2
+  const compact = rockets && (lean || b.compact === 1)
   let snapshot
   const clock = Math.max(0, (now - room.start) * 0.12)
   const players = rows
@@ -462,17 +470,30 @@ export async function raceApi(db, b, now = Date.now()) {
         // Keep full history in the DB for reconnecting defenders. Browsers
         // only render live shots and need their own hit count for results.
         a = {
-          ...(mine ? a : {}),
+          ...(mine
+            ? lean
+              ? {
+                  ammo: a.ammo,
+                  ready: a.ready,
+                  recharge: a.recharge,
+                  fired: a.fired,
+                  blocks: a.blocks,
+                  dodges: a.dodges
+                }
+              : a
+            : {}),
           shieldEnd,
           aim,
           shots: shots.filter((q) => q.end > clock - 12),
           events,
           landed: { [id]: landed[id] || 0 }
         }
-        if (!mine) {
-          const { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe } = p
-          p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe }
-        }
+      }
+      // Own rocket physics is already included in snapshot.
+      if (lean && mine && rockets) p = undefined
+      if ((compact || lean) && p && !mine) {
+        const { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe } = p
+        p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe }
       }
       return {
         id: row.id,

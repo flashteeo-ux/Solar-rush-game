@@ -6,7 +6,7 @@ import { raceApi } from '../server/api.js'
 import { openDB } from '../server/sqlite.js'
 import { fight, arsenal } from '../server/rockets.js'
 test('module inputs keep steering and brakes intact', () => {
-  for (let module = 0; module < 4; module++) {
+  for (let module = 0; module < 14; module++) {
     const cmd = { module, steer: 0.4, brake: true, boost: false }
     assert.deepEqual(decode(encode(cmd) | 3072), cmd)
   }
@@ -79,4 +79,48 @@ for (const rockets of [true, false])
     const p = next.players.find((r) => r.id === a.id).p
     assert.equal(p.phase, 0)
     assert.equal(p.cooldown, 2137)
+    const lean = await send('a', 'sync', start + 201, { code, compact: 2 })
+    const own = lean.players.find((r) => r.id === a.id)
+    assert.deepEqual(rockets ? lean.snapshot.player : own.p, p)
+    if (rockets) {
+      assert.equal(own.p, undefined)
+      assert.ok(JSON.stringify(lean).length < JSON.stringify(next).length)
+    }
+    await assert.rejects(
+      send('a', 'drive', start + 300, { code, from: 24, inputs: [100 | (14 << 12)] }),
+      { status: 400 }
+    )
   })
+import { readLoadout } from '../src/modules.js'
+test('loadout validation and all ten additional powers', () => {
+  assert.deepEqual(readLoadout([5, 4, 13]), [5, 4, 13])
+  for (const bad of [[1, 1, 1], [4, 5, 14], [2, '4', 6], null])
+    assert.deepEqual(readLoadout(bad), [1, 2, 3])
+  function use(module, state = {}, input = {}) {
+    const g = new Race(4, undefined, true)
+    g.energy = 0
+    Object.assign(g.player, state)
+    g.step(STEP, { module, ...input })
+    assert.equal(g.player.cooldown, 2160)
+    return g
+  }
+  assert.ok(use(4).player.boost)
+  assert.equal(use(5, { s: 104, x: 6 }).pads, 1)
+  const tank = use(6, { x: 9 })
+  assert.equal(tank.hits, 0)
+  tank.arsenal = arsenal()
+  fight(tank, 'a', 10, 10, 0, [{ arsenal: { shots: [{ target: 'a', key: 'r', end: 10 }] } }])
+  assert.equal(tank.arsenal.blocks, 1)
+  const fixed = use(7, { impact: 0.3, v: 20, vx: 5 })
+  assert.ok(!fixed.player.impact && fixed.player.v > 90)
+  assert.ok(use(8, {}, { steer: 1 }).player.vx > use(5, {}, { steer: 1 }).player.vx)
+  assert.ok(use(9, {}, { boost: true }).player.boost)
+  const rail = use(10, { x: 9 })
+  assert.ok(!rail.hits && rail.player.vx < 0)
+  assert.ok(use(11, { x: -5 }).player.vx > 0)
+  assert.ok(use(12).player.v >= 150)
+  const double = use(13, { s: 104 })
+  assert.ok(double.energy >= 60 && double.player.padTimer > 1.7)
+  for (let i = 0; i < 840; i++) double.step(STEP)
+  assert.equal(double.player.power, 0)
+})

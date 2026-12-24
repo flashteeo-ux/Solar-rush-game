@@ -57,6 +57,8 @@ const pilot = (x, s) => ({
   immune: 0,
   cloak: 0,
   phase: 0,
+  power: 0,
+  duration: 0,
   cooldown: 0,
   padTimer: 0
 })
@@ -174,7 +176,11 @@ export class Race {
     this.draft = draft ? Math.min(1, this.draft + dt * 3) : Math.max(0, this.draft - dt * 4)
     const oldBoost = r.boost
     const manual =
-      boost && !brake && r.impact <= 0 && this.energy > (oldBoost ? 0.02 : 5) && r.padTimer <= 0
+      boost &&
+      !brake &&
+      r.impact <= 0 &&
+      (r.power === 9 || this.energy > (oldBoost ? 0.02 : 5)) &&
+      r.padTimer <= 0
     r.boost = (manual || r.padTimer > 0) && !brake && r.impact <= 0
     if (!this.solo && this.segment < this.layout.length) {
       const sample = (this.approaches[this.segment] ??= { boost: 0, frames: 0 })
@@ -183,22 +189,36 @@ export class Race {
       if (r.s > this.layout[this.segment].s + 6) this.segment++
     }
     if (r.boost && !oldBoost && manual) this.emit('boost')
-    this.energy = clamp(this.energy + dt * (manual ? -hull.drain : 3 + this.draft * 10), 0, 100)
+    this.energy = clamp(
+      this.energy + dt * (manual && r.power !== 9 ? -hull.drain : 3 + this.draft * 10),
+      0,
+      100
+    )
     const target = brake ? 40 : r.boost ? hull.turbo : hull.cruise + 4 * this.draft
     const rate = brake ? 3.5 : r.boost ? 3.75 : r.v > hull.cruise ? 1.65 : 1.22
     r.v = mix(r.v, target, rate * dt)
     this.maxSpeed = Math.max(this.maxSpeed, r.v * 3.6)
     const slope = this.course(r.s + 3).dx - this.course(r.s - 3).dx
     const centrifugal = (slope / 6) * r.v * r.v * (0.45 + this.difficulty * 0.055)
+    if (r.power === 11 && Math.abs(steer) < 0.05) {
+      const next = this.layout.find((e) => e.s >= r.s - 4)
+      if (next) steer = (lanes[next.lane] - r.x - r.vx * 0.12) * 0.32
+    }
     const axis = clamp(steer, -1, 1)
     const correction = axis * r.vx < 0 ? 1.38 : Math.abs(axis) < 0.04 ? 1.24 : 1.08
     r.vx +=
-      dt * ((axis * hull.lateral - r.vx) * hull.response * (r.impact > 0 ? 1 : correction) - centrifugal)
+      dt *
+      ((axis * hull.lateral - r.vx) *
+        hull.response *
+        (r.power === 8 ? 1.6 : 1) *
+        (r.impact > 0 ? 1 : correction) -
+        centrifugal * (r.power === 8 ? 0.25 : 1))
     this.move(r, dt)
     if (Math.abs(r.x) > 8.92) {
       const sign = Math.sign(r.x)
       r.x = sign * 8.91
-      this.hit(0.69, -sign * 12, 'Bande')
+      if (r.power === 10) r.vx = -sign * 15
+      else this.hit(0.69, -sign * 12, 'Bande')
       r.vx = sign * Math.min(-1, sign * r.vx)
     }
     for (const encounter of this.layout) {
@@ -215,10 +235,14 @@ export class Race {
         this.energy = Math.min(100, this.energy + 45)
         this.emit('capacitor')
       }
-      if (encounter.pad && !encounter.used && Math.abs(r.x - lanes[encounter.lane]) < 2.85) {
+      if (
+        encounter.pad &&
+        !encounter.used &&
+        (r.power === 5 || Math.abs(r.x - lanes[encounter.lane]) < 2.85)
+      ) {
         encounter.used = true
-        r.padTimer = Math.max(r.padTimer, 0.86)
-        this.energy = Math.min(100, this.energy + 30)
+        r.padTimer = Math.max(r.padTimer, r.power === 13 ? 1.72 : 0.86)
+        this.energy = Math.min(100, this.energy + (r.power === 13 ? 60 : 30))
         this.pads++
         this.emit('pad')
       }

@@ -448,7 +448,7 @@ export function onlineHub(profile, launch, stop) {
       data = await api({
         code: room.code,
         op: inputs.length ? 'drive' : 'sync',
-        compact: 1,
+        compact: 2,
         airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
         from: ack,
         inputs
@@ -512,20 +512,27 @@ export function onlineHub(profile, launch, stop) {
     else scheduleDrive()
   }
   function update(dt) {
+    const horizon = clamp((windowState.rtt + windowState.spread) / 1000 + 0.15, 0.48, 0.85)
+    if (room.rockets && game.combat) {
+      const c = game.combat,
+        decay = Math.exp(-dt * 14)
+      c.offsetS = (c.offsetS || 0) * decay
+      c.offsetX = (c.offsetX || 0) * decay
+    }
     for (const r of game.enemies) {
       const p = r.target
       if (!p || r.out) continue
       // With high RTT, ease out the final velocity instead of freezing at
       // 480 ms and teleporting on the next packet. Never predict a finish.
       const lag = Math.max(0, game.time - r.tick / 120)
-      const lead = p.finish ? 0 : predictSeconds(lag)
+      const lead = p.finish ? 0 : predictSeconds(lag, horizon)
       const slope = game.course(p.s)
       const predicted = p.s + (lead * p.v) / Math.hypot(1, slope.dx, slope.dy)
       const s = !p.finish ? Math.min(predicted, game.track.length - 0.01) : predicted
       // Advance with the last known velocity before blending the remaining error.
-      if (!p.finish && lag < 0.48 && !r.finish && s > r.s)
+      if (!p.finish && lag < horizon && !r.finish && s > r.s)
         r.s = Math.min(s, r.s + (dt * p.v) / Math.hypot(1, slope.dx, slope.dy))
-      const f = Math.abs(s - r.s) > 48 ? 1 : 1 - Math.exp(-dt * 21)
+      const f = Math.abs(s - r.s) > 90 ? 1 : 1 - Math.exp(-dt * (s < r.s ? 10 : 18))
       r.s += (s - r.s) * f
       r.x += (clamp(p.x + p.vx * Math.min(lead, 0.1), -8.91, 8.91) - r.x) * f
       r.cloak = Math.max(0, (p.cloak || 0) - lag * 120)
@@ -538,7 +545,10 @@ export function onlineHub(profile, launch, stop) {
   }
   function step(cmd) {
     const n = encode(cmd) | (room.rockets ? (cmd.fire ? 1024 : 0) | (cmd.shield ? 2048 : 0) : 0)
-    if (n >>> 12) scheduleDrive(true)
+    const prev = packet.at(-1) ?? 100
+    // Send sharp changes early, without promoting every analog stick sample.
+    const edge = (prev ^ n) & 768 || Math.abs((n & 255) - (prev & 255)) >= 75
+    if (n >>> 12 || (edge && performance.now() - windowState.sent >= 70)) scheduleDrive(true)
     if (room.rockets && n & 3072) {
       previewCombat(game, n, packet.length + 1)
       if (n & 3072 & ~(packet.at(-1) || 0)) scheduleDrive(true)

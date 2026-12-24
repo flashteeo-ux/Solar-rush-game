@@ -140,7 +140,9 @@ try {
     for (const client of clients) {
       const stats = await client.evaluate(() => window.stats)
       console.log('Simulated delays', stats)
-      assert.equal(stats.peak, 2)
+      // Adaptive window permits 2–4 regular requests and one urgent input.
+      assert(stats.peak >= 2 && stats.peak <= 5)
+      assert(stats.count >= 0 && stats.count <= 5)
       assert(stats.reordered > 0)
     }
   }

@@ -68,3 +68,36 @@ body:not([data-mode='race']) #modules {
     min-height: 38px;
   }
 }
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.slots button,
+.power {
+  color: white;
+  border: 1px solid #526496;
+  background: #151935;
+  padding: 10px 4px;
+  font: 600 14px var(--sport);
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+.power {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  margin: 4px 0;
+  font: inherit;
+}
+.power strong {
+  color: var(--ice);
+  margin-right: 6px;
+}
+.slots [aria-pressed='true'],
+.power[aria-pressed='true'] {
+  background: #104859;
+  border-color: var(--ice);
+}

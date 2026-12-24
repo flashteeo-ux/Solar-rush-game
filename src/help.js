@@ -1,6 +1,6 @@
 export const help = `
   <p>Dein Gleiter beschleunigt automatisch. Halte den Turbo zum Überholen gedrückt.</p>
-  <p><strong>Upgrades</strong> · 1 tarnt dich 3,5 s vor Gegnern und Raketen. 2 lässt dich 4 s durch Sperren fliegen. 3 lädt bis zu 45 Energie. Alle drei teilen sich 18 s Abklingzeit. Tippe auf die Symbole oder nutze am Controller L3, R3 und Steuerkreuz oben.</p>
+  <p><strong>Upgrades</strong> · Unter Einstellungen → Fähigkeiten belegst du die Tasten 1 bis 3. Standardmäßig gilt folgendes. 1 tarnt dich 3,5 s vor Gegnern und Raketen. 2 lässt dich 4 s durch Sperren fliegen. 3 lädt bis zu 45 Energie. Alle drei teilen sich 18 s Abklingzeit. Tippe auf die Symbole oder nutze am Controller L3, R3 und Steuerkreuz oben.</p>
   <table aria-label="Tastenbelegung im Rennen">
     <thead>
       <tr><th scope="col">Aktion</th><th scope="col">Tastatur</th><th scope="col">Gamepad</th></tr>

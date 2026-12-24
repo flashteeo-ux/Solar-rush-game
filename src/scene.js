@@ -111,14 +111,23 @@ export async function createWorld(canvas) {
       previousPaint = late = 0
     }
     for (let i = 0; i < race.enemies.length; i++) ships[i + 1]?.remote(race.enemies[i].airframe)
+    const c = race.online?.rockets && race.combat
+    const p =
+      c && (Math.abs(c.offsetS) > 0.001 || Math.abs(c.offsetX) > 0.001)
+        ? {
+            ...race.player,
+            s: Math.max(0, race.player.s + c.offsetS),
+            x: clamp(race.player.x + c.offsetX, -8.91, 8.91)
+          }
+        : race.player
     if (race.fastView && race.online?.rockets && race.combat) {
       fastView ??= createFastView(canvas, ships)
       fastView.show()
-      fastView.draw(race, course)
+      fastView.draw(race, course, p)
       return
     }
     fastView?.hide()
-    const p = race.player
+
     const { x, y, z, dx, air, flightPitch } = course(p.s)
     const aspect = camera.aspect
     const portrait = aspect < 0.98

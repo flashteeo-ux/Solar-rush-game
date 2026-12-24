@@ -69,7 +69,7 @@ export function fight(g, id, tick, wall, cmd, others, threats = others) {
       if (p.cloak) {
         kind = 'dodge'
         c.dodges++
-      } else if (p.shield || tick < c.protectedUntil) {
+      } else if (p.power === 6 || p.shield || tick < c.protectedUntil) {
         kind = 'block'
         c.blocks++
       } else if (Math.abs(p.x - x) > 3.1) {
