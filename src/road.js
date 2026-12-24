@@ -231,6 +231,8 @@ export function road(scene, course, variant, trackId = variant) {
       mirror: { value: reflector?.getRenderTarget().texture ?? null },
       transformMirror: { value: reflector?.material.uniforms.textureMatrix.value ?? new T.Matrix4() },
       reflectStrength: { value: 0 },
+      clock: { value: 0 },
+      rain: { value: weather.rain ? 1 : 0 },
       wet: { value: wet },
       led: { value: new T.Color(weather.led) },
       color: { value: new T.Color(weather.sky[2]) },
@@ -258,7 +260,7 @@ export function road(scene, course, variant, trackId = variant) {
       uniform mat4 transformMirror;
       uniform sampler2D asphalt;
       uniform vec3 color,led;
-      uniform float reflectStrength,wet;
+      uniform float reflectStrength,wet,clock,rain;
       uniform sampler2D mirror;
       void main(){
         vec3 base=texture2D(asphalt,vUv).rgb;
@@ -287,6 +289,15 @@ export function road(scene, course, variant, trackId = variant) {
         float pools=smoothstep(.28,.85,.5+.24*sin(p.z*.38+p.x)+.24*sin(p.x*3.1-p.z*.23));
         col+=led*strip*strip*(wet*(.085+.17*pools)+.012);
         col+=color*wet*pools*shine*(.04+.36*fresnel);
+ vec2 q=p.xz*1.7;
+ float seed=fract(sin(dot(floor(q),vec2(13.83,71.2)))*127.33);
+ float age=fract(clock*1.57+seed);
+ float ripple=abs(length(fract(q)-.5)-.45*age);
+ float ring=(1.-smoothstep(.0,.034,ripple))*(1.-age)*step(.58,seed);
+ float nearDeck=1.-smoothstep(8.,26.,length(p-cameraPosition));
+ col+=vec3(.42,.66,.95)*ring*rain*nearDeck*.31;
+ float sunTrack=pow(max(0.,dot(reflected,normalize(vec3(.36,.19,-1.)))),85.);
+ col+=color*sunTrack*(.18+.38*wet)*(.34+pools*.66)*(.57+grain);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -371,6 +382,7 @@ export function road(scene, course, variant, trackId = variant) {
       const allowed = reflector && !stunt && quality > 0.7 && Math.abs(pitch) < 0.25
       // Fade over 48 metres either side of take-off or a loop approach.
       const damp = wet * (0.82 + 0.18 * Math.sin(t * 0.41 + Math.sin(t * 0.17)))
+      shader.uniforms.clock.value = t
       shader.uniforms.wet.value = damp
       strength = allowed ? damp : 0
       if (allowed && (course(s + 48).stunt || course(s - 48).stunt)) {

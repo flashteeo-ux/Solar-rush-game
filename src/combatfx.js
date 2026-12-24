@@ -1,3 +1,4 @@
+import { fireball } from './cinema.js'
 import * as T from 'three'
 import { halo, texture } from './materials.js'
 import { clamp } from './race.js'
@@ -264,7 +265,7 @@ export function createCombatFX(scene, camera) {
       })
     )
     shockwave.rotation.x = -Math.PI / 2
-    root.add(flare(1), shockwave)
+    root.add(flare(1), shockwave, fireball())
     return root
   })
   return function update(g, course, menu, quality) {
@@ -324,7 +325,11 @@ export function createCombatFX(scene, camera) {
       if (s < p.s - 6 || s > p.s + 235 || blasts >= maxBursts) continue
       const root = bursts(blasts++)
       place(root, course, s, fx.x, 0.5 + u * 1.2)
-      const [light, ring] = root.children
+      const [light, ring, fire] = root.children
+      fire.visible = !fx.blocked && quality > 0.64
+      fire.material.uniforms.age.value = u
+      fire.scale.setScalar(3.2 + 8 * Math.sqrt(u))
+      fire.position.y = u * 1.9
       const strength = (1 - u) ** 2
       light.material.color.set(fx.blocked ? 0x39edff : 0xff7623)
       light.material.opacity = Math.min(1, strength * 1.5)

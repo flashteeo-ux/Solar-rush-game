@@ -65,6 +65,7 @@ export function obstacles(scene, race, course) {
   const group = new T.Group()
   const barrierMap = barrierTexture(),
     padMap = padTexture()
+  const gold = new T.MeshBasicMaterial({ color: 0xffbd2b })
   const padMat = new T.MeshBasicMaterial({ map: padMap })
   const wallMat = new T.MeshBasicMaterial({ map: barrierMap })
   const wallSide = new T.MeshBasicMaterial({ color: 0xc72914 })
@@ -131,7 +132,7 @@ export function obstacles(scene, race, course) {
     pad.userData = { slot, pad: true }
     group.add(pad)
     if (fork(e) >= 0) {
-      const alt = new T.Mesh(padGeo, new T.MeshBasicMaterial({ color: 0xffbd2b }))
+      const alt = new T.Mesh(padGeo, gold)
       alt.position.x = lanes[fork(e)] - lanes[e.lane]
       alt.userData = { slot, pad: true, alt: true }
       group.add(alt)
@@ -148,6 +149,8 @@ export function obstacles(scene, race, course) {
   scene.add(group)
   return {
     update(s, time, menu, live) {
+      gold.color.set(live.extra?.front ? 0xffed72 : 0xffac13)
+      gold.color.multiplyScalar(live.extra?.front ? 1.6 + 0.4 * Math.sin(time * 8) : 1)
       shards.visible = false
       glowMat.opacity = 0.25 + 0.16 * Math.sin(time * 13)
       for (const obj of group.children) {

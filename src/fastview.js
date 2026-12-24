@@ -1,5 +1,6 @@
 // Project the same centreline, ramp heights and loop tangents on the CPU
 // when WebGL is software-rendered. Rendering never advances the simulation.
+import { climate } from './climate.js'
 import { additions } from './airframes.js'
 import { lanes } from './race.js'
 export function createFastView(canvas, ships) {
@@ -52,6 +53,7 @@ export function createFastView(canvas, ships) {
       budget = 800
       width = 0
     }
+    const weather = climate(g.variant)
     const w = innerWidth,
       h = innerHeight
     // Scale the scenery only. Keep the DOM controls at native resolution.
@@ -76,7 +78,7 @@ export function createFastView(canvas, ships) {
       ctx = backdrop.getContext('2d', { alpha: false, willReadFrequently: true })
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
       sky = ctx.createLinearGradient(0, 0, 0, h)
-      ;['#180d3d', '#5e388f', '#fa7456', '#302052', '#171635'].forEach((v, i) =>
+      ;[weather.sky[0], weather.sky[1], weather.sky[3], weather.shade, '#171635'].forEach((v, i) =>
         sky.addColorStop(i * 0.25, v)
       )
       ctx.fillStyle = sky
@@ -105,6 +107,27 @@ export function createFastView(canvas, ships) {
           poly('#f9908544', x, top, x + w * 0.084, (top + h * 0.6) * 0.5, x + w * 0.024, top + h * 0.05)
         }
       }
+      if (weather.city) {
+        for (let layer = 0; layer < 3; layer++)
+          for (let i = 0; i < 32; i++) {
+            const x = (w * (i + 0.15 * layer)) / 31
+            const top =
+              h * (0.27 + 0.055 * layer + 0.081 * Math.sin(i * 37 + layer) + 0.032 * Math.sin(i * 2))
+            ctx.fillStyle = [weather.shade, '#221c43', '#14152d'][layer]
+            ctx.fillRect(x, top, w / 30, h * 0.58 - top)
+            ctx.fillStyle = weather.led
+            ctx.fillRect(x, top, w / 30, 1)
+            for (let j = 0; j < 12 && top + 5 * j < h * 0.55; j++) {
+              ctx.fillStyle = (i % 2 ? weather.led : weather.lit) + (j % 3 ? '70' : '29')
+              ctx.fillRect(x + 1, top + 4 + j * 5, w * 0.022, 1.6)
+            }
+          }
+      }
+      const haze = ctx.createLinearGradient(0, 0.3 * h, 0, 0.56 * h)
+      haze.addColorStop(0, weather.fog + '00')
+      haze.addColorStop(1, weather.fog + 'a0')
+      ctx.fillStyle = haze
+      ctx.fillRect(0, h * 0.3, w, h * 0.26)
       ctx.fillStyle = '#211633'
       ctx.fillRect(0, h * 0.55, w, h * 0.45)
       ctx = main
@@ -160,7 +183,11 @@ export function createFastView(canvas, ships) {
           strip(-11.35, 11.35, '#17152e')
           strip(-10.7, 10.7, s % 10 ? '#272544' : '#2b294b')
           for (const side of [-1, 1]) {
-            strip(side * 10.98, side * 11.26, '#66fff2')
+            strip(side * 10.98, side * 11.26, weather.led)
+            if (distance < 70) {
+              strip(side * 9.8, side * 8.1, weather.led + (weather.wet > 0.45 ? '35' : '11'))
+              strip(side * 5.8, side * 6.4, '#0e143128')
+            }
 
             if (s % 20 === 0 && distance < 100) {
               const x = a.x + side * 10.9 * a.k
@@ -226,7 +253,18 @@ export function createFastView(canvas, ships) {
           ctx.rotate(-r.roll)
           if (r.cloak) ctx.globalAlpha = 0.28
           else if (r.phase) ctx.globalAlpha = 0.65
-          const [tint, body, accent, glow] = ships[i].finish
+          const [base, body, accent, glow] = ships[i].finish
+          const pigment = ships[i].pigment
+          let tint = base
+          if (!i || b.k > 10) {
+            tint = ctx.createLinearGradient(-2, -1, 2, 1)
+            tint.addColorStop(0, base)
+            tint.addColorStop(
+              pigment ? 0.51 + 0.43 * Math.sin(g.time * 2) : 0.3,
+              pigment === 2 ? '#ffe05a' : pigment ? '#6dffff' : '#fff5eb'
+            )
+            tint.addColorStop(1, base)
+          }
           const hull = ships[i].airframe
           ctx.fillStyle = '#06051866'
           ctx.beginPath()
@@ -321,13 +359,38 @@ export function createFastView(canvas, ships) {
           s: e.s,
           paint() {
             ctx.globalAlpha = 1 - e.age / e.duration
-            dot(e.blocked ? '#59ffff' : '#ff7936', b.x, b.y, (1 + e.age * 8) * b.k)
+            const radius = (1 + e.age * 8) * b.k
+            const blast = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, radius)
+            blast.addColorStop(0, '#ffffe0')
+            blast.addColorStop(0.32, e.blocked ? '#67ffff' : '#ffc928')
+            blast.addColorStop(0.7, e.blocked ? '#52ccff99' : '#ff562aae')
+            blast.addColorStop(1, '#472a4800')
+            dot(blast, b.x, b.y, radius)
+            for (let j = 0; j < 12; j++)
+              dot(
+                e.blocked ? '#aaffff' : '#ffd577',
+                b.x + Math.cos(j * 2.4) * radius * 1.25,
+                b.y + Math.sin(j * 2.4) * radius * 1.25,
+                1.5
+              )
             ctx.globalAlpha = 1
           }
         })
     }
     things.sort((a, b) => b.s - a.s)
     for (const t of things) t.paint()
+    if (weather.rain || weather.snow) {
+      ctx.strokeStyle = weather.rain ? '#bce6ff55' : '#ffffff99'
+      ctx.lineWidth = weather.rain ? 1 : 2
+      ctx.beginPath()
+      for (let j = 0; j < 74; j++) {
+        const x = ((j * 71.93) % 100) * 0.01 * w,
+          y = ((j * 13.121 + g.time * 0.82) % 1) * h
+        ctx.moveTo(x, y)
+        ctx.lineTo(x + (weather.rain ? (x - w / 2) * 0.024 : 1), y + (weather.rain ? 11 : 2))
+      }
+      ctx.stroke()
+    }
   }
   return {
     draw,

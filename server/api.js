@@ -156,6 +156,7 @@ export async function raceApi(db, b, now = Date.now()) {
   if (['create', 'trial', 'join', 'quick'].includes(op)) check([0, 1, 2].includes(kit))
   if (op === 'create' || op === 'trial') {
     const rockets = op === 'create' && b.rockets === true
+    const series = op === 'create' && b.series === true && !b.listed
     const active = await one('SELECT COUNT(*) n FROM rooms WHERE host=? AND expires>?', id, now)
     check(active.n < 6, 'Bitte warte kurz vor dem nächsten Raum.', 429)
     const c = randomCode()
@@ -171,11 +172,13 @@ export async function raceApi(db, b, now = Date.now()) {
         start,
         now + 300000
       ),
-      query('INSERT INTO racers(room,id,kit,stamp) VALUES(?,?,?,?)', c, id, kit, now)
+      query('INSERT INTO racers(room,id,kit,stamp) VALUES(?,?,?,?)', c, id, kit, now),
+      ...(series ? [query('INSERT INTO race_series(room,leg) VALUES(?,1)', c)] : [])
     ])
     return {
       id,
       rockets,
+      leg: series ? 1 : undefined,
       code: c,
       track,
       start,
@@ -246,6 +249,10 @@ export async function raceApi(db, b, now = Date.now()) {
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
   const host = room.host === id
+  const series =
+    op === 'drive' || (op === 'sync' && room.start)
+      ? null
+      : await one('SELECT leg,totals FROM race_series WHERE room=?', code)
   if (['vote', 'round', 'again'].includes(op)) {
     const read = () =>
       many(
@@ -274,8 +281,33 @@ export async function raceApi(db, b, now = Date.now()) {
     const votes = new Map()
     for (const r of rows) if (r.vote != null) votes.set(r.vote, (votes.get(r.vote) || 0) + 1)
     const ballot = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])
-    if (op !== 'again') return { ballot, next: rows.find((r) => r.id === room.host).next }
+    const totals = JSON.parse(series?.totals || '{}')
+    if (series) {
+      const eligible = rows.filter((r) => r.finish)
+      for (const r of eligible) {
+        const place = eligible.filter((other) => other.finish < r.finish).length
+        totals[r.id] = (totals[r.id] || 0) + [10, 8, 6, 5, 4, 3, 2, 1][place]
+      }
+    }
+    const standings = series
+      ? Object.entries(totals).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      : undefined
+    if (op !== 'again')
+      return { standings, leg: series?.leg, ballot, next: rows.find((r) => r.id === room.host).next }
     check(host, 'Nur der Gastgeber kann die Revanche eröffnen.', 403)
+    if (series) {
+      check(series.leg < 3, 'Turnier beendet.', 409)
+      check(
+        !(await one(
+          'SELECT 1 AS live FROM racers WHERE room=? AND id<>? AND finish=0 AND stamp>?',
+          code,
+          packId,
+          now - 10000
+        )),
+        'Es sind noch Piloten unterwegs.',
+        409
+      )
+    }
     const next = randomCode()
     // Lock the ballot and create the successor in one transaction. A repeated
     // request returns the winning code, even if the first response was lost.
@@ -305,7 +337,20 @@ export async function raceApi(db, b, now = Date.now()) {
         code,
         id,
         next
-      )
+      ),
+      ...(series
+        ? [
+            query(
+              "INSERT INTO race_series(room,leg,totals) SELECT ?,?,? FROM racers WHERE room=? AND id=? AND json_extract(sim,'$.again')=?",
+              next,
+              series.leg + 1,
+              JSON.stringify(totals),
+              code,
+              id,
+              next
+            )
+          ]
+        : [])
     ])
     return { next: (await read()).find((r) => r.id === id).next }
   }
@@ -513,6 +558,7 @@ export async function raceApi(db, b, now = Date.now()) {
     code,
     track: room.track,
     host,
+    leg: series?.leg,
     quick: room.listed === 2,
     start: room.start,
     now,

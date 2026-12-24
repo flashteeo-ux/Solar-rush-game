@@ -47,3 +47,46 @@
   background: linear-gradient(105deg, #47316d, #132a45);
   border-color: var(--ice);
 }
+.podium {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.podium span {
+  width: 28%;
+  text-align: center;
+  color: #f8f8ff;
+  font: italic 800 18px var(--sport);
+}
+.podium b {
+  display: block;
+  color: #d5edff;
+  background: linear-gradient(#92c4ec55, transparent);
+  border-top: 3px solid currentColor;
+  height: 36px;
+  padding: 5px;
+  transform-origin: bottom;
+}
+.podium span:nth-child(2) b {
+  height: 50px;
+  color: #ffe47e;
+  background: linear-gradient(#ffbd3266, transparent);
+}
+.podium span:last-child b {
+  height: 32px;
+  color: #ff9c60;
+  background: linear-gradient(#db752344, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .podium b {
+    animation: risePodium 0.55s ease-out;
+  }
+}
+@keyframes risePodium {
+  from {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}

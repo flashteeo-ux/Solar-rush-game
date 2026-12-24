@@ -46,3 +46,24 @@ export function fork(e) {
   return 3 - e.lane - e.walls[0]
 }
 export const rivals = [0, 9, 5, 7, 11, 12]
+
+// Optional high line over the next encounter, measured in track metres.
+// Avoid intersecting authored loops, landing zones or the finish gate.
+export function launchArc(g, e) {
+  const next = g.layout[g.layout.indexOf(e) + 1]
+  if (
+    !next ||
+    next.s - e.s > 275 ||
+    next.s + 64 >= g.track.length ||
+    g.track.stunts?.some((a) => a.s < next.s + 65 && a.s + a.length > e.s - 12)
+  )
+    return
+  g.player.arcStart = g.player.s
+  g.player.arcEnd = next.s + 56
+  g.emit('skyline')
+}
+export function altitude(p) {
+  if (!(p.s > p.arcStart && p.s < p.arcEnd)) return 0
+  const u = (p.s - p.arcStart) / (p.arcEnd - p.arcStart)
+  return 13 * Math.sin(Math.PI * u) ** 2
+}

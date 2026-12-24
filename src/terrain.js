@@ -448,7 +448,14 @@ export function createTerrain(scene, course, variant = 0, id = variant) {
       vec3 bands=texture2D(strata,uvStone*.055).rgb;
       vec3 grain=texture2D(strata,uvStone*.24).rgb;
       float shadow=.35*(bands.r-.5)+.4*(bands.g-.5)+.35*(grain.r-.5)+.15*(grain.b-.5);
-      diffuseColor.rgb*=1.+shadow;
+      float ledge=rock.y*.51+.68*bands.b+.12*grain.g+sin(rock.z*.18+rock.x*.1)*.36;
+ float seam=abs(fract(ledge)-.5);
+ float erosion=1.-smoothstep(.0,.08+fwidth(ledge),seam);
+ float striation=smoothstep(.1,.8,fract(ledge));
+ float relief=(1.-crag.y)*(1.-smoothstep(.05,.42,fwidth(ledge)));
+ diffuseColor.rgb*=max(.18,1.+shadow*1.35+relief*(.18*striation-.34*erosion-.12));
+ diffuseColor.rgb+=vec3(.048,.028,.014)*relief*striation*bands.g;
+ diffuseColor.rgb*=.78+.22*smoothstep(-3.,14.,rock.y+bands.b*2.);
       diffuseColor.rgb+=.04*pow(crag.y,5.)*bands.r;
       // Emissive mineral fissures follow the same continuous world-space
       // projection as the rock so streaming chunks never reset animation.

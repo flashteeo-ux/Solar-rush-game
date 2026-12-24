@@ -1,7 +1,7 @@
 export const extraModes = {
   storm: [
     'boost',
-    'Sturmserie · 8.0',
+    'Sturmserie · 9.0',
     'Durchbrich drei Sperren mit Turbo. Einzelne Sperren bewegen sich.'
   ],
   rush: [
@@ -68,6 +68,9 @@ export function extraStep(g, dt) {
   if (!e) return
   const p = g.player
   if (g.rule === 'storm') {
+    const front = g.time % 16 >= 9
+    if (front && !e.front) g.emit('front')
+    e.front = front
     g.modeWon = e.breaks >= 3
     return
   }
@@ -105,7 +108,8 @@ export function extraStep(g, dt) {
 export function extraHud(g) {
   const e = g.extra
   if (!e) return ''
-  if (g.rule === 'storm') return (e.rival?.name || 'Sturm') + ' · ' + e.breaks + '/3'
+  if (g.rule === 'storm')
+    return (e.front ? '☀ Goldturbo' : e.rival?.name || 'Sturm') + ' · ' + e.breaks + '/3'
   if (g.rule === 'rush') {
     const r = g.enemies[e.stage]
     const distance = Math.ceil(((e.stage + 1) * g.track.length) / 3 - g.player.s)

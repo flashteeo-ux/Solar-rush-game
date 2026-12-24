@@ -1,3 +1,4 @@
+import { bindRaceSocket } from './socket.js'
 import { clubHandler } from './club.js'
 import { Worker } from 'node:worker_threads'
 import { warmup } from './warmup.js'
@@ -91,6 +92,23 @@ const server = createServer(async (req, res) => {
 })
 // Keep lobby connections alive across the five-second starting countdown.
 server.keepAliveTimeout = 15000
+// The portable HTML distribution also runs without an npm install.
+const sockets = await import('ws').catch((e) => {
+  if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e
+})
+if (sockets) {
+  const hub = new sockets.WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false })
+  server.on('upgrade', (request, socket, head) => {
+    if (request.url !== '/api/live' || request.headers.origin !== 'http://' + request.headers.host) {
+      socket.destroy()
+      return
+    }
+    hub.handleUpgrade(request, socket, head, (ws) => {
+      ws.on('error', () => ws.terminate())
+      bindRaceSocket(ws, db)
+    })
+  })
+}
 await warmup()
 server.listen(port, process.env.HOST || '127.0.0.1', () =>
   console.log('Solar Rush port ' + server.address().port)

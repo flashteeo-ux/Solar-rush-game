@@ -1,3 +1,5 @@
+import { altitude } from './storm.js'
+import { deckShadow, stormLight, vortices } from './cinema.js'
 import { fluxRings } from './flux-rings.js'
 import { createFastView } from './fastview.js'
 import { createCombatFX } from './combatfx.js'
@@ -52,6 +54,9 @@ export async function createWorld(canvas) {
   const model = await loadShip()
   const ships = makeShips(scene, model)
   ships[0].group.traverse((o) => o.layers.enable(1))
+  const wake = vortices(scene)
+  const shadow = deckShadow(renderer, scene, sun, ships[0]),
+    lightning = stormLight(scene)
   const ghost = createGhost(scene, model)
   let course,
     stage = [],
@@ -128,7 +133,9 @@ export async function createWorld(canvas) {
     }
     fastView?.hide()
 
-    const { x, y, z, dx, air, flightPitch } = course(p.s)
+    const { x, y, z, dx, air: baseAir, flightPitch } = course(p.s)
+    const height = altitude(p),
+      air = baseAir + height
     const aspect = camera.aspect
     const portrait = aspect < 0.98
     const tight = clamp(1.65 / aspect, 1, 1.43)
@@ -155,7 +162,11 @@ export async function createWorld(canvas) {
         : -(0.037 + clamp((aspect - 0.47) * 0.16, 0, 0.064)) * md
       : -0.054 * md
     const tilt = Math.sin(t * 0.45) * 0.008
-    camera.fov = mix(62 + zoom + boost * 7, portrait ? 56 : 49, menu)
+    camera.fov = mix(
+      62 + zoom + boost * 8 + race.draft * 2 + Math.min(3, (race.slideTime || 0) * 8),
+      portrait ? 56 : 49,
+      menu
+    )
     camera.position.set(
       mix(
         px - d * Math.sin(turn) + shake * Math.sin(64 * t),
@@ -169,9 +180,12 @@ export async function createWorld(canvas) {
       ),
       z + mix(d * Math.cos(turn) * cp + cy * sp, md, menu)
     )
+    const intro = garage || race.photo ? 0 : Math.sin(menu * Math.PI)
+    camera.position.x += intro * 2.8
+    camera.position.y += intro * 1.7
     camera.rotation.set(
-      mix(pitch, portrait ? -0.239 : -0.102 + tilt * 0.55, menu),
-      mix(yaw, portrait ? (garage ? 0 : 0.025) : 0.248 / tight + tilt, menu),
+      mix(pitch - height * 0.011, portrait ? -0.239 : -0.102 + tilt * 0.55, menu) - intro * 0.145,
+      mix(yaw, portrait ? (garage ? 0 : 0.025) : 0.248 / tight + tilt, menu) + intro * 0.27,
       mix(p.roll * 0.21, 0, menu),
       'XYZ'
     )
@@ -190,7 +204,13 @@ export async function createWorld(canvas) {
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
     if (race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
     camera.updateProjectionMatrix()
-    sky.update(camera, menu, t, Math.min(1, Math.max(0, p.s / race.track.length)))
+    sky.update(
+      camera,
+      menu,
+      t,
+      Math.min(1, Math.max(0, p.s / race.track.length)),
+      lightning(race, t, menu)
+    )
     stage.forEach((part) => part.update(p.s, t, menu, race, quality))
     ships[0].kit(race.chassis || 0)
     ships[0].position(p, course, t, menu, heading, garage)
@@ -220,8 +240,10 @@ export async function createWorld(canvas) {
         ships[i].position(enemy, course, t, 0, 0, false, enemy.s - p.s)
       }
     }
+    wake(race, p, course, menu, boost, height)
+    shadow(p, quality, air, menu, !software || quality >= 1)
     ghost(race, menu, course)
-    streaks(t, boost)
+    streaks(t, Math.min(1, boost + 0.6 * race.draft + Math.min(0.45, (race.slideTime || 0) * 2)))
     sparks(race, t, course)
     if (race.combat) combatFX ??= createCombatFX(scene, camera)
     combatFX?.(race, course, menu, quality)

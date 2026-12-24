@@ -1,3 +1,4 @@
+import { raceLink } from './link.js'
 import { invitePanel } from './club.js'
 import { DriveWindow, predictSeconds } from './netstate.js'
 import { previewCombat, reconcile, onlineEffects } from './netcombat.js'
@@ -31,8 +32,13 @@ function identity() {
   return key
 }
 
-async function api(payload) {
+async function api(payload, link) {
   const sent = performance.now()
+  const frame = link && payload.op === 'drive' ? await link.send({ ...payload, key: identity() }) : null
+  if (frame) {
+    if (frame.status !== 200) throw Object.assign(Error(frame.result.error), { status: frame.status })
+    return frame.result
+  }
   const response = await fetch('/api/race', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -55,6 +61,7 @@ function scoreRows(rows, id) {
     .join('')
 }
 export function onlineHub(profile, launch, stop) {
+  const link = raceLink()
   let invitation = new URL(location.href).searchParams.get('room')
   let serial = 0,
     timer,
@@ -71,6 +78,7 @@ export function onlineHub(profile, launch, stop) {
     lastGood = 0,
     windowState = new DriveWindow()
   function cancel() {
+    link.close()
     clearTimeout(timer)
     serial++
     active = false
@@ -115,7 +123,8 @@ export function onlineHub(profile, launch, stop) {
       ${action('quick', 'Schnellduell · 1 gegen 1', true)}
       <div class="net-pair">${action('create', 'Offener Raum')}${action('private', 'Privater Raum')}</div>
 
-      <div class="net-pair"><input id="roomKey" aria-label="Raumcode" placeholder="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">${action('join', 'Beitreten')}</div>
+      <div class="net-pair">${action('series', 'Privatcup · 3 Läufe')}${action('rocketSeries', 'Raketencup · 3 Läufe')}</div>
+      <div class="net-pair"><input id="roomKey"  aria-label="Raumcode" placeholder="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">${action('join', 'Beitreten')}</div>
       <div class="net-pair net-leagues">${action('trial', 'Weltranglauf')}${action('week', 'Wochenliga')}</div>
       <div class="net-head">Offene Räume<button data-net="refresh">Aktualisieren</button></div>
       ${board.rooms.map((r) => `<button data-net="${r.code}" class="option">${r.rockets ? 'Raketen · ' : ''}${tracks[r.track].name} · ${r.size}/8 <b>Mitfahren</b></button>`).join('') || '<p>Kein offener Raum. Eröffne das erste Rennen.</p>'}
@@ -225,7 +234,7 @@ export function onlineHub(profile, launch, stop) {
       `
     <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
     <div id="pilots"></div>
-    <div id="clubInvites"></div>
+    <div id="clubInvites"></div>${room.leg ? '<p>Privatcup · Lauf ' + room.leg + '/3 · Punkte für Piloten nach Platz · 10 / 8 / 6 / 5 / 4 / 3 / 2 / 1. KI fährt außer Wertung.</p>' : ''}
     <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
     ${room.host ? '<label class="net-fill"><input type="checkbox" id="fillBots" checked> Freie Plätze mit KI auffüllen <b id="botCount"></b></label>' + action('go', 'Rennen starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
@@ -239,6 +248,7 @@ export function onlineHub(profile, launch, stop) {
     v = room.track
     if (room.start) {
       lastGood = performance.now()
+      link.connect()
       game = launch(room)
       game.enemies = room.players
         .filter((p) => p.id !== room.id)
@@ -323,7 +333,8 @@ export function onlineHub(profile, launch, stop) {
     // Invalidate the old response so it cannot redraw the grid after launch.
     if (pending === 'sync' && op === 'go') serial++
     else if (pending) return
-    const rockets = ['rocketPrivate', 'rocketOpen'].includes(op)
+    const series = op === 'series' || op === 'rocketSeries'
+    const rockets = ['rocketPrivate', 'rocketOpen', 'rocketSeries'].includes(op)
     const byCode = /^[A-Z2-9]{6}$/.test(op)
     const code = byCode ? op : op === 'join' ? $('#roomKey').value.trim().toUpperCase() : room?.code
     if (op === 'join' && !/^[A-Z2-9]{6}$/.test(code)) {
@@ -337,14 +348,15 @@ export function onlineHub(profile, launch, stop) {
       const data = await api({
         rockets,
         fill: op === 'go' ? $('#fillBots').checked : undefined,
-        op: rockets ? 'create' : byCode ? 'join' : op === 'private' ? 'create' : op,
+        series,
+        op: rockets || series ? 'create' : byCode ? 'join' : op === 'private' ? 'create' : op,
         code,
         listed: op === 'create' || op === 'rocketOpen',
         track: v,
         kit: profile.chassis
       })
       if (serial !== generation) {
-        if (rockets || ['create', 'private', 'trial', 'join', 'quick'].includes(op) || byCode)
+        if (series || rockets || ['create', 'private', 'trial', 'join', 'quick'].includes(op) || byCode)
           api({ op: 'leave', code: data.code }).catch(() => {})
         return
       }
@@ -372,6 +384,19 @@ export function onlineHub(profile, launch, stop) {
       const data = await api({ op, code: room.code, track: Number($('#voteTrack')?.value) })
       if (serial !== generation || request !== poll || !root.isConnected) return
       if ($('#netError')) $('#netError').textContent = ''
+      if (data.standings) {
+        const summary = $('#cupStandings')
+        summary.textContent =
+          (data.leg === 3 ? 'Endstand' : 'Cup · ' + data.leg + '/3') +
+          ' · ' +
+          data.standings
+            .map(([id, score]) => callsign(id) + (id === room.id ? ' (Du)' : '') + ' ' + score)
+            .join(' · ')
+        if (data.leg === 3) {
+          root.remove()
+          return
+        }
+      }
       if (data.next) {
         root.innerHTML = action(room.host ? 'resume' : data.next, 'Revanche beitreten', true)
         root.dataset.code = data.next
@@ -398,7 +423,7 @@ export function onlineHub(profile, launch, stop) {
       results = true
       panel(
         'Ziel erreicht',
-        '<div id="finishes"></div><p id="wait"></p>' +
+        '<div id="finishes"></div><p id="cupStandings"></p><p id="wait"></p>' +
           (room.rockets ? '<p id="combatScore"></p>' : action('rank', 'Weltrangliste', true)) +
           '<button class="strip" data-do="home">Hauptmenü</button>',
         tracks[v].name + (room.rockets ? ' · Raketenrennen' : ' · Online')
@@ -430,33 +455,37 @@ export function onlineHub(profile, launch, stop) {
     fast = !!windowState.urgent
     if (windowState.inflight >= windowState.capacity(fast)) return
     const elapsed = performance.now() - windowState.sent
-    const period = fast ? 32 : windowState.period(room.rockets)
+    const period = fast ? 32 : windowState.period(room.rockets, link.ready)
     later(fast ? () => sync(true) : sync, Math.max(0, period - elapsed))
   }
   async function sync(priority = false) {
     const generation = serial,
-      link = windowState
-    if (link.inflight >= link.capacity(priority)) return
+      channel = link,
+      tracker = windowState
+    if (tracker.inflight >= tracker.capacity(priority)) return
     const sent = performance.now(),
-      seq = link.send(sent)
-    link.urgent = false
+      seq = tracker.send(sent)
+    tracker.urgent = false
     const wasFinished = finished
     const inputs = packet.slice(ack, ack + 600)
     if (inputs.length && !game.player.finish) scheduleDrive()
     let data
     try {
-      data = await api({
-        code: room.code,
-        op: inputs.length ? 'drive' : 'sync',
-        compact: 2,
-        airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
-        from: ack,
-        inputs
-      })
+      data = await api(
+        {
+          code: room.code,
+          op: inputs.length ? 'drive' : 'sync',
+          compact: 2,
+          airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
+          from: ack,
+          inputs
+        },
+        channel
+      )
     } catch (e) {
       if (generation !== serial) return
-      link.inflight--
-      if ((finished && !wasFinished) || seq < link.applied) return
+      tracker.inflight--
+      if ((finished && !wasFinished) || seq < tracker.applied) return
       if ([403, 404, 410].includes(e.status) || performance.now() - lastGood > 10500) {
         clearTimeout(timer)
         if (finished) return
@@ -465,12 +494,12 @@ export function onlineHub(profile, launch, stop) {
           'Verbindung verloren',
           '<p>Das Rennen konnte nicht bestätigt werden.</p><button class="strip primary" data-do="home">Hauptmenü</button>'
         )
-      } else if (!link.inflight) later(sync, finished ? 1200 : 300)
+      } else if (!tracker.inflight) later(sync, finished ? 1200 : 300)
       return
     }
     if (generation !== serial) return
     const me = data.players.find((p) => p.id === data.id)
-    const fresh = link.receive(seq, performance.now() - sent, me.tick, ack)
+    const fresh = tracker.receive(seq, performance.now() - sent, me.tick, ack)
     if (finished && !wasFinished) return
     if (!fresh) {
       if (!finished) scheduleDrive()
@@ -502,6 +531,7 @@ export function onlineHub(profile, launch, stop) {
       clearTimeout(timer)
       if (room.rockets && !finished) game.emit('finish', true)
       finished = true
+      link.close()
       if (game.player.finish) return finishBoard()
       return
     }

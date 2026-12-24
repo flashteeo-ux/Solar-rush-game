@@ -11,6 +11,7 @@ export function prepareMode(g) {
     g.rule = 'classic'
   g.drifts = 0
   g.slideTime = 0
+  g.slipCharge = 0
   g.driftCooldown = 0
   g.knockedOut = false
   g.modeWon = false
@@ -91,6 +92,19 @@ export function advanceMode(g, dt, steer, brake, slope) {
   if (g.rule === 'elimination') elimination(g)
   if (g.knockedOut) return
   drift(g, dt, steer, brake, slope)
+  if (g.rule === 'storm' || g.rule === 'rush' || g.rule === 'boss') {
+    // Build a slingshot behind a rival, then break sideways to pass.
+    if (brake || g.player.impact) g.slipCharge = 0
+    else if (g.draft > 0.8) g.slipCharge = Math.min(0.55, g.slipCharge + dt)
+    else if (g.draft < 0.55) {
+      if (g.slipCharge >= 0.55 && Math.abs(g.player.vx) > 4) {
+        g.player.padTimer = Math.max(g.player.padTimer, 0.75)
+        g.emit('pass')
+      }
+      g.slipCharge = 0
+    }
+  }
+
   if (g.player.finish) g.modeWon = g.rule === 'team' ? teamScore(g)[0] > 52 : g.position === 1
   if (Object.hasOwn(extraModes, g.rule)) extraStep(g, dt)
 }

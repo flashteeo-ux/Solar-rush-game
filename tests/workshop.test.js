@@ -20,7 +20,7 @@ test('Eighty named finishes can be customized independently of one another', () 
 test('Invalid garage settings use safe stock values', () => {
   const bad = {
     wing: -1,
-    engine: 3,
+    engine: 4,
     preset: 80,
     airframe: 15,
     enabled: 1,
@@ -40,8 +40,8 @@ test('Optional wing and nozzle meshes use finite geometry, mirror evenly and are
   )
   const equip = customParts(model, materials)
   for (let i = 0; i < 2; i++)
-    for (let engine = 0; engine <= 2; engine++)
-      for (let wing = 0; wing <= 2; wing++) {
+    for (let engine = 0; engine <= 3; engine++)
+      for (let wing = 0; wing <= 3; wing++) {
         equip({ wing, engine })
         assert.equal(
           model.children.filter((c) => c.visible).length,
@@ -50,7 +50,7 @@ test('Optional wing and nozzle meshes use finite geometry, mirror evenly and are
       }
   equip(null)
   assert.ok(model.children.every((c) => !c.visible))
-  assert.equal(model.children.length, 4)
+  assert.equal(model.children.length, 6)
   model.traverse((o) => {
     if (!o.isMesh) return
     assert.ok(Object.values(materials).includes(o.material))

@@ -1,5 +1,5 @@
 import { tickModule } from './modules.js'
-import { offset, fork } from './storm.js'
+import { offset, fork, launchArc, altitude } from './storm.js'
 import { resetFlux, tickFlux } from './flux.js'
 import { prepareMode, advanceMode } from './modes.js'
 import { grid, drive } from './ai.js'
@@ -121,7 +121,7 @@ export class Race {
     r.padTimer = Math.max(0, r.padTimer - dt)
   }
   separate(a, b) {
-    if (a.cloak || b.cloak || a.finish || b.finish) return
+    if (altitude(a) > 2.55 || altitude(b) > 2.55 || a.cloak || b.cloak || a.finish || b.finish) return
     const ahead = a.s > b.s ? a : b,
       behind = ahead === a ? b : a
     const ds = ahead.s - behind.s,
@@ -172,6 +172,7 @@ export class Race {
       for (let i = 0; i < this.enemies.length; i++) drive(this, this.enemies[i], i, dt, lanes)
     const draft =
       !this.solo &&
+      !altitude(r) &&
       this.enemies.some((o) => o.s - r.s > 6 && o.s - r.s < 35 && Math.abs(o.x - r.x) < 2.8)
     this.draft = draft ? Math.min(1, this.draft + dt * 3) : Math.max(0, this.draft - dt * 4)
     const oldBoost = r.boost
@@ -224,7 +225,7 @@ export class Race {
     for (const encounter of this.layout) {
       const delta = encounter.s - r.s
       if (delta > 9) break
-      if (delta < -10) continue
+      if (delta < -10 || altitude(r) > 2.55) continue
       if (
         this.rule === 'storm' &&
         !encounter.used &&
@@ -233,6 +234,8 @@ export class Race {
       ) {
         encounter.used = true
         this.energy = Math.min(100, this.energy + 45)
+        if (boost && !brake) launchArc(this, encounter)
+        if (this.extra.front) r.padTimer = Math.max(2, r.padTimer)
         this.emit('capacitor')
       }
       if (

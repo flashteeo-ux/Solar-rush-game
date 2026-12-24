@@ -52,6 +52,28 @@ try {
     window.apexStats = { rtt: [], sent: [], received: [] }
     const stats = window.apexStats,
       request = window.fetch
+    const sentFrames = new Map(),
+      send = WebSocket.prototype.send
+    stats.sockets = 0
+    WebSocket.prototype.send = function (raw) {
+      if (!this.tracked) {
+        this.tracked = true
+        this.addEventListener('message', (e) => {
+          const { seq, status } = JSON.parse(e.data)
+          if (status === 200 && sentFrames.has(seq)) {
+            const now = performance.now()
+            stats.sockets++
+            stats.received.push(now)
+            stats.rtt.push(now - sentFrames.get(seq))
+            sentFrames.delete(seq)
+          }
+        })
+      }
+      const t = performance.now()
+      sentFrames.set(JSON.parse(raw).seq, t)
+      stats.sent.push(t)
+      return send.call(this, raw)
+    }
     window.fetch = async (...args) => {
       const drive =
         args[0] === '/api/race' &&
@@ -90,7 +112,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 8[.]0/)
+  if (live) assert.match(await page.title(), /Solar Rush 9[.]0/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
@@ -189,6 +211,7 @@ try {
     console.log('Browser ms', {
       shieldHud: stats.shield,
       requests: stats.rtt.length,
+      sockets: stats.sockets,
       sendGap: gap(stats.sent),
       responseGap: gap(stats.received),
       rtt: median(stats.rtt)

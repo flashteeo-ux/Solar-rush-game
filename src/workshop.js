@@ -85,14 +85,15 @@ export const liveries = [
 ].map(([name, ...colors]) => ({ name, colors: colors.map((hex) => '#' + hex) }))
 
 export { airframes }
-const wings = ['Serie', 'Delta', 'Vektor']
-const engines = ['Serie', 'Impuls', 'Turbine']
+const wings = ['Serie', 'Delta', 'Vektor', 'Sichel']
+const engines = ['Serie', 'Impuls', 'Turbine', 'Ionenring']
 const range = (n, length, fallback = 0) => (Number.isInteger(n) && n >= 0 && n < length ? n : fallback)
 export function readWorkshop(value) {
   const preset = range(value?.preset, liveries.length)
   return {
     enabled: value?.enabled === true,
     preset,
+    pigment: range(value?.pigment, 3),
     colors: liveries[preset].colors.map((color, i) => {
       const custom = value?.colors?.[i]
       return typeof custom === 'string' && /^#[0-9a-f]{6}$/i.test(custom) ? custom.toLowerCase() : color
@@ -154,6 +155,8 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
       <label><input type="color" data-channel="${i}">${label}</label>`
         )
         .join('')}</div>
+      <label class="airframe">Lackeffekt<select name="pigment">${options(['Klarlack', 'Aurora · animiert', 'Meistergold'])}</select></label>
+      <small id="podiumCount"></small>
       <div class="parts">
        <label>Flügel<select name="wing">${options(wings)}</select></label>
        <label>Düsen<select name="engine">${options(engines)}</select></label>
@@ -168,7 +171,15 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     const field = (name) => query('[name=' + name + ']')
     const channelInputs = [...editor.querySelectorAll('input')]
     function refresh() {
-      for (const id of ['preset', 'airframe', 'wing', 'engine', 'number']) field(id).value = setup[id]
+      const score = profile.mastery[setup.airframe].length
+      field('pigment').options[2].disabled = score < 5
+      if (score < 5 && setup.pigment === 2) setup.pigment = 0
+      query('#podiumCount').textContent =
+        score < 5
+          ? 'Meistergold · Podium auf ' + score + '/5 verschiedenen Strecken'
+          : 'Meistergold · ' + score + ' Podiumsstrecken'
+      for (const id of ['pigment', 'preset', 'airframe', 'wing', 'engine', 'number'])
+        field(id).value = setup[id]
       channelInputs.forEach((input, i) => (input.value = setup.colors[i]))
       query('#workStatus').textContent = setup.enabled ? 'Aktiv' : 'Serie aktiv'
       query('#stock').textContent = setup.enabled ? 'Serienlack verwenden' : 'Design aktivieren'
@@ -188,7 +199,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
       skip.onclick = () => setPreset(setup.preset + Number(skip.dataset.skip))
     }
     field('preset').onchange = () => setPreset(Number(field('preset').value))
-    for (const key of ['airframe', 'wing', 'engine', 'number']) {
+    for (const key of ['pigment', 'airframe', 'wing', 'engine', 'number']) {
       field(key).onchange = () => {
         setup[key] = Number(field(key).value)
         apply()

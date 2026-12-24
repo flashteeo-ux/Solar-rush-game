@@ -1,3 +1,4 @@
+import { podium } from './masters.js'
 import { analysisFor } from './sector.js'
 import { sponsorButton } from './sponsor.js'
 import { medal } from './daily.js'
@@ -73,6 +74,7 @@ export function settingsScreen(p, paused) {
           ? '<p>Fliege allein gegen den Geist deiner persönlichen Bestzeit.</p>'
           : '<p>Tritt gegen 13 lernende Rivalen an. Auf den ersten vier Strecken bringt dir ein Podiumsplatz eine neue Lackierung.</p>')) +
       option('sfx', 'Soundeffekte', on(p.sound && !p.mute)) +
+      (globalThis.speechSynthesis ? option('commentator', 'Kommentator', on(p.commentator)) : '') +
       option('music', 'Musik', on(p.music && !p.mute)) +
       option('camera', 'Kamera', p.cockpit ? 'Cockpit' : p.wide ? 'Weit' : 'Nah') +
       option('quality', 'Auflösung', ['Automatisch', 'Hoch', 'Reduziert'][p.quality]) +
@@ -112,6 +114,7 @@ export function finishScreen(g, result) {
   dialog(
     modeResult(g) || name,
     `
+    ${podium(g)}${result.master ? '<p class="fxAnalysis">' + result.master + '</p>' : ''}
     ${result.storm ? '<p class="fxAnalysis">' + result.storm.name + ' · ' + g.extra.rival.name + (result.storm.duel ? ' geschlagen' : ' vorne') + ' · +' + result.storm.delta + ' Punkte · ' + result.storm.points + ' gesamt · +' + result.storm.credits + ' CR Aufstieg</p>' : ''}
     ${g.reel?.length ? action('reel', 'Zieleinlauf · ½×', false, 'play') : ''}
     <div class="raceResult"><div class="summary">

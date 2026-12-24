@@ -1,3 +1,4 @@
+import { medalRun, commentary } from './masters.js'
 import { modules, descriptions } from './modules.js'
 import './modules.css'
 import { capture, playback } from './reel.js'
@@ -348,11 +349,15 @@ function message(text, cls = '', duration = 0.95) {
 }
 function event(name, value) {
   if (game.online?.rockets && name === 'finish' && !value) return
+  commentary(profile, game, name)
+  if (name === 'front') message('Sonnensturm · Gold gibt Turbo', 'gain', 1.5)
   audio.play(name)
   if (name === 'capacitor') {
     audio.play('pad')
     message('Energie +45', 'gain', 0.6)
   }
+  if (name === 'pass') message('Windschatten · Extraschub', 'gain', 0.85)
+  if (name === 'skyline') message('Höhenroute · Sperre überfliegen', 'gain', 1.5)
   if (name === 'module') {
     audio.play('shield')
     message(modules[value] + (value === 3 ? ' +45' : ' aktiv'), 'gain', 1)
@@ -483,6 +488,7 @@ function event(name, value) {
       )
       return
     }
+    const master = medalRun(profile, game)
     remember(profile, game)
     learn(game, profile.learning)
     const xp = complete(profile, game) + award(profile, game)
@@ -503,6 +509,7 @@ function event(name, value) {
       result.storm = prize(profile, game)
       result.saved = save(profile)
     }
+    result.master = master
     result.baseline = previous
     result.cr = cr
     result.xp = xp
@@ -778,11 +785,11 @@ function action(name, id) {
     <small>${r.next ? 'Noch ' + (r.next - r.points) + ' Punkte bis zum Aufstieg' : 'Höchster Rang'} · ${profile.storm.month}</small>
     <p>${chapters[r.level]}</p>
     <small>Turbo-Spur</small><br>${['Serie', 'Polar', 'Solar', 'Orchidee'].map((x, i) => '<button data-do="trail" data-id="' + i + '" aria-pressed="' + (profile.trail === i) + '">' + x + '</button>').join('')}</div>
-    <p>Blau gibt Schub, Gold lädt 45 Energie. Schlage deinen Rivalen für 3 Bonuspunkte und durchbrich drei Sperren mit Turbo. Nur die beste Wertung je Strecke zählt. Jeder Aufstieg bringt 150 CR.</p>
+    <p>Blau gibt Schub, Gold lädt 45 Energie. Mit gedrücktem Turbo kannst du von Gold über die nächste Sperre fliegen. Im Sonnensturm gibt Gold zusätzlich zwei Sekunden Turbo. Schlage deinen Rivalen für 3 Bonuspunkte und durchbrich drei Sperren mit Turbo. Nur die beste Wertung je Strecke zählt. Jeder Aufstieg bringt 150 CR.</p>
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 8.0 · Saison'
+      'Solar Rush 9.0 · Saison'
     )
     return
   }
@@ -937,6 +944,10 @@ function action(name, id) {
     return
   }
   if (overlay === 'settings') {
+    if (name === 'commentator') {
+      profile.commentator = !profile.commentator
+      if (!profile.commentator) globalThis.speechSynthesis?.cancel()
+    }
     if (name === 'sfx' || name === 'music') {
       const key = name === 'music' ? 'music' : 'sound'
       if (profile.mute) {
@@ -1188,6 +1199,7 @@ function frame(now, simulationOnly = false) {
       document.body.dataset.mode = mode
       audio.setMode(mode)
       audio.play('go')
+      commentary(profile, game, 'go')
       carry = -count
     }
   } else if (mode === 'race') carry += dt

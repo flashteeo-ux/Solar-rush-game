@@ -39,8 +39,11 @@ export class DriveWindow {
       this.samples >= 5 && this.rtt > 240 && this.rtt < 1050 && this.spread < this.rtt * 0.28
     return (steady ? (this.samples >= 10 && this.rtt > 350 ? 4 : 3) : 2) + Number(priority)
   }
-  period(armed) {
-    return Math.max(armed ? 100 : 120, Math.min(650, this.rtt / this.capacity()))
+  period(armed, socket = false) {
+    return Math.max(
+      socket ? (armed ? 60 : 75) : armed ? 100 : 120,
+      Math.min(650, this.rtt / this.capacity())
+    )
   }
   send(now) {
     this.sent = now

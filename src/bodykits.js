@@ -284,7 +284,9 @@ export function customParts(model, materials) {
       }
     }
     function wing(finish, outline, height, thickness, slope) {
-      const s = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, z)))
+      const s = new T.Shape(
+        outline.map(([x, z]) => new T.Vector2(id === 'wing3' ? 1.4 + (x - 1.4) * 0.77 : x, z))
+      )
       const g = new T.ExtrudeGeometry(s, {
         depth: thickness,
         bevelSize: 0.012,
@@ -588,6 +590,58 @@ export function customParts(model, materials) {
         0.27
       )
     }
+    if (id === 'wing3') {
+      wing(
+        'Carbon',
+        [
+          [1.36, -0.96],
+          [3.64, 1.55],
+          [3.48, 2.71],
+          [2.11, 1.92],
+          [1.42, 1.25]
+        ],
+        0.23,
+        0.155,
+        0.32
+      )
+      wing(
+        'Porcelain',
+        [
+          [1.53, -0.65],
+          [3.6, 1.56],
+          [3.48, 2.1],
+          [1.67, 0.68]
+        ],
+        0.265,
+        0.039,
+        0.32
+      )
+      wing(
+        'Plasma',
+        [
+          [1.86, 1.05],
+          [3.51, 2.25],
+          [3.47, 2.42],
+          [1.86, 1.2]
+        ],
+        0.269,
+        0.052,
+        0.32
+      )
+      wing(
+        'Vermilion',
+        [
+          [3.18, 1.53],
+          [3.75, 0.42],
+          [3.63, 1.62],
+          [3.38, 2.63]
+        ],
+        // Anchor at the carbon panel where the winglet starts (x = 2.77).
+        0.23 - (1.65 - 0.32) * (2.77 - 1.6),
+        0.16,
+        1.65
+      )
+    }
     if (id.startsWith('engine')) {
       const pulse = id === 'engine1'
       function rim(finish, z, radius, depth) {
@@ -597,7 +651,12 @@ export function customParts(model, materials) {
       rim('Carbon', 2.82, 0.603, 0.07)
       rim(pulse ? 'Amber' : 'Vermilion', 2.89, 0.593, 0.044)
       rim('Plasma', 2.925, 0.554, pulse ? 0.035 : 0.018)
-      if (pulse) {
+      if (id === 'engine3') {
+        for (let j = 0; j < 4; j++) {
+          rim('Titanium', 2.98 + j * 0.095, 0.54 - j * 0.025, 0.041)
+          rim('Plasma', 3.02 + j * 0.095, 0.54 - j * 0.025, 0.019)
+        }
+      } else if (pulse) {
         rim('Plasma', 2.976, 0.503, 0.02)
       } else {
         for (let i = 0; i < 12; i++) {

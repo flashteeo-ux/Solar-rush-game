@@ -1,3 +1,5 @@
+import { altitude } from './storm.js'
+import { enamel } from './cinema.js'
 import { addKits, customParts } from './bodykits.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -37,7 +39,7 @@ function flameMesh() {
       varying vec2 vUv;
       uniform vec3 color;
       void main(){
-        float f=pow(1.-vUv.y,1.35);
+        float f=pow(1.-vUv.y,1.65)*(.68+.32*pow(cos(13.*vUv.y),2.));
         gl_FragColor=vec4(mix(color,vec3(1.),f*f),f*.8);
         #include <colorspace_fragment>
       }`
@@ -84,6 +86,8 @@ export function makeShips(scene, source) {
         o.material = materials[key]
       }
     })
+    const coating = enamel(materials)
+    let pigment = 0
     const shadow = new T.Mesh(
       new T.PlaneGeometry(6.1, 8.45),
       new T.MeshBasicMaterial({
@@ -190,6 +194,7 @@ export function makeShips(scene, source) {
       skin(null)
       const custom = !index && workshop?.enabled ? workshop : null
       const [main, body, accent, glow] = custom?.colors ?? paints[i].slice(1)
+      pigment = custom?.pigment || 0
       finish = [main, body, accent, glow]
       airframe = index ? stockModel : custom?.airframe || 0
       for (const piece of factory) piece.visible = !airframe
@@ -217,9 +222,10 @@ export function makeShips(scene, source) {
     paint(index % paints.length)
     function position(r, course, t, menu, heading, garage, distance = 0) {
       const { x, y, z, dx, flightPitch, air, jump } = course(r.s)
+      coating(t, pigment)
       skin(r.cloak ? veil : r.phase ? phaseSkin : null)
       const angle = Math.atan(dx)
-      group.position.set(x + r.x + menu * 2.45, y + air, z)
+      group.position.set(x + r.x + menu * 2.45, y + air + altitude(r), z)
       group.rotation.set(flightPitch, -angle, 0, 'XYZ')
       const hover = Math.sin(t * 2.2 + index) * 0.071
       model.position.y = 1.01 + hover + menu * 0.16
@@ -231,10 +237,11 @@ export function makeShips(scene, source) {
       )
       // Keep hull geometry, body kit and paint stable. Fade only projected lighting.
       const fade = T.MathUtils.smoothstep(distance, 42, 105)
-      shadow.visible = !r.cloak && !jump && fade < 1
-      shadow.position.set(-0.12, 0.078, 0.33)
+      shadow.visible = !r.cloak && !jump && !altitude(r) && fade < 1
+      shadow.position.set(-0.23 + 0.54 * r.roll, 0.078, 0.42 + hover * 2)
       shadow.rotation.y = model.rotation.y
-      shadow.material.opacity = (0.79 - hover * 0.75) * (1 - fade)
+      shadow.scale.x = 1 - 0.22 * Math.abs(r.roll)
+      shadow.material.opacity = (0.56 - hover * 0.75) * (1 - fade)
       const drive = r.boost ? 1 : r.v / 230
       for (const { flame, flare, glint, light, side } of engines) {
         flame.visible = glint.visible = flare.visible = !r.cloak
@@ -251,17 +258,18 @@ export function makeShips(scene, source) {
           light.material.color.set(shade)
         }
         const flicker = 0.93 + 0.08 * Math.sin(31 * t + index + side * 2)
-        const pulse = nozzle === 1 ? 1 + 0.23 * Math.sin(t * 24) : 1
+        const pulse =
+          nozzle === 3 ? 1.18 + 0.14 * Math.cos(t * 31) : nozzle === 1 ? 1 + 0.23 * Math.sin(t * 24) : 1
         flame.scale.set(
           nozzle === 2 ? 1.22 : 1,
           nozzle === 2 ? 0.82 : 0.68,
           (0.35 + drive * (r.trail && r.boost ? 6.8 : 5)) * flicker * pulse
         )
-        flare.material.opacity = (0.56 + drive * 0.38) * flicker * (1 - 0.68 * fade)
+        flare.material.opacity = (0.43 + drive * 0.32) * flicker * (1 - 0.68 * fade)
         flare.scale.set(2.35 + drive * 1.4, 1.62 + drive, 1)
         light.position.set(side * 1.15, -model.position.y + 0.14, 3.48 + drive)
         light.material.opacity = 0.53 * (1 - fade)
-        light.visible = !r.cloak && !garage && !jump && fade < 1
+        light.visible = !r.cloak && !garage && !jump && !altitude(r) && fade < 1
       }
     }
     const setKit = addKits(model, materials)
@@ -280,6 +288,9 @@ export function makeShips(scene, source) {
       position,
       remote,
       kit,
+      get pigment() {
+        return pigment
+      },
       get airframe() {
         return airframe
       },

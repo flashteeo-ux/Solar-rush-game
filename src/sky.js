@@ -6,6 +6,7 @@ import { precipitation, relight } from './weather.js'
 export function createSky(scene) {
   const precip = precipitation(scene)
   const uniforms = {
+    flash: { value: 0 },
     night: { value: 0 },
     dusk: { value: 0 },
     planet: { value: new T.Vector3() },
@@ -32,7 +33,7 @@ export function createSky(scene) {
       fragmentShader: `
       varying vec3 dir;
       uniform vec3 c0,c1,c2,c3,c4,c5,c6,sun;
-      uniform float mode, night, cover, biome, time, dusk;
+      uniform float flash,mode, night, cover, biome, time, dusk;
       uniform vec3 planet;
       float hash(vec2 p) {
         vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -54,7 +55,7 @@ export function createSky(scene) {
         vec3 col=mix(c3,c2,smoothstep(.0,.14,h));
         col=mix(col,c1,smoothstep(.09,.31,h));
         col=mix(col,c0,smoothstep(.24,.59,h));
-        vec2 v=d.xz/(.15+h);
+        vec2 v=d.xz/(.15+h)+vec2(time*.008,time*.003);
         // A cloud deck projected onto a horizontal plane stays continuous
         // at the zenith and along the rear seam as the camera inverts.
         float f=clouds(v*vec2(1.8,4.)+1.23);
@@ -71,6 +72,9 @@ export function createSky(scene) {
         col+=c4*(.38*exp(-abs(r-radius)*24.)+.35*exp(-abs(r-radius)*73.));
         col=mix(col,mix(c4,c5,smoothstep(-.1,.02,d.y-sun.y)),1.-smoothstep(radius-.001,radius+.001,r));
         col=mix(col,cloud,.87*opacity);
+ float shafts=clouds(vec2((d.x-sun.x)/(.16+abs(d.y-sun.y))*2.,time*.018));
+ col+=c4*flare*(.06+.3*shafts*shafts)*(1.-opacity);
+ col+=vec3(.57,.69,1.)*flash*opacity*(.23+edge*.39);
         col=mix(col,c6,smoothstep(.648,.795,wisp)*.17*smoothstep(.08,.15,h));
         if(night>0. && h>.12){
           vec2 grid=(d.xz/(1.+h))*365.;
@@ -170,7 +174,8 @@ export function createSky(scene) {
     scene.background = scene.fog.color
   }
   const glow = new T.Color(0xff9272)
-  function update(camera, menu, time = 0, progress = 0) {
+  function update(camera, menu, time = 0, progress = 0, flash = 0) {
+    uniforms.flash.value = flash
     const phase = progress * progress * (3 - 2 * progress) * (1 - menu)
     uniforms.dusk.value = daylight ? phase : 0
     if (daylight) scene.fog.color.copy(baseFog).lerp(glow, phase * 0.32)

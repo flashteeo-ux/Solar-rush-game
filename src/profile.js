@@ -1,3 +1,4 @@
+import { mastery } from './masters.js'
 import { readLoadout } from './modules.js'
 import { season } from './storm.js'
 import { improveSectors, readSectors } from './sector.js'
@@ -67,6 +68,8 @@ export function validateProfile(saved) {
     sponsor: readSponsor(saved.sponsor),
     career: readCareer(saved.career),
     twin: readTwin(saved.twin),
+    mastery: mastery(saved.mastery),
+    commentator: saved.commentator === true,
     workshop: readWorkshop(saved.workshop),
     cockpit: saved.cockpit === true,
     learning: readLearning(saved.learning),
@@ -91,6 +94,8 @@ export function validateProfile(saved) {
   profile.raceSectors = profile.records.map((r, i) => readSectors(saved.raceSectors?.[i], r))
   profile.soloSectors = profile.soloRecords.map((r, i) => readSectors(saved.soloSectors?.[i], r))
   profile.paint = unlocked(profile, saved.paint) ? saved.paint : 0
+  if (profile.workshop.pigment === 2 && profile.mastery[profile.workshop.airframe].length < 5)
+    profile.workshop.pigment = 0
   return profile
 }
 

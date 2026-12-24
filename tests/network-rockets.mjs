@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 const dir = process.env.SHOTS || 'test-results'
 await mkdir(dir, { recursive: true })
 const errors = []
+const streams = new Set()
 const eight = process.env.FLEET === '1'
 if (eight && process.env.URL) throw Error('Fleet test requires an isolated local server')
 const port = process.env.TEST_PORT || '4187'
@@ -33,6 +34,11 @@ try {
       deviceScaleFactor: 0.35,
       viewport: { width: 640, height: 420 }
     })
+    page.on('websocket', (ws) =>
+      ws.on('framereceived', (e) => {
+        if (JSON.parse(e.payload).status === 200) streams.add(page)
+      })
+    )
     page.setDefaultTimeout(120000)
     page.on('pageerror', (e) => {
       errors.push(e.message)
@@ -46,6 +52,7 @@ try {
     )
     if (process.env.LAG_TEST && !process.env.URL)
       await page.addInitScript(() => {
+        window.WebSocket = undefined
         const original = window.fetch
         let n = 0,
           last = 0
@@ -146,6 +153,7 @@ try {
       assert(stats.reordered > 0)
     }
   }
+  if (eight) assert.equal(streams.size, 8)
   const order = await results(a)
   assert.equal((order.match(/KI · /g) || []).length, 8 - clients.length)
   for (const p of guests) assert.equal(await results(p), order)

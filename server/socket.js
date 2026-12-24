@@ -1,0 +1,45 @@
+import { raceApi } from './api.js'
+
+// One socket per race. Same server clock, input validation and monotonic
+// tick checks as POST. No session keys in the URL or broadcast messages.
+export function bindRaceSocket(socket, db) {
+  let active = 0,
+    room,
+    key
+  socket.addEventListener('message', async (event) => {
+    const raw = event.data
+    if (typeof raw !== 'string' || raw.length > 8192 || active >= 6) {
+      socket.close(1008, 'Invalid frame')
+      return
+    }
+    let frame
+    try {
+      frame = JSON.parse(raw)
+    } catch {}
+    const { seq, body } = frame || {}
+    if (
+      !Number.isSafeInteger(seq) ||
+      body?.op !== 'drive' ||
+      typeof body.key !== 'string' ||
+      typeof body.code !== 'string' ||
+      (key && (room !== body.code || key !== body.key))
+    ) {
+      socket.close(1008, 'Invalid race')
+      return
+    }
+    key = body.key
+    room = body.code
+    active++
+    let result,
+      status = 200
+    try {
+      result = await raceApi(db, body)
+    } catch (e) {
+      status = e.status || 503
+      result = { error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.' }
+    } finally {
+      active--
+    }
+    if (socket.readyState === 1) socket.send(JSON.stringify({ seq, result, status }))
+  })
+}

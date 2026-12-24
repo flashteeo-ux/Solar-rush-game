@@ -1,7 +1,7 @@
-Solar Rush 8.0 · Storm
+Solar Rush 9.0 · Aurora
 
 Einzelspieler direkt im Browser
-Öffne Solar-Rush-8.html mit WebGL 2. Dafür brauchst du kein Internet.
+Öffne Solar-Rush-9.html mit WebGL 2. Dafür brauchst du kein Internet.
 
 Komplettes Spiel mit lokalem Server
 Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows

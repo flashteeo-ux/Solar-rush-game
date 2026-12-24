@@ -275,6 +275,22 @@ export function drive(g, r, i, dt, lanes) {
   const launch = r.s < 1100 && !elite && !rookie && !g.combat
   const next = g.layout[r.index]
   const gap = next ? next.s - r.s : Infinity
+  // A rival commits to one tactical move, then must wait the same 18 s.
+  if (g.rule === 'storm' || g.rule === 'boss' || g.rule === 'rush') {
+    if (r.phase > 0) r.phase--
+    if (g.time >= (r.skillReady ?? 4 + i * 0.31)) {
+      const rival = r.boss || r === g.extra?.rival
+      const duel = rival && g.player.s >= r.s - 5 && g.player.s - r.s < 26
+      const danger = gap < 26 && gap > 4 && next.walls.some((j) => Math.abs(r.x - lanes[j]) < 3.9)
+      let used = true
+      if (danger && r.style.risk < 0.7) r.phase = 480
+      else if ((duel || (r.style.risk > 0.7 && gap > 140 && r.energy < 35)) && !r.holdBoost)
+        r.padTimer = 2.8
+      else if (r.energy < 10) r.energy += 45
+      else used = false
+      if (used) r.skillReady = g.time + 18
+    }
+  }
   if (next && r.next !== next) {
     r.next = next
     r.crossing = false
@@ -375,6 +391,7 @@ export function drive(g, r, i, dt, lanes) {
   r.x = clip(r.x, -8.4, 8.4)
   if (!next) return
   if (
+    !r.phase &&
     r.immune <= 0 &&
     Math.abs(next.s - r.s) < 3.7 &&
     next.walls.some((lane) => lane !== next.hitLane && Math.abs(r.x - lanes[lane]) < 3.65)

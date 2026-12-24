@@ -1,10 +1,24 @@
-# Solar Rush 8.0 · Storm
+# Solar Rush 9.0 · Aurora
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-8.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-9.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
-![Velocity Bay](docs/solar-rush.png)
+![Aurora im Regen](docs/aurora.jpg)
+
+## Neu in 9.0
+
+- **Grafik** · Die WebGL-Ansicht berechnet den Schatten des eigenen Gleiters in hoher Qualität. Metall, Carbon und Lack reflektieren das Umgebungslicht unterschiedlich. Sichtbare Flügelwirbel reagieren auf Drift, Turbo und Windschatten. Auf nassen Kursen zeichnen Tropfen kleine Wellen auf die Fahrbahn. Raketen erzeugen Feuerbälle, Schilde blaue Druckwellen. Die schnelle Ansicht für Online-Raketenrennen zeichnet Wetter, Lack und Explosionen vereinfacht.
+- **Hangar → Werkstatt** · Wähle Sichelflügel und Ionenring-Düsen. Aurora lässt einen Farbverlauf über die Karosserie wandern. Erreiche mit demselben Modell auf fünf verschiedenen Strecken ein Podium in lokalen Feldrennen, um Meistergold zu erhalten. Jedes der 15 Modelle hat seine eigene Sammlung. Die Werkstatt zeigt den Fortschritt.
+- **Sturmserie** · Überfliege auf geeigneten Abschnitten die nächste Sperre, indem du mit gedrückter Turbotaste über ein goldenes Feld fährst. Im Sonnensturm bringt Gold auch zwei Sekunden Schub. Die sechs Monatsränge von Bronze bis Legende belohnen jeden Aufstieg mit 150 CR.
+- **Fahrgefühl** · In Sturmserie, Boss Rush und Duell kannst du nach etwa einer Sekunde dicht hinter einem Gegner zur Seite ziehen und einen kurzen Extraschub holen. Rivalen nutzen abhängig von ihrer Fahrweise Phase, Energiereserven oder einen Zwischensprint.
+- **Rennleitung** · Aktiviere den deutschen Kommentator unter Einstellungen, wenn dein Browser Sprachausgabe unterstützt. Er verwendet die Stimmen des Geräts. Lokale Podiumsplätze bekommen eine Siegerehrung.
+- **Online** · Privatcup und Raketencup umfassen drei Läufe. Teile den Raumcode oder lade Clubfreunde ein. Die Teilnehmer stimmen nach jedem Lauf über die Strecke ab und treten der Revanche bei. Die Gesamtwertung berücksichtigt nur menschliche Startplätze. Bestehende Freundeslisten und Clans bleiben im Club.
+- **Übertragung** · Fahrbefehle und Serverantworten nutzen bei erfolgreichem Verbindungsaufbau einen WebSocket mit der Route `/api/live`. Die Serverphysik bleibt maßgeblich. Bei Verbindungsfehlern wechselt der Client für den Rest des Rennens zu HTTP. Die lokale Spiel-ZIP enthält die Laufzeitbibliothek `ws` samt Lizenz.
+
+### Tests für Aurora
+
+`npm test` prüft auch die Turnierwertung und die Freischaltungen. `npm run test:eight` prüft acht lokale Browser mit WebSockets bei ausgeschaltetem Renderer. `LAG_TEST=1 node tests/network-logic.mjs` prüft den HTTP-Ersatz bei vertauschten Antworten. Für die WebGL-Testbilder erst `npm run dev -- --port 5123`, dann `node tests/cinema.mjs` in einem zweiten Terminal ausführen. Die Aufnahmen nutzen definierte Testpositionen und einen inszenierten Treffer.
 
 ## Upgrades im Rennen
 
@@ -74,7 +88,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-8.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-8.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-9.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-9.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -144,7 +158,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-8.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-9.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

@@ -1,8 +1,20 @@
+import { bindRaceSocket } from './socket.js'
 import { clubHandler } from './club.js'
 import { handle } from './api.js'
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
+    if (pathname === '/api/live') {
+      if (
+        request.headers.get('Upgrade')?.toLowerCase() !== 'websocket' ||
+        request.headers.get('Origin') !== new URL(request.url).origin
+      )
+        return new Response(null, { status: 403 })
+      const pair = new WebSocketPair()
+      pair[1].accept()
+      bindRaceSocket(pair[1], env.DB)
+      return new Response(null, { status: 101, webSocket: pair[0] })
+    }
     if (pathname === '/api/club')
       return clubHandler(request, env.DB, request.headers.get('cf-connecting-ip') || 'public')
     if (pathname === '/api/race') return handle(request, env.DB)
