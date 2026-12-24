@@ -13,7 +13,7 @@ Wähle zuerst eine Strecke und öffne **Spielmodi → Sturmserie**. In der Einze
 - Durchbrich mit aktivem Turbo drei Sperren. Einzelne Sperren schwingen seitwärts. An einer Gabelung der Fahrspuren liefert das blaue Feld Schub und das goldene 45 Energie. Die vier Turbo-Farben im Saisonmenü sind rein optisch.
 - Nach einem klassischen Rennen, Zeitfahren oder Sturmrennen kannst du die letzten acht Sekunden mit halber Geschwindigkeit aus drei Perspektiven abspielen. Escape beendet die Wiederholung. Die Aufzeichnung bleibt im Arbeitsspeicher.
 - Die Lenkung reagiert beim Gegenlenken und Loslassen schneller. Nässe, Reflexionen, Nebel und Niederschlag variieren je nach Strecke und Zeit. Die Kamera reagiert auf Tempo und Windschatten.
-- Im Multiplayer dürfen neue Raketen- und Schildbefehle bei zwei laufenden Anfragen einen zusätzlichen Sendeplatz nutzen. Positionskorrekturen berücksichtigen die letzte bekannte Geschwindigkeit. Für einen Versionswechsel vor dem gemeinsamen Rennen die Seite auf allen Geräten neu laden.
+- Im Multiplayer dürfen neue Raketen- und Schildbefehle einen zusätzlichen Sendeplatz nutzen. Bei gleichmäßig langen Antwortzeiten steigt das reguläre Limit von zwei auf drei parallele Anfragen. Bei starken Schwankungen sinkt es wieder. Positionskorrekturen berücksichtigen die letzte bekannte Geschwindigkeit. Für einen Versionswechsel vor dem gemeinsamen Rennen die Seite auf allen Geräten neu laden.
 
 ## Erster Rennlauf
 

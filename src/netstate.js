@@ -30,9 +30,17 @@ export class DriveWindow {
     this.sequence = 0
     this.applied = 0
     this.rtt = 0
+    this.samples = 0
+    this.spread = 0
+  }
+  capacity(priority = false) {
+    // Add one slot only after observing a sustained, steady long round trip.
+    const steady =
+      this.samples >= 5 && this.rtt > 420 && this.rtt < 1050 && this.spread < this.rtt * 0.28
+    return (steady ? 3 : 2) + Number(priority)
   }
   period(armed) {
-    return Math.max(armed ? 130 : 160, Math.min(650, this.rtt * 0.5))
+    return Math.max(armed ? 130 : 160, Math.min(650, this.rtt / this.capacity()))
   }
   send(now) {
     this.sent = now
@@ -41,6 +49,7 @@ export class DriveWindow {
   }
   receive(sequence, elapsed, tick, ack) {
     this.inflight--
+    if (this.samples++) this.spread = 0.8 * this.spread + 0.2 * Math.abs(this.rtt - elapsed)
     this.rtt = this.rtt ? 0.8 * this.rtt + 0.2 * elapsed : elapsed
     if (tick < ack || (tick === ack && sequence <= this.applied)) return false
     this.applied = Math.max(sequence, this.applied)

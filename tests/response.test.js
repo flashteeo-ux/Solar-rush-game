@@ -59,3 +59,12 @@ test('Rejected provisional shot restores ammo after acknowledgement', () => {
   reconcile(g, data, { tick: 5, arsenal: arsenal() }, [])
   assert.equal(g.combat.ammo, 3)
 })
+test('steady high latency allows faster snapshots, jitter restores conservative window', () => {
+  const link = new DriveWindow()
+  for (let i = 0; i < 5; i++) link.receive(link.send(i * 300), 600, i, 0)
+  assert.equal(link.period(true), 200)
+  assert.equal(link.capacity(), 3)
+  assert.equal(link.capacity(true), 4)
+  link.receive(link.send(1800), 3000, 6, 5)
+  assert.equal(link.capacity(), 2)
+})

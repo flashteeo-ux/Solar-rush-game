@@ -428,7 +428,7 @@ export function onlineHub(profile, launch, stop) {
     if (!game || finished) return
     if (fast) windowState.urgent = true
     fast = !!windowState.urgent
-    if (windowState.inflight >= (fast ? 3 : 2)) return
+    if (windowState.inflight >= windowState.capacity(fast)) return
     const elapsed = performance.now() - windowState.sent
     const period = fast ? 32 : windowState.period(room.rockets)
     later(fast ? () => sync(true) : sync, Math.max(0, period - elapsed))
@@ -436,7 +436,7 @@ export function onlineHub(profile, launch, stop) {
   async function sync(priority = false) {
     const generation = serial,
       link = windowState
-    if (link.inflight >= (priority ? 3 : 2)) return
+    if (link.inflight >= link.capacity(priority)) return
     const sent = performance.now(),
       seq = link.send(sent)
     link.urgent = false
