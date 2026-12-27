@@ -67,7 +67,7 @@ try {
   await a.waitForRequest((r) => r.url().endsWith('/api/race') && r.postDataJSON().op === 'sync')
   await click(a, 'go')
   await Promise.all([a, b].map((p) => p.waitForSelector('body[data-mode=race]', { state: 'attached' })))
-  await a.keyboard.down('Space')
+  await a.keyboard.down('Shift')
   console.log('Racing')
   await a.waitForTimeout(4500)
   await a.screenshot({ path: dir + '/inverted.png' })

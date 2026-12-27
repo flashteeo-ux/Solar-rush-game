@@ -156,13 +156,14 @@ export class Race {
     r.v *= mix(factor, 1, armour)
     r.vx = kick
     r.boost = false
+    r.drifting = false
     r.immune = 1.0
     r.impact = 0.38
     this.hits++
     this.emit('hit', type)
   }
 
-  step(dt, { module = 0, steer = 0, boost = false, brake = false } = {}) {
+  step(dt, { module = 0, steer = 0, boost = false, brake = false, drift = false } = {}) {
     const r = this.player
     if (r.finish || this.knockedOut) return
     const hull = handling[this.chassis] ?? handling[0]
@@ -213,17 +214,30 @@ export class Race {
         (a) => a.type !== 'loop' && r.s > a.s + a.length * 0.18 && r.s < a.s + a.length * 0.82
       )
     const slip = clamp((Math.abs(slope) - 0.003) * 85, 0, 1) * clamp((r.v - 74) / 50, 0, 1)
-    const grip = airborne ? 0.73 : axis * r.vx < 0 ? 1 : 1 - slip * 0.12
+    // Let the tail carry sideways speed until release. Countersteering stays responsive.
+    r.drifting =
+      drift && !brake && !airborne && !r.impact && (Math.abs(axis) > 0.08 || Math.abs(r.vx) > 1)
+    const sliding = r.drifting && axis * r.vx >= 0
+    const grip = sliding
+      ? Math.abs(axis) < 0.04
+        ? 0.19
+        : 0.82
+      : airborne
+        ? 0.73
+        : axis * r.vx < 0
+          ? 1
+          : 1 - slip * 0.12
     const correction = axis * r.vx < 0 ? 1.38 : Math.abs(axis) < 0.04 ? 1.24 : 1.08
     r.vx +=
       dt *
-      ((axis * hull.lateral - r.vx) *
+      ((axis * hull.lateral * (r.drifting ? 1.26 : 1) - r.vx) *
         hull.response *
         grip *
         (r.power === 8 ? 1.6 : 1) *
         (r.impact > 0 ? 1 : correction) -
         centrifugal * (r.power === 8 ? 0.25 : 1))
     this.move(r, dt)
+    if (r.drifting) r.roll += dt * clamp(-r.vx * 0.13, -1.5, 1.5)
     r.roll += dt * clamp(-r.vx * 0.035 * slip - slope * r.v * 0.14, -0.83, 0.83)
     if (Math.abs(r.x) > 8.92) {
       const sign = Math.sign(r.x)

@@ -10,7 +10,7 @@ const armedRoom = (room) => room.listed === 3 || room.listed === 4 || room.liste
 import { models } from '../src/airframes.js'
 import { Race, STEP } from '../src/race.js'
 import { tracks, makeCourse } from '../src/course.js'
-import { decode } from '../src/protocol.js'
+import { decode, DRIFT } from '../src/protocol.js'
 
 function check(ok, message = 'Ungültige Anfrage.', status = 400) {
   if (!ok) throw Object.assign(new Error(message), { status })
@@ -75,7 +75,8 @@ function advance(room, me, b, now, others) {
     check(
       Number.isInteger(n) &&
         n >= 0 &&
-        n < modules.length * 4096 &&
+        n < 2 * DRIFT &&
+        (n & (DRIFT - 1)) < modules.length * 4096 &&
         (armed || !(n & 3072)) &&
         (n & 255) <= 200
     )

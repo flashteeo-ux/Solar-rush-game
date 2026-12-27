@@ -125,7 +125,7 @@ export function vectorWorld(renderer, ships) {
     const cos = Math.cos(a.flightPitch),
       sin = Math.sin(a.flightPitch),
       roll = r.roll || 0
-    const yaw = Math.atan(a.dx) + r.vx * 0.006,
+    const yaw = Math.atan(a.dx) + r.vx * (r.drifting ? 0.016 : 0.006),
       c = Math.cos(yaw),
       s = Math.sin(yaw)
     const v = (u, h, d) => {

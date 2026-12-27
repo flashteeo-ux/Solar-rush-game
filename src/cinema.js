@@ -196,7 +196,7 @@ export function vortices(scene) {
   wake.frustumCulled = false
   scene.add(wake)
   return (race, p, course, menu, boost, height) => {
-    const drift = Math.min(1, (race.slideTime || 0) * 5)
+    const drift = race.player.drifting ? 1 : Math.min(1, (race.slideTime || 0) * 5)
     const amount = Math.min(0.85, 0.64 * boost + 0.75 * race.draft + drift)
     wake.visible = menu < 0.05 && !p.cloak && amount > 0.02 && !race.cockpit
     if (!wake.visible) return

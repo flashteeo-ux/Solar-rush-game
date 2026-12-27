@@ -1,5 +1,7 @@
 Solar Rush 10.4 · Horizon
 
+Driften: Leertaste halten und lenken. Turbo: linke oder rechte Umschalttaste.
+
 Hangar > Autos > Fahrzeug antippen > Rennen starten
 Alle 10 Autos sind frei. Wische durch die Modelle oder nutze die Pfeiltasten
 und Enter. Mit dem Stern speicherst du Favoriten. Die Werkstatt merkt sich

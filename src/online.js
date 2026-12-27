@@ -10,7 +10,7 @@ import { previewCombat, reconcile, onlineEffects } from './netcombat.js'
 import { dialog } from './panels.js'
 import { tracks } from './course.js'
 import { formatTime } from './profile.js'
-import { encode, decode, callsign } from './protocol.js'
+import { encode, decode, callsign, DRIFT } from './protocol.js'
 import { clamp } from './race.js'
 import './online.css'
 
@@ -777,7 +777,7 @@ export function onlineHub(profile, launch, stop) {
       r.phase = Math.max(0, (p.phase || 0) - lag * 120)
       r.airframe = p.airframe
       r.look = p.look
-      for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
+      for (const k of ['roll', 'drifting', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
     }
     if (room.rockets) onlineEffects(game, dt)
     game.position = 1 + game.enemies.filter((r) => !r.out && r.s > game.player.s).length
@@ -787,7 +787,8 @@ export function onlineHub(profile, launch, stop) {
     const prev = packet.at(-1) ?? 100
     // Send sharp changes early, without promoting every analog stick sample.
     const edge = (prev ^ n) & 768 || Math.abs((n & 255) - (prev & 255)) >= 75
-    if (n >>> 12 || (edge && performance.now() - windowState.sent >= 70)) scheduleDrive(true)
+    if (n & 0xf000 || (prev ^ n) & DRIFT || (edge && performance.now() - windowState.sent >= 70))
+      scheduleDrive(true)
     if (room.rockets && n & 3072) {
       previewCombat(game, n, packet.length + 1)
       if (n & 3072 & ~(packet.at(-1) || 0)) scheduleDrive(true)

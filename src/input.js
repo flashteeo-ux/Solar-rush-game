@@ -11,7 +11,7 @@ const keys = {
   KeyD: 'right',
   ArrowDown: 'brake',
   KeyS: 'brake',
-  Space: 'boost',
+  Space: 'drift',
   ShiftLeft: 'boost',
   ShiftRight: 'boost'
 }
@@ -170,6 +170,7 @@ export function setupInput(action, isDriving) {
     else if (taps.has('left') || taps.has('right'))
       input.steer = Number(taps.has('right')) - Number(taps.has('left'))
     for (let i = 1; i <= 3; i++) if (taps.has('mod' + i)) input.module = i
+    if (held.drift || taps.has('drift')) input.drift = true
     if (held.fire || taps.has('fire')) input.fire = true
     if (held.shield || taps.has('shield')) input.shield = true
     if (held.boost || (!held.brake && taps.has('boost'))) input.boost = true

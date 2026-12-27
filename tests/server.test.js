@@ -122,3 +122,26 @@ test('Private rematch freezes one vote per finisher, keeps rockets and host, rej
   assert.equal(next.rockets, true)
   assert.equal(next.players.length, 2)
 })
+
+test('Space drift carries momentum, brakes cancel and online inputs keep weapon and module bits separate', async (t) => {
+  const send = setup(t)
+  const { code, start } = await send('a', 'trial', 1000)
+  const cmd = { steer: 1, drift: true, boost: false, brake: false, module: 13 }
+  assert.deepEqual(decode(encode(cmd) | 3072), cmd)
+  const inputs = Array(26).fill(encode({ ...cmd, module: 0 }))
+  const online = await send('a', 'drive', start + 250, { code, from: 0, inputs })
+  const g = new Race(4, undefined, true)
+  g.chassis = 1
+  for (const n of inputs) g.step(STEP, decode(n))
+  assert.ok(g.player.drifting)
+  assert.equal(online.players[0].p.x, g.player.x)
+  const normal = structuredClone(g.player)
+  g.step(STEP, { drift: true })
+  const vx = g.player.vx
+  g.player = normal
+  g.step(STEP, {})
+  assert.ok(vx > g.player.vx)
+  assert.ok(!g.player.drifting)
+  g.step(STEP, { ...cmd, brake: true })
+  assert.ok(!g.player.drifting)
+})

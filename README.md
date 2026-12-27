@@ -238,7 +238,8 @@ Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur u
 | Aktion | Tastatur | Gamepad |
 | --- | --- | --- |
 | Lenken | A und D oder ← und → | Linker Stick oder Steuerkreuz |
-| Turbo | Leertaste oder Umschalttaste halten | A oder RT |
+| Drift | Leertaste halten und lenken, zum Stabilisieren loslassen | – |
+| Turbo | Umschalttaste halten | A oder RT |
 | Bremsen | S oder ↓ | B oder LT |
 | Rakete und Schild | E und Q | X und Y oder RB und LB |
 | Pause oder Online-Ausstieg | Esc oder P | Start |

@@ -272,7 +272,7 @@ export function makeShips(scene, source) {
       model.position.y = 1.01 + hover + menu * 0.16
       model.rotation.set(
         -menu * 0.048 + 0.012 * Math.sin(t * 1.8 + index) - 0.05 * r.impact,
-        -menu * 0.59 + heading - r.vx * 0.008,
+        -menu * 0.59 + heading - r.vx * (r.drifting ? 0.018 : 0.008),
         r.roll + 0.014 * Math.cos(t * 1.5),
         'YXZ'
       )

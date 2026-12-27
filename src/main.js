@@ -138,7 +138,7 @@ function showTrack() {
   $('#launch small').textContent = first
     ? touch
       ? 'Links lenken · rechts Turbo halten'
-      : '← → Lenken · Leertaste für Turbo'
+      : '← → Lenken · Shift Turbo · Leertaste Drift'
     : tracks[last].name + (profile.solo ? ' · Zeitfahren' : ' · Rennen')
   launch.title = $('#launch small').textContent
   $('#fluxBanner b').textContent = total(profile.flux) + ' / 36 ★'
@@ -1043,7 +1043,8 @@ function action(name, id) {
       `<p>Dein Gleiter gibt automatisch Gas. Weiche den Barrieren aus und lade auf den blauen Feldern Turbo nach.</p>
     <div id="briefing">
     <div>Lenken <b>${touch ? 'Pfeile links' : '← → oder A / D'}</b></div>
-    <div>Turbo halten <b>${touch ? 'Blitz rechts' : 'Leertaste'}</b></div>
+    <div>Turbo halten <b>${touch ? 'Blitz rechts' : 'Shift'}</b></div>
+    ${touch ? '' : '<div>Driften <b>Leertaste + Lenken</b></div>'}
     <div>Bremsen <b>${touch ? 'Bremse rechts' : '↓ oder S'}</b></div>
     <div>Pause <b>${touch ? 'Ⅱ oben rechts' : 'Esc'}</b></div>
     </div><button class="strip primary" data-do="start">${profile.solo ? 'Zeitfahren' : 'Rennen starten'}</button>`,
@@ -1357,6 +1358,7 @@ function hud() {
         dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
+  controls.speed.parentElement.classList.toggle('drifting', !!r.drifting)
   controls.speed.textContent = Math.round(r.v * 3.6)
   controls.hit.style.opacity = r.impact * 2
   controls.time.textContent = game.time ? formatTime(game.time) : '00:00,000'

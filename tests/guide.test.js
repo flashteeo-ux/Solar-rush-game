@@ -120,7 +120,7 @@ test('Short steering and boost presses reach the next simulation tick once', (t)
     () => {},
     () => true
   )
-  for (const code of ['KeyD', 'Space']) {
+  for (const code of ['KeyD', 'ShiftLeft']) {
     event.keydown({ code, target: {}, preventDefault() {} })
     event.keyup({ code })
   }
@@ -129,4 +129,10 @@ test('Short steering and boost presses reach the next simulation tick once', (t)
   input.consume()
   assert.equal(input.read().steer, 0)
   assert.equal(input.read().boost, false)
+  event.keydown({ code: 'Space', target: {}, preventDefault() {} })
+  assert.equal(input.read().drift, true)
+  assert.equal(input.read().boost, false)
+  input.consume()
+  event.keyup({ code: 'Space' })
+  assert.ok(!input.read().drift)
 })

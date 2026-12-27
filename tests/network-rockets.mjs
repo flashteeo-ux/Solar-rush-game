@@ -143,6 +143,15 @@ try {
     clients.map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
   )
   console.log('Race started', clients.length)
+  if (eight) {
+    await a.keyboard.down('Space')
+    await a.keyboard.down('ArrowRight')
+    await a.waitForSelector('#speed.drifting', { timeout: 4000 })
+    await a.keyboard.up('Space')
+    await a.keyboard.up('ArrowRight')
+    await a.waitForSelector('#speed.drifting', { state: 'detached', timeout: 4000 })
+    console.log('Drift and release OK')
+  }
   if (viewer) {
     await click(viewer, 'watch')
     await viewer.waitForSelector('body.watching[data-mode=race]', { state: 'attached', timeout: 12000 })
@@ -157,9 +166,9 @@ try {
       })
     )
   }
-  await Promise.all([a.keyboard.down('e'), b.keyboard.down('q'), b.keyboard.down('Space')])
+  await Promise.all([a.keyboard.down('e'), b.keyboard.down('q'), b.keyboard.down('Shift')])
   await b.waitForTimeout(1600)
-  await b.keyboard.up('Space')
+  await b.keyboard.up('Shift')
   await a.waitForFunction(() => parseInt(document.querySelector('#ammoLabel').textContent) < 3, null, {
     polling: 100
   })

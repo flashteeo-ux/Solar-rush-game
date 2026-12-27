@@ -1,6 +1,7 @@
 export const help = `
   <p>Dein Gleiter beschleunigt automatisch. Halte den Turbo zum Überholen gedrückt.</p>
   <p><strong>Spurvorschau</strong> · Das weiße Dreieck zeigt deine Position. Rot gestreift bedeutet Sperre, Türkis mit Pfeil bedeutet Turbo. Gold zeigt im Sturm- und Extremrennen eine Energieroute. Die Zahl ist die Entfernung in Metern. Unter Einstellungen kannst du die Anzeige ausschalten.</p>
+  <p><strong>Drift</strong> · Halte die Leertaste und lenke. Lass die Leertaste los, um wieder Grip zu bekommen. Gegenlenken stabilisiert dich, Bremsen beendet den Drift.</p>
   <p><strong>Touch</strong> · Ziehe den Daumen zwischen den beiden Lenktasten hin und her. Mit dem anderen Daumen kannst du gleichzeitig Turbo halten oder zur Bremse wechseln.</p>
   <p><strong>Upgrades</strong> · Unter Einstellungen → Fähigkeiten belegst du die Tasten 1 bis 3. Standardmäßig gilt folgendes. 1 tarnt dich 3,5 s vor Gegnern und Raketen. 2 lässt dich 4 s durch Sperren fliegen. 3 lädt bis zu 45 Energie. Alle drei teilen sich 18 s Abklingzeit. Tippe auf die Symbole oder nutze am Controller L3, R3 und Steuerkreuz oben.</p>
   <table aria-label="Tastenbelegung im Rennen">
@@ -10,7 +11,7 @@ export const help = `
     <tbody>
       <tr><th scope="row">Lenken</th><td><kbd>A</kbd> <kbd>D</kbd> oder <span style="white-space:nowrap"><kbd>←</kbd> <kbd>→</kbd></span></td><td>Linker Stick oder Steuerkreuz</td></tr>
       <tr><th scope="row">Bremsen</th><td><kbd>S</kbd> oder <kbd>↓</kbd></td><td><kbd>LT</kbd> oder <kbd>B</kbd></td></tr>
-      <tr><th scope="row">Turbo</th><td><kbd>Leertaste</kbd> oder <kbd>Shift</kbd></td><td><kbd>RT</kbd> oder <kbd>A</kbd></td></tr>
+      <tr><th scope="row">Turbo</th><td><kbd>Shift</kbd></td><td><kbd>RT</kbd> oder <kbd>A</kbd></td></tr>
       <tr><th scope="row">Pause</th><td><kbd>Esc</kbd></td><td><kbd>Start</kbd></td></tr>
       <tr><th scope="row">Neustart</th><td><kbd>R</kbd></td><td>Im Pausenmenü</td></tr>
     </tbody>
