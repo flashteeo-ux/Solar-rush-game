@@ -192,3 +192,19 @@ export const models = [
   'Spectre',
   ...additions.map((r) => r[0])
 ]
+
+// Append only. Saved profiles, medals and multiplayer use the numeric index.
+export const firstCar = models.length
+export const cars = [
+  'Stratos GT',
+  'Komet RS',
+  'Velvet V8',
+  'Polaris RX',
+  'Nadir LM',
+  'Volt Spyder',
+  'Granite X',
+  'Monza 76',
+  'Vector F1',
+  'Spectra R'
+]
+models.push(...cars)

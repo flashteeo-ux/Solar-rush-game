@@ -119,3 +119,77 @@
   border-color: var(--ice);
   background: #16344a;
 }
+#workshop {
+  gap: clamp(7px, 1.45dvh, 16px);
+  grid-template-columns: minmax(0, 1fr);
+}
+#workshop .collection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#workshop #carPack,
+#workshop .paintSets button {
+  color: var(--ice);
+  border: 1px solid #5bddff55;
+  background: #102738;
+  border-radius: 4px;
+  font: 700 clamp(12px, 1.12vw, 16px) var(--sport);
+  padding: 5px 6px;
+  min-height: 30px;
+}
+#workshop #carPack {
+  color: var(--gold);
+  border-color: #ffd45477;
+}
+#workshop .paintSets,
+#workshop .paintChips {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: 1.32fr repeat(3, 1fr);
+}
+#workshop .paintSets [aria-pressed='true'],
+#workshop .paintSets button:hover {
+  background: var(--ice);
+  color: var(--ink);
+}
+#workshop .paintChips {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+#workshop [data-paint] {
+  background: var(--chip);
+  height: clamp(27px, 4dvh, 40px);
+  border: 1px solid #fff5;
+  border-radius: 4px;
+  min-width: 0;
+  padding: 0;
+}
+#workshop [data-paint]:hover,
+#workshop [data-paint][aria-pressed='true'] {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+#workshop [data-model] {
+  color: var(--ice);
+  border: 1px solid #fff3;
+  background: #f1efff13;
+  font: bold 26px/1 sans-serif;
+  align-self: stretch;
+}
+#workshop [data-model]:hover {
+  color: var(--ink);
+  background: var(--ice);
+}
+#workshop [name='airframe'] {
+  background: #16344a;
+  border-color: var(--ice);
+}
+@media (max-width: 400px) {
+  #workshop .paintSets button {
+    padding-inline: 2px;
+  }
+  #workshop .parts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.82fr);
+  }
+}

@@ -15,7 +15,8 @@ await build({
         return `
 import * as T from 'three'
 import {loadShip,makeShips} from './ships.js'
-import {readWorkshop} from './workshop.js'
+import {readWorkshop,airframes,liveries} from './workshop.js'
+import '@fontsource/barlow-condensed/latin-800-italic.css'
 document.body.innerHTML=''
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1.6,.1,100)
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
@@ -44,9 +45,41 @@ loadShip().then(src=>{
  ship.group.visible=false
  return result
  })
+ // Contact sheet from the in-game WebGL assets in their factory palettes.
+ window.gallery=async()=>{
+  const sheet=document.createElement('canvas')
+  sheet.width=1220
+  sheet.height=1600
+  const ctx=sheet.getContext('2d')
+  await document.fonts.load('italic 800 60px "Barlow Condensed"')
+  function text(s,x,y,size,color){
+    ctx.font='italic 800 '+size+'px "Barlow Condensed",sans-serif'
+    ctx.fillStyle=color
+    ctx.fillText(s,x,y)
+  }
+  ctx.fillStyle='#0f1020';ctx.fillRect(0,0,sheet.width,sheet.height)
+  text('SOLAR RUSH',36,83,76,'#ffdc24')
+  text('10.2   /   DIE NEUEN AUTOS',786,77,40,'#f8fafc')
+  for(let i=0;i<10;i++){
+   const x=32+i%2*586,y=116+Math.floor(i/2)*292
+   camera.position.set(7.4,6.4,6.95)
+   camera.lookAt(0,1,-.38)
+   window.previewModel(i+17)
+   ctx.drawImage(renderer.domElement,26,10,588,375,x+164,y+4,404,264)
+   ctx.fillStyle='#1c1930';ctx.fillRect(x,y+4,168,264)
+   const {name,colors}=liveries[i+80]
+   text(String(i+1).padStart(2,'0'),x+22,y+51,26,'#7bdcec')
+   text(airframes[i+17].toUpperCase(),x+22,y+108,39,'white')
+   text(name,x+22,y+150,26,'#c6c1dc')
+   colors.forEach((color,j)=>{ctx.fillStyle=color;ctx.fillRect(x+22+31*j,y+191,27,13)})
+   ctx.fillStyle=colors[0];ctx.fillRect(x,y+4,6,264)
+  }
+  document.body.replaceChildren(sheet)
+  return renderer.getContext().getError()
+ }
  window.previewModel=id=>{
  const ship=ships[0]
- ship.paint(0,readWorkshop({enabled:true,airframe:id,preset:[50,54,59,66,79][id]??(id*7)%80}))
+ ship.paint(0,readWorkshop({enabled:true,airframe:id,preset:id>=17?id+63:[50,54,59,66,79][id]??(id*7)%80}))
  ship.kit(0)
  inspect(ship,0)
  renderer.render(scene,camera)
@@ -75,12 +108,14 @@ try {
     assert.ok(near.length >= 4)
     for (const parts of far) assert.deepEqual(parts, near)
   }
-  for (let i = 0; i <= 14; i++) {
+  for (let i = 0; i <= 26; i++) {
     assert.equal(await p.evaluate((i) => window.previewModel(i), i), 0)
     await p.screenshot({ path: dir + '/' + i + '.png' })
   }
+  assert.equal(await p.evaluate(() => window.gallery()), 0)
+  await p.locator('canvas').screenshot({ path: dir + '/cars.png' })
   assert.deepEqual(errors, [])
-  console.log('13 rivals, five distances, stock and fourteen custom models verified')
+  console.log('13 rivals, five distances, stock and 26 custom models verified')
 } finally {
   await browser.close()
 }

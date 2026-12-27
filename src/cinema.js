@@ -1,3 +1,4 @@
+import { patternGLSL } from './paint-patterns.js'
 import * as T from 'three'
 import { climate } from './climate.js'
 
@@ -82,6 +83,7 @@ export function enamel(materials) {
           '#include <begin_vertex>\nhullPoint=position;'
         )
       shader.fragmentShader =
+        patternGLSL +
         'varying vec3 hullPoint; uniform float paintTime,finishId,wear;\n' +
         shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
@@ -99,7 +101,8 @@ export function enamel(materials) {
  float abrasion=smoothstep(.58,.94,scar+flake*.16)*wear;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.04,.039),abrasion);
  roughnessFactor+=abrasion*.42;
- if(finishId>.5){
+ if(finishId>2.5){diffuseColor.rgb=patterned(diffuseColor.rgb,hp,finishId,paintTime);}
+ else if(finishId>.5){
  float stripe=hp.z+.53*abs(hp.x)+hp.y*.15;
  float sweep=fract(stripe*.25-paintTime*.28);
  vec3 pigment=.55+.45*cos(6.283*(sweep+vec3(.02,.41,.69)+coatEdge*.31));

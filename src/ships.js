@@ -1,3 +1,4 @@
+import { firstCar } from './airframes.js'
 import { packedHull } from './formation.js'
 import { decodeLook } from './finish-code.js'
 import { altitude } from './storm.js'
@@ -160,7 +161,11 @@ export function makeShips(scene, source) {
         badge.layers.enable(1)
         model.add(badge)
       }
-      badge.position.set(0, airframe ? 0.566 : 0.599, 1.7305)
+      badge.position.set(
+        0,
+        airframe >= firstCar ? (airframe === firstCar + 6 ? 0.85 : 0.6) : airframe ? 0.566 : 0.599,
+        airframe >= firstCar ? 1.79 : 1.7305
+      )
       badge.rotation.x = -Math.PI / 2 + (airframe ? 0 : Math.atan(0.2443))
       badge.visible = true
       const map = badge.material.map

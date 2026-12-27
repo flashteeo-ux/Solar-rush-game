@@ -1,6 +1,6 @@
 // Fixed-width livery: four RGB channels and four bounded part settings.
 // Remote players can only select already installed meshes and pigments.
-export const validLook = (s) => typeof s === 'string' && /^[0-9a-f]{24}[0-3][0-3][0-2][0-9]{2}$/i.test(s)
+export const validLook = (s) => typeof s === 'string' && /^[0-9a-f]{24}[0-3][0-3][0-5][0-9]{2}$/i.test(s)
 export function encodeLook(p, paints) {
   const w = p.workshop
   return w.enabled

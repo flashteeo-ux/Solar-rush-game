@@ -1,5 +1,6 @@
 import { lock, logbook } from './progress.js'
-import { models as airframes } from './airframes.js'
+import { encodeLook } from './finish-code.js'
+import { models as airframes, firstCar, cars } from './airframes.js'
 // Four independent paint channels: upper hull, lower hull, accents, plasma.
 // Factory paints are unlocked separately and remain available when disabled.
 export const liveries = [
@@ -82,10 +83,59 @@ export const liveries = [
   ['Tangerine', 'ff7639', '21294e', 'e3e7fa', 'ff9045'],
   ['Racing Jade', '005f44', '012d35', 'ddbe76', 'a4ffb7'],
   ['Lunar Pearl', 'b2a6cc', '352f4b', 'ffdae5', 'dca0ff'],
-  ['Pulsar GT', 'ffce14', '150f28', 'ff285c', '34faff']
+  ['Pulsar GT', 'ffce14', '150f28', 'ff285c', '34faff'],
+  // Signature liveries, one for each new body.
+  ['Alpenglühen', 'ed3119', '151d32', 'ffdc81', '55e4ff'],
+  ['Kometenschweif', 'ecf5ff', '2834bb', 'ff582a', '4ff9ff'],
+  ['Benzinrot', '8f1037', 'fff3d0', 'efb056', 'ff5831'],
+  ['Nordlicht RX', '1168ea', 'f4fbff', 'efff36', 'a0fffb'],
+  ['Leuchtfeuer', 'ff9318', '0b2b36', '36ede8', 'f1ffc6'],
+  ['Jadeblitz', '0bba81', '102437', 'd5ff54', '50ffb7'],
+  ['Basalt', '445063', '1f2027', 'ff6a1d', 'ffb541'],
+  ['Riviera', '73cdfa', '0a365d', 'ff6c22', 'fff0b7'],
+  ['Zielgerade', 'f41837', 'fff4d8', '231a29', 'ffcc68'],
+  ['Spektrum', '732aff', '151430', 'fb52ce', '47fff3'],
+  ['Laserlimette', 'bdff08', '0b0924', 'f63bcf', 'a0ff1b'],
+  ['Nachtschicht', '181b31', '433764', '38ffc4', '44ebff'],
+  ['Pink Drift', 'ff168e', '3c0c54', 'ffd83d', 'ff6aef'],
+  ['Korallenriff', 'ff5455', '005264', '78ffd7', 'faff99'],
+  ['Neon Taxi', 'ffd10c', '0b1556', '0bf6fe', 'ff45cb'],
+  ['Blauer Puls', '203dfa', '111633', '57f1ff', '4d89ff'],
+  ['Elektrolyse', '13e6bc', '320781', 'fbfeff', '9b6dff'],
+  ['Lichtbogen', 'efebff', '303157', 'e735ff', '8cf9ff'],
+  ['Nachtflug', '141622', '391045', 'ff4f00', 'fa187a'],
+  ['Plasmagift', '4a13af', '0d0e1d', 'd7ff00', '57ff4f'],
+  ['Silberpfeil', 'c3cddb', '383c46', '00b8bd', '78fff5'],
+  ['Bronzefalke', 'a8663c', '231e29', 'ffd892', 'ffa94a'],
+  ['Roséquarz', 'e798b5', '402640', 'fff2e2', 'fc97d8'],
+  ['Edelstahl', '859aa9', '182942', 'cdddeb', 'ff7628'],
+  ['Kobaltkern', '194d83', 'afcce7', 'ffbc54', '9ad6ff'],
+  ['Messing', 'bc9443', '173235', 'ffeac7', '9cfce3'],
+  ['Obsidian', '171721', '3b374c', 'dca4ff', '9b54ff'],
+  ['Titanweiß', 'f4f7f9', '505365', 'abffdc', '34edbb'],
+  ['Kupferoxid', '248881', '15252b', 'f09e59', 'f8ac65'],
+  ['Graphit', '383846', '14151a', 'd8ff54', 'd1ff4d'],
+  ['Südkurve', '15815a', 'ffefd1', 'd53735', 'ffbe5a'],
+  ['Waldrallye', '5a732f', '27351b', 'ffdc58', 'fff08b'],
+  ['Kirscheis', 'e63948', 'fffbeb', '50abed', 'ff835e'],
+  ['Küstenstraße', 'f5e7bb', '1b81b6', 'fc5f2b', '7de7ff'],
+  ['Boxengasse', '101a24', 'e85719', 'ffefd8', 'ffe090'],
+  ['Wüstengold', 'e0a05a', '522f24', 'ffefcb', 'fe7327'],
+  ['Pflaume', '50265e', 'f6c5ad', 'f85e52', 'ed88ff'],
+  ['Gletscherpass', '88e5f4', '22223e', 'f94664', 'd3ffff'],
+  ['Schwarzwald', '06392b', '171d23', 'e9c991', '61fcbc'],
+  ['Siegersekt', 'fff0bf', '4d213c', 'c88b40', 'ffdc62']
 ].map(([name, ...colors]) => ({ name, colors: colors.map((hex) => '#' + hex) }))
 
 export { airframes }
+const effects = [
+  'Klarlack',
+  'Aurora · animiert',
+  'Meistergold',
+  'Rennstreifen',
+  'Zielflagge',
+  'Neonpuls · animiert'
+]
 const wings = ['Serie', 'Delta', 'Vektor', 'Sichel']
 const engines = ['Serie', 'Impuls', 'Turbine', 'Ionenring']
 const range = (n, length, fallback = 0) => (Number.isInteger(n) && n >= 0 && n < length ? n : fallback)
@@ -94,7 +144,7 @@ export function readWorkshop(value) {
   return {
     enabled: value?.enabled === true,
     preset,
-    pigment: range(value?.pigment, 3),
+    pigment: range(value?.pigment, effects.length),
     colors: liveries[preset].colors.map((color, i) => {
       const custom = value?.colors?.[i]
       return typeof custom === 'string' && /^#[0-9a-f]{6}$/i.test(custom) ? custom.toLowerCase() : color
@@ -106,6 +156,37 @@ export function readWorkshop(value) {
   }
 }
 
+// Keep the driver's selected livery exclusive. Mix in four other factory
+// cars without touching any simulation parameters or the network roster.
+export function dressRivals(game, setup) {
+  if (
+    !setup?.enabled ||
+    setup.airframe < firstCar ||
+    game.online ||
+    game.rule !== 'classic' ||
+    game.solo ||
+    game.free ||
+    game.pursuit ||
+    game.chase ||
+    game.flux ||
+    game.apex
+  )
+    return
+  for (const [index, pilot] of game.enemies.entries()) {
+    if (index % 3 !== 1) continue
+    const relative =
+      (setup.airframe - firstCar + 1 + ((game.variant + Math.floor(index / 3)) % (cars.length - 1))) %
+      cars.length
+    const workshop = readWorkshop({
+      enabled: true,
+      preset: 80 + relative,
+      airframe: firstCar + relative,
+      number: 21 + index
+    })
+    pilot.airframe = workshop.airframe
+    pilot.look = encodeLook({ workshop })
+  }
+}
 const digits = (n) => String(n).padStart(2, '0')
 const options = (names) => names.map((name, i) => `<option value="${i}">${name}</option>`).join('')
 export function mountWorkshop(profile, onChange, preview = profile.paint) {
@@ -115,7 +196,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
   const button = document.createElement('button')
   button.id = 'tune'
   button.type = 'button'
-  button.textContent = 'Werkstatt · Modelle & ' + liveries.length + ' Designs'
+  button.textContent = 'Werkstatt · ' + airframes.length + ' Modelle · ' + liveries.length + ' Lacke'
   garage.querySelector('[data-do=back]').before(button)
   const caption = garage.querySelector('p')
   const heading = garage.querySelector('h2')
@@ -143,20 +224,30 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     const editor = document.createElement('div')
     editor.id = 'workshop'
     editor.innerHTML = `
-      <small>Werkstatt · <span id="workStatus"></span></small>
-      <label class="airframe">Modell<select name="airframe">${options(airframes)}</select></label>
+      <div class="collection"><small>Werkstatt · <span id="workStatus"></span></small>
+      <button id="carPack" type="button">10 neue Autos</button></div>
+      <div class="presetBar">
+       <button aria-label="Vorheriges Modell" data-model="-1">‹</button>
+       <select name="airframe" aria-label="Modell"><optgroup label="Gleiter">${options(airframes.slice(0, firstCar))}</optgroup><optgroup label="Neue Autos">${airframes
+         .slice(firstCar)
+         .map((name, i) => `<option value="${firstCar + i}">${name}</option>`)
+         .join('')}</optgroup></select>
+       <button aria-label="Nächstes Modell" data-model="1">›</button>
+      </div>
       <div class="presetBar">
        <button aria-label="Vorheriges Design" data-skip="-1">‹</button>
        <select name="preset" aria-label="Design">${options(liveries.map(({ name }, i) => digits(i + 1) + ' · ' + name))}</select>
        <button aria-label="Nächstes Design" data-skip="1">›</button>
       </div>
+      <div class="paintSets" aria-label="Neue Lackierungen">${['Werksfarben', 'Neon', 'Metall', 'Retro'].map((name, i) => `<button type="button" data-set="${i}">${name}</button>`).join('')}</div>
+      <div class="paintChips" role="group" aria-label="Farbvorschau"></div>
       <div class="channels">${['Rumpf', 'Flächen', 'Akzente', 'Antrieb']
         .map(
           (label, i) => `
       <label><input type="color" data-channel="${i}">${label}</label>`
         )
         .join('')}</div>
-      <label class="airframe">Lackeffekt<select name="pigment">${options(['Klarlack', 'Aurora · animiert', 'Meistergold'])}</select></label>
+      <label class="airframe">Lackeffekt<select name="pigment">${options(effects)}</select></label>
       <small id="podiumCount"></small>
       <div class="parts">
        <label>Flügel<select name="wing">${options(wings)}</select></label>
@@ -179,7 +270,33 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
       }
     }
     const channelInputs = [...editor.querySelectorAll('input')]
+    let paintSet
+    function showSet(index) {
+      if (index === paintSet) return
+      paintSet = index
+      editor
+        .querySelectorAll('[data-set]')
+        .forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.set === index)))
+      query('.paintChips').innerHTML = liveries
+        .slice(80 + index * 10, 90 + index * 10)
+        .map(
+          ({ colors: [a, b, c], name }, i) =>
+            `<button type="button" data-paint="${80 + index * 10 + i}" aria-label="${name}" title="${name}" style="--chip:linear-gradient(120deg,${a} 46%,${c} 47% 60%,${b} 61%)"></button>`
+        )
+        .join('')
+      for (const chip of editor.querySelectorAll('[data-paint]'))
+        chip.onclick = () => setPreset(Number(chip.dataset.paint))
+      updateChips()
+    }
+    function updateChips() {
+      const standard = setup.colors.every((c, i) => c === liveries[setup.preset].colors[i])
+      for (const b of editor.querySelectorAll('[data-paint]'))
+        b.setAttribute('aria-pressed', String(standard && +b.dataset.paint === setup.preset))
+    }
     function refresh() {
+      updateChips()
+      query('#carPack').textContent = setup.airframe >= firstCar ? 'Werkslack wählen' : '10 neue Autos'
+
       const score = profile.mastery[setup.airframe].length
       field('pigment').options[2].disabled = score < 5
       if (score < 5 && setup.pigment === 2) setup.pigment = 0
@@ -202,8 +319,26 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     function setPreset(id) {
       setup.preset = (id + liveries.length) % liveries.length
       setup.colors = [...liveries[setup.preset].colors]
+      if (setup.preset >= 80) showSet(Math.floor((setup.preset - 80) / 10))
       apply()
     }
+    showSet(Math.max(0, Math.floor((setup.preset - 80) / 10)))
+    for (const b of editor.querySelectorAll('[data-set]')) b.onclick = () => showSet(+b.dataset.set)
+    query('#carPack').onclick = () => {
+      if (setup.airframe < firstCar) {
+        setup.airframe = firstCar
+        showSet(0)
+        apply()
+      } else setPreset(80 + setup.airframe - firstCar)
+    }
+    for (const b of editor.querySelectorAll('[data-model]'))
+      b.onclick = () => {
+        do {
+          setup.airframe =
+            (setup.airframe + Number(b.dataset.model) + airframes.length) % airframes.length
+        } while (field('airframe').options[setup.airframe].disabled)
+        apply()
+      }
     for (const skip of editor.querySelectorAll('[data-skip]')) {
       skip.onclick = () => setPreset(setup.preset + Number(skip.dataset.skip))
     }

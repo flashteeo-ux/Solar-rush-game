@@ -1,8 +1,23 @@
-# Solar Rush 10.1 · Horizon
+# Solar Rush 10.2 · Horizon
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.1.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.2.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+
+## Horizon 10.2
+
+[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Alle zehn neuen Autos in Werksfarben](docs/autos-102.png)
+
+Wähle **Hangar → Werkstatt → 10 neue Autos**. Mit den oberen Pfeilen vergleichst du die Modelle. Der Wechsel lässt deine Farben unverändert. Mit **Werkslack wählen** übernimmst du die zum Auto passende Lackierung. Alle zehn Karosserien stehen sofort zur Verfügung. Fahrverhalten und Kollisionen richten sich weiterhin nach dem gewählten Chassis. In klassischen Einzelrennen fahren bei der Wahl eines Autos auch vier KI-Rivalen mit neuen Karosserien.
+
+- **27 Modelle** einschließlich der bisherigen Serie. Bestehende Modellnummern, Fahrzeuglevel und Podiumserfolge bleiben erhalten.
+- **120 Lackierungen** mit vier anpassbaren Farben. Über die Reiter Werksfarben, Neon, Metall und Retro erreichst du die 40 neuen Lacke. Die unteren Pfeile blättern durch die gesamte Auswahl.
+- **Drei neue Effekte** ergänzen Klarlack, Aurora und Meistergold. Rennstreifen, Zielflagge und Neonpuls funktionieren auch online. Die Performance-Ansicht vereinfacht die Muster und Details.
+- Die Werkstatt speichert Änderungen im lokalen Browserprofil. Auf kleinen Bildschirmen kannst du den Bereich mit Flügeln, Düsen und Startnummer durch Scrollen erreichen.
+
+![Gerenderte Fahrzeuge mit passenden Lackierungen](docs/autos-102.png)
+
+Die Tests mit `npm test`, `node tests/workshop.mjs` und `node tests/airframes.mjs` prüfen unter anderem den Profilimport, die Zuschaueransicht auf dem lokalen Rennserver, die mobile Werkstatt und die Geometrie der Modelle. Mit `CARS=1 AUTO=1 FRAMES=300 node tests/fleet.mjs` kannst du acht Autos mit acht gleichzeitigen Raketen im selben Bild testen.
 
 ## Horizon 10.1
 
@@ -116,7 +131,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.1.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.1.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.2.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.2.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -186,7 +201,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.1.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.2.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 
@@ -227,7 +242,7 @@ Mit **C** wechselst du zwischen Nahansicht, weiter Kamera und Cockpit. Unter **P
 
 ## Hangar und Streckeneditor
 
-Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 80 weitere Designs. Unter **Hangar → Werkstatt → Modell** wählst du aus 14 weiteren Rümpfen. Die Rümpfe übernehmen die Fahreigenschaften des gewählten Gleiters. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
+Im **Hangar** stehen drei Gleiter zur Wahl. Solaris ist ausgewogen, Falcon lenkt schneller ein und Titan verliert bei Treffern weniger Tempo. Neben den sechs regulären Lackierungen bietet die **Werkstatt** 120 weitere Designs. Unter **Hangar → Werkstatt → Modell** wählst du aus 16 weiteren Gleitern und 10 Autos. Die Rümpfe übernehmen die Fahreigenschaften des gewählten Gleiters. Passe vier Farben, Flügel, Düsen und die Startnummer von 00 bis 99 an. Die Werkstatt ändert nur das Aussehen.
 
 Unter **Spielmodi → Streckeneditor** wählst du eine der 100 Vorlagen. Die Streckenform bleibt erhalten. Setze mit **Turbo**, **Barriere** und **Löschen** die Felder pro Spur. Ein neuer Startwert verteilt sie neu. Bis zu 50 Änderungen lassen sich zurücknehmen. **Speichern** sichert den Entwurf im Browser. Mit **Kopieren** und **Importieren** kannst du den Code weitergeben. **Testflug** startet ohne Wertung.
 

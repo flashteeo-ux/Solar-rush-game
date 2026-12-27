@@ -176,7 +176,7 @@ export async function createWorld(canvas) {
     const narrowLandscape = camera.aspect > 1 && canvas.clientHeight < 540
     const md =
       (race.chassis || ships[0].wideWing ? (garage ? 1.37 : 1.22) : garage ? 1.12 : 1) *
-      (portrait ? (garage ? 8.45 : 7.1) / aspect + 1.25 : (narrowLandscape ? 9.65 : 8.93) * tight)
+      (portrait ? (garage ? 7.75 : 7.1) / aspect + 1.25 : (narrowLandscape ? 9.65 : 8.93) * tight)
     const hOffset = portrait
       ? garage
         ? -0.1
@@ -196,7 +196,7 @@ export async function createWorld(canvas) {
       ),
       mix(
         y + air + cy * cp - sp * d * Math.cos(turn) + shake * Math.sin(57 * t),
-        y + 1.08 + md * (portrait ? 0.25 : narrowLandscape ? 0.17 : 0.196) + tilt,
+        y + 1.08 + md * (garage ? 0.44 : portrait ? 0.25 : narrowLandscape ? 0.17 : 0.196) + tilt,
         menu
       ),
       z + mix(d * Math.cos(turn) * cp + cy * sp, md, menu)
@@ -205,7 +205,12 @@ export async function createWorld(canvas) {
     camera.position.x += intro * 2.8
     camera.position.y += intro * 1.7
     camera.rotation.set(
-      mix(pitch - height * 0.011, portrait ? -0.239 : -0.102 + tilt * 0.55, menu) - intro * 0.145,
+      mix(
+        pitch - height * 0.011,
+        garage ? (portrait ? -0.54 : -0.333) : portrait ? -0.239 : -0.102 + tilt * 0.55,
+        menu
+      ) -
+        intro * 0.145,
       mix(yaw, portrait ? (garage ? 0 : 0.025) : 0.248 / tight + tilt, menu) + intro * 0.27,
       mix(p.roll * 0.21, 0, menu),
       'XYZ'

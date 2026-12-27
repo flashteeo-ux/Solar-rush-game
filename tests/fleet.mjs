@@ -31,6 +31,8 @@ await build({
         return `
  import {createWorld} from './scene.js'
  import {Race} from './race.js'
+ import {readWorkshop} from './workshop.js'
+ import {encodeLook} from './finish-code.js'
  import './style.css'
  document.querySelectorAll('body > *:not(canvas)').forEach(e=>e.hidden=true)
  const canvas=document.querySelector('#game')
@@ -44,6 +46,14 @@ await build({
  race.combat={shots,explosions:[],target:race.enemies[2]}
  createWorld(canvas).then(world=>{
  world.setTrack(race)
+ if(${process.env.CARS === '1'}){
+ race.field.forEach((pilot,i)=>{
+ const workshop=readWorkshop({enabled:true,airframe:i?16+i:26,preset:i?79+i:89,pigment:3+i%3,number:i+1})
+ if(!i)world.paint(0,workshop)
+ pilot.airframe=workshop.airframe
+ pilot.look=encodeLook({workshop})
+ })
+ }
  world.resize(${Number(process.env.SCALE || 0.64)})
  const gl=canvas.getContext('webgl2')
  window.frameProbe=async(n)=>{

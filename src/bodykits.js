@@ -1,4 +1,5 @@
-import { additions } from './airframes.js'
+import { carPanels } from './cars.js'
+import { additions, firstCar } from './airframes.js'
 import * as T from 'three'
 
 // Kit geometry is shared across the grid. Each racer keeps its own paint materials.
@@ -299,7 +300,28 @@ export function customParts(model, materials) {
       )
       add(finish, g)
     }
-    if (id.startsWith('hull')) {
+    if (id.startsWith('hull') && Number(id.slice(4)) >= firstCar) {
+      const airframe = Number(id.slice(4))
+      for (const [material, a, b, c] of carPanels(airframe)) {
+        if (!surfaces.has(material)) surfaces.set(material, [])
+        const other = ([x, y, z]) => [-x, y, z]
+        surfaces.get(material).push(...a, ...b, ...c, ...other(c), ...other(b), ...other(a))
+      }
+      for (const [finish, radius, z, depth] of [
+        ['Titanium', 0.59, 2.66, 0.33],
+        ['Carbon', 0.53, 2.826, 0.045],
+        ['Plasma', 0.465, 2.86, 0.04],
+        ['Core', 0.29, 2.89, 0.04]
+      ]) {
+        add(
+          finish,
+          new T.CylinderGeometry(radius, radius, depth, 16)
+            .rotateX(Math.PI / 2)
+            .scale(1, 0.82, 1)
+            .translate(1.15, -0.04, z)
+        )
+      }
+    } else if (id.startsWith('hull')) {
       const n = Number(id.slice(4)) - 1
       const design = additions[n - 4]
       // Cross sections (z, half-width, spine, keel) form a faceted monocoque.

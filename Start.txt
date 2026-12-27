@@ -1,7 +1,10 @@
-Solar Rush 10.1 · Horizon
+Solar Rush 10.2 · Horizon
+
+Neue Autos unter Hangar > Werkstatt > 10 neue Autos. Mit den Pfeilen
+wechselst du das Modell. Werkslack wählen lädt die passenden Farben.
 
 Einzelspieler direkt im Browser
-Öffne Solar-Rush-10.1.html mit WebGL 2. Dafür brauchst du kein Internet.
+Öffne Solar-Rush-10.2.html mit WebGL 2. Dafür brauchst du kein Internet.
 
 Komplettes Spiel mit lokalem Server
 Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows

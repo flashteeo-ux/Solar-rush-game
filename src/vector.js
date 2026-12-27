@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { climate } from './climate.js'
-import { additions } from './airframes.js'
+import { carPanels } from './cars.js'
+import { additions, firstCar } from './airframes.js'
 import { lanes } from './race.js'
 import { altitude, offset, fork } from './storm.js'
 
@@ -9,7 +10,7 @@ import { altitude, offset, fork } from './storm.js'
 export function vectorWorld(renderer, ships) {
   const scene = new T.Scene()
   const geo = new T.BufferGeometry()
-  const data = new T.InterleavedBuffer(new Float32Array(60000 * 6), 6).setUsage(T.StreamDrawUsage)
+  const data = new T.InterleavedBuffer(new Float32Array(90000 * 6), 6).setUsage(T.StreamDrawUsage)
   geo.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
   geo.setAttribute('tint', new T.InterleavedBufferAttribute(data, 3, 3))
   const uniforms = { haze: { value: new T.Vector3() } }
@@ -86,6 +87,36 @@ export function vectorWorld(renderer, ships) {
   }
   const road = (a, x, y = 0) => [a.x + x, a.y + y * Math.cos(a.pitch), a.z + y * Math.sin(a.pitch)]
   const vec = (v, c) => v.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
+  // Precompute the local triangles once per body. Transform directly into
+  // the stream to avoid thousands of temporary point arrays per frame.
+  const meshes = new Map()
+  function carMesh(model) {
+    if (!meshes.has(model)) {
+      const groups = new Map()
+      for (const [mat, a, b, c] of carPanels(model, true)) {
+        if (!groups.has(mat)) groups.set(mat, [])
+        const ux = b[0] - a[0],
+          uy = b[1] - a[1],
+          uz = b[2] - a[2]
+        const vx = c[0] - a[0],
+          vy = c[1] - a[1],
+          vz = c[2] - a[2]
+        const nx = uy * vz - uz * vy,
+          ny = uz * vx - ux * vz,
+          nz = ux * vy - uy * vx
+        const lit =
+          mat === 'Plasma' || mat === 'Core'
+            ? 1.2
+            : 0.67 + 0.4 * Math.max(0, (ny + 0.3 * nz) / (Math.hypot(nx, ny, nz) || 1))
+        groups.get(mat).push(...a, lit, ...b, lit, ...c, lit)
+      }
+      meshes.set(
+        model,
+        Array.from(groups, ([name, array]) => [name, new Float32Array(array)])
+      )
+    }
+    return meshes.get(model)
+  }
   function craft(g, r, i, t, course) {
     const a = course(r.s),
       x = a.x + r.x,
@@ -112,9 +143,25 @@ export function vectorWorld(renderer, ships) {
         ? 0xb357fe
         : ship.pigment === 2
           ? 0xfbb337
-          : ship.pigment === 1 && Math.sin(t * 2 + r.s * 0.02) > 0.22
-            ? accent
-            : paint
+          : ship.pigment === 5 && Math.sin(t * 2.76) > 0.62
+            ? glow
+            : ship.pigment === 1 && Math.sin(t * 2 + r.s * 0.02) > 0.22
+              ? accent
+              : paint
+    const car = model >= firstCar
+    const palette = car
+      ? {
+          Vermilion: tint,
+          Porcelain: body,
+          Amber: accent,
+          Plasma: glow,
+          Core: 0xe7ffff,
+          Carbon: 0x13152a,
+          Titanium: 0x677d9e,
+          Graphite: 0x223340,
+          Canopy: 0x183456
+        }
+      : null
     const design = additions[model - 5]
     const span = design ? Math.max(...design[5].map((p) => p[0])) : 2.68 + 0.12 * (model % 4)
     const high = design ? design[3] * 3 : 0.24 + 0.21 * model
@@ -133,54 +180,113 @@ export function vectorWorld(renderer, ships) {
       const side = (u, h, d) => v(u * sign, h, d),
         edge = side(1.67, 0.08, 1.7),
         tip = side(span, high, 2.45)
-      tri(nose, edge, hood, body, sign > 0 ? 0.84 : 1)
-      tri(edge, tail, hood, body, sign > 0 ? 0.87 : 0.98)
-      {
-        const fair = side(0.57, 0.53, 1.24)
-        tri(hood, side(0.43, 0.61, -0.89), fair, 0x152238)
-        tri(hood, tail, fair, 0x303754)
+      if (car) {
+        const buffer = data.array
+        for (const [mat, coords] of carMesh(model)) {
+          const color = palette[mat],
+            scale = (sign > 0 ? 0.94 : 1) / 255
+          const red = (color >> 16) * scale,
+            green = ((color >> 8) & 255) * scale,
+            blue = (color & 255) * scale
+          for (let j = 0; j < coords.length; j += 4) {
+            const u = coords[j] * sign,
+              h = 1.08 + coords[j + 1] + u * roll,
+              d = coords[j + 2],
+              back = d * c + u * s,
+              light = coords[j + 3]
+            buffer[k++] = x + u * c - d * s
+            buffer[k++] = y + h * cos - back * sin
+            buffer[k++] = z + h * sin + back * cos
+            buffer[k++] = red * light
+            buffer[k++] = green * light
+            buffer[k++] = blue * light
+          }
+        }
+        if (ship.wing) {
+          const rise = 0.45 + 0.32 * ship.wing
+          quad(
+            side(1.45, 0.25, 0.6),
+            side(3, rise, 1.8),
+            side(3, rise, 2.56),
+            side(1.45, 0.25, 2.18),
+            tint
+          )
+          quad(
+            side(1.45, 0.25, 2.18),
+            side(3, rise, 2.56),
+            side(3, rise + 0.09, 2.56),
+            side(1.45, 0.34, 2.18),
+            accent
+          )
+        }
+      } else {
+        tri(nose, edge, hood, body, sign > 0 ? 0.84 : 1)
+        tri(edge, tail, hood, body, sign > 0 ? 0.87 : 0.98)
+        {
+          const fair = side(0.57, 0.53, 1.24)
+          tri(hood, side(0.43, 0.61, -0.89), fair, 0x152238)
+          tri(hood, tail, fair, 0x303754)
+          quad(
+            side(0.48, 0.46, 1.54),
+            side(0.63, 0.49, 1.37),
+            side(1.21, 0.28, 2.57),
+            side(0.92, 0.23, 2.66),
+            tint
+          )
+          quad(
+            side(0.16, 0.56, 1.64),
+            side(0.26, 0.53, 1.64),
+            side(0.27, 0.25, 2.65),
+            side(0.17, 0.27, 2.65),
+            accent
+          )
+          if (design) {
+            const shape = design[5].map(([u, d]) => side(u, (u - 0.55) * design[3], d))
+            for (let j = 2; j < shape.length; j++)
+              tri(shape[0], shape[j - 1], shape[j], tint, 0.85 + 0.03 * j)
+          }
+        }
         quad(
-          side(0.48, 0.46, 1.54),
-          side(0.63, 0.49, 1.37),
-          side(1.21, 0.28, 2.57),
-          side(0.92, 0.23, 2.66),
+          side(0.84, 0.07, -1.83),
+          tip,
+          side(span - 0.19, high - 0.24, 2.75),
+          side(0.96, -0.22, 2.38),
           tint
         )
+        tri(side(1.32, 0.13, 0.07), tip, edge, accent)
         quad(
-          side(0.16, 0.56, 1.64),
-          side(0.26, 0.53, 1.64),
-          side(0.27, 0.25, 2.65),
-          side(0.17, 0.27, 2.65),
-          accent
+          side(1.72, 0.14, 1.81),
+          side(span - 0.1, high, 2.28),
+          side(span - 0.13, high, 2.53),
+          side(1.79, 0.12, 2.12),
+          body
         )
-        if (design) {
-          const shape = design[5].map(([u, d]) => side(u, (u - 0.55) * design[3], d))
-          for (let j = 2; j < shape.length; j++)
-            tri(shape[0], shape[j - 1], shape[j], tint, 0.85 + 0.03 * j)
+        tri(
+          tip,
+          side(span - 0.32, high + 1.1 + (ship.wing || 0) * 0.14, 1.36),
+          side(span - 0.45, high - 0.15, 2.36),
+          tint
+        )
+        tri(nose, hood, side(0.59, 0.45, 0.05), 0x183656)
+      }
+      if (ship.pigment === 3 || ship.pigment === 4) {
+        const h = car ? (model === firstCar + 6 ? 0.85 : 0.61) : 0.36
+        const n = ship.pigment === 4 ? 5 : 1
+        for (let j = 0; j < n; j++) {
+          const z = 1.15 + (1.42 * j) / n,
+            end = z + 1.42 / n
+          for (let f = 0; f < (n === 1 ? 1 : 2); f++) {
+            const x = 0.23 + f * 0.25
+            quad(
+              side(x, h, z),
+              side(x + 0.25, h, z),
+              side(x + 0.25, h, end),
+              side(x, h, end),
+              (j + f) % 2 ? 0x101423 : 0xfffaef
+            )
+          }
         }
       }
-      quad(
-        side(0.84, 0.07, -1.83),
-        tip,
-        side(span - 0.19, high - 0.24, 2.75),
-        side(0.96, -0.22, 2.38),
-        tint
-      )
-      tri(side(1.32, 0.13, 0.07), tip, edge, accent)
-      quad(
-        side(1.72, 0.14, 1.81),
-        side(span - 0.1, high, 2.28),
-        side(span - 0.13, high, 2.53),
-        side(1.79, 0.12, 2.12),
-        body
-      )
-      tri(
-        tip,
-        side(span - 0.32, high + 1.1 + (ship.wing || 0) * 0.14, 1.36),
-        side(span - 0.45, high - 0.15, 2.36),
-        tint
-      )
-      tri(nose, hood, side(0.59, 0.45, 0.05), 0x183656)
       const exhaust = (u, h, d) => side(1.12 + u, h - 0.03, 2.77 + d)
       const length = (r.boost ? 3.7 : 0.85 + r.v / 145) * (1 + 0.06 * Math.sin(36 * t))
       for (let j = 0; j < 8; j++) {

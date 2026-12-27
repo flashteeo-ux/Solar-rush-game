@@ -36,8 +36,15 @@ try {
     click('[data-do=preview][data-id="3"]')
     click('#tune')
     click('[data-skip="-1"]')
+    click('#carPack')
+    click('[data-model="1"]')
+    click('#carPack')
+    if (document.querySelector('[name=preset]').value !== '81') throw Error('Factory paint')
+    click('[data-set="3"]')
+    click('[data-paint="119"]')
     for (const [key, value] of [
-      ['airframe', 4],
+      ['airframe', 26],
+      ['pigment', 5],
       ['engine', 2],
       ['wing', 1],
       ['number', 42]
@@ -52,8 +59,9 @@ try {
   })
   const check = () => p.evaluate(() => JSON.parse(localStorage.getItem('solar-rush-profile-1')).workshop)
   const setup = await check()
-  assert.equal(setup.preset, 79)
-  assert.equal(setup.airframe, 4)
+  assert.equal(setup.preset, 119)
+  assert.equal(setup.airframe, 26)
+  assert.equal(setup.pigment, 5)
   assert.equal(setup.colors[0], '#00cdea')
   assert.equal(setup.number, 42)
   assert.equal(setup.enabled, true)
@@ -61,10 +69,18 @@ try {
   console.log('Applied preset and custom parts')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.screenshot({ path: out + '/workshop-mobile.png' })
+  for (const width of [390, 320]) {
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    const fits = await p.locator('#workshop').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+    assert.ok(fits, 'Werkstatt passt bei ' + width + ' px')
+    await p.locator('#done').scrollIntoViewIfNeeded()
+    assert.ok(await p.locator('#done').isVisible())
+  }
   await p.reload()
   await p.waitForSelector('#lobby:visible', { timeout: 60000 })
   await p.evaluate(() => document.querySelector('[data-do=garage]').click())
   assert.equal(await p.locator('#garage h2').textContent(), 'Lack · Eigenes Design')
+  assert.deepEqual(await check(), setup)
   await p.evaluate(() => {
     const click = (s) => document.querySelector(s).click()
     click('#tune')

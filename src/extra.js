@@ -1,7 +1,7 @@
 export const extraModes = {
   storm: [
     'boost',
-    'Sturmserie · 10.1',
+    'Sturmserie · 10.2',
     'Durchbrich drei Sperren mit Turbo. Einzelne Sperren bewegen sich.'
   ],
   rush: [

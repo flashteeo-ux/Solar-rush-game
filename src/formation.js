@@ -1,3 +1,4 @@
+import { patternGLSL } from './paint-patterns.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -9,14 +10,16 @@ export function packedHull(model) {
     uniforms,
     side: T.DoubleSide,
     vertexShader: `
- attribute vec3 finish;attribute vec3 coat;
+ varying vec3 pointOnHull;attribute vec3 finish;attribute vec3 coat;
  varying vec3 paint;varying vec3 n;varying vec3 eye;varying vec3 info;
  void main(){
    vec4 p=modelViewMatrix*vec4(position,1.);
-   paint=finish;info=coat;n=normalMatrix*normal;eye=-p.xyz;
+   pointOnHull=position;paint=finish;info=coat;n=normalMatrix*normal;eye=-p.xyz;
    gl_Position=projectionMatrix*p;
  }`,
     fragmentShader: `
+ ${patternGLSL}
+ varying vec3 pointOnHull;
  varying vec3 paint;varying vec3 n;varying vec3 eye;varying vec3 info;
  uniform float time,pigment;
  void main(){
@@ -25,7 +28,8 @@ export function packedHull(model) {
    float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
    float polish=1.-info.x;
    vec3 base=paint;
-   if(info.y>.5&&pigment>.5){
+   if(info.y>.25&&pigment>2.5){base=patterned(base,pointOnHull,pigment,time);}
+   else if(info.y>.5&&pigment>.5){
      base=pigment>1.5?vec3(.91,.48,.065):mix(base,.55+.44*cos(vec3(.0,2.,4.)+time*1.8+R.y*4.),.65);
    }
    vec3 c=base*(.43+max(dot(N,L),0.)*1.07)+info.z*base;
@@ -63,7 +67,7 @@ export function packedHull(model) {
         coat = new Float32Array(3 * count)
       const meta = [
         m.roughness,
-        m.name === 'Vermilion' ? 1 : 0,
+        m.name === 'Vermilion' ? 1 : ['Amber', 'Porcelain', 'Carbon'].includes(m.name) ? 0.5 : 0,
         m.name === 'Core' || m.name === 'Plasma' ? 1.5 : 0
       ]
       for (let i = 0; i < count; i++) {

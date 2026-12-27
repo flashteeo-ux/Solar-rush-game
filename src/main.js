@@ -25,7 +25,7 @@ import { editorScreen } from './editor.js'
 import { photoMode } from './photo.js'
 import './photo.css'
 import './editor.css'
-import { mountWorkshop } from './workshop.js'
+import { mountWorkshop, dressRivals } from './workshop.js'
 import { award, contractsScreen } from './career.js'
 import { modeStatus } from './modes.js'
 import { modeScreen, knockoutScreen, isSpecial } from './events.js'
@@ -262,6 +262,7 @@ function start(skip = false) {
   game.reel = game.free || game.spectator || game.endless ? null : []
   game.nextShot = 0
   game.player.trail = profile.trail
+  dressRivals(game, profile.workshop)
   if (game.rule === 'storm') game.extra.rival = game.enemies[rivals[standing(profile.storm).level]]
   game.skill = profile.skill
   if (game.online?.rockets) initNetCombat(game)
@@ -901,7 +902,7 @@ function action(name, id) {
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 10.1 · Saison'
+      'Solar Rush 10.2 · Saison'
     )
     return
   }
