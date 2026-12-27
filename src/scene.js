@@ -12,6 +12,7 @@ import { createGhost } from './ghost.js'
 import { createSparks } from './sparks.js'
 import { gates, obstacles, speedLines } from './effects.js'
 import * as T from 'three'
+import { driftFX } from './drift-fx.js'
 import { createSky } from './sky.js'
 import { road } from './road.js'
 import { createTerrain } from './terrain.js'
@@ -48,6 +49,7 @@ export async function createWorld(canvas) {
     animated = false,
     lastPreview = 0
   const scene = new T.Scene()
+  const spray = driftFX(scene)
   const camera = new T.PerspectiveCamera(48, 1, 0.16, 900)
   const ambience = surroundings(scene, camera)
   const sky = createSky(scene)
@@ -303,6 +305,7 @@ export async function createWorld(canvas) {
     sparks(race, t, course)
     if (race.combat) combatFX ??= createCombatFX(scene, camera)
     combatFX?.(race, course, menu, quality)
+    spray(race, p, course, renderer, menu)
     renderer.render(scene, camera)
     race.photo?.capture(canvas)
   }

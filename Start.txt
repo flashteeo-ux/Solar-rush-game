@@ -1,6 +1,8 @@
 Solar Rush 10.4 · Horizon
 
-Driften: Leertaste halten und lenken. Turbo: linke oder rechte Umschalttaste.
+Halte beim Lenken Leertaste oder auf dem Handy Drift. Lass ab 10 % Ladung
+für einen Schub los. Gegenlenken hilft bei längeren Drifts. Mit Shift
+oder der Blitz-Taste zündest du den normalen Turbo.
 
 Hangar > Autos > Fahrzeug antippen > Rennen starten
 Alle 10 Autos sind frei. Wische durch die Modelle oder nutze die Pfeiltasten

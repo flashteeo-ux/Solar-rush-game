@@ -156,6 +156,7 @@ export class Race {
     r.v *= mix(factor, 1, armour)
     r.vx = kick
     r.boost = false
+    r.driftCharge = r.driftTime = r.driftPower = 0
     r.drifting = false
     r.immune = 1.0
     r.impact = 0.38
@@ -176,14 +177,28 @@ export class Race {
       !altitude(r) &&
       this.enemies.some((o) => o.s - r.s > 6 && o.s - r.s < 35 && Math.abs(o.x - r.x) < 2.8)
     this.draft = draft ? Math.min(1, this.draft + dt * 3) : Math.max(0, this.draft - dt * 4)
+    // Store drift state on the pilot so the server can resume at any input boundary.
     const oldBoost = r.boost
+    if (brake || r.impact > 0) r.driftCharge = r.driftTime = r.driftPower = 0
+    if (!drift && r.driftCharge) {
+      const power = r.driftCharge
+      if (power + 1e-9 >= 0.1 && !r.driftTime) {
+        r.driftTime = 0.28 + power * 1.32
+        r.driftPower = power
+        this.emit('driftBoost', Math.round(power * 100))
+      }
+      r.driftCharge = 0
+    }
+    const burst = r.driftTime > 0
+    if (burst) r.driftTime = Math.max(0, r.driftTime - dt)
     const manual =
       boost &&
+      !burst &&
       !brake &&
       r.impact <= 0 &&
       (r.power === 9 || this.energy > (oldBoost ? 0.02 : 5)) &&
       r.padTimer <= 0
-    r.boost = (manual || r.padTimer > 0) && !brake && r.impact <= 0
+    r.boost = (manual || burst || r.padTimer > 0) && !brake && r.impact <= 0
     if (!this.solo && this.segment < this.layout.length) {
       const sample = (this.approaches[this.segment] ??= { boost: 0, frames: 0 })
       sample.frames++
@@ -196,7 +211,13 @@ export class Race {
       0,
       100
     )
-    const target = brake ? 40 : r.boost ? hull.turbo : hull.cruise + 4 * this.draft
+    const target = brake
+      ? 40
+      : burst
+        ? hull.turbo + 18 * r.driftPower
+        : r.boost
+          ? hull.turbo
+          : hull.cruise + 4 * this.draft
     const rate = brake ? 3.5 : r.boost ? 3.75 : r.v > hull.cruise ? 1.65 : 1.22
     r.v = mix(r.v, target, rate * dt)
     this.maxSpeed = Math.max(this.maxSpeed, r.v * 3.6)
@@ -217,6 +238,10 @@ export class Race {
     // Let the tail carry sideways speed until release. Countersteering stays responsive.
     r.drifting =
       drift && !brake && !airborne && !r.impact && (Math.abs(axis) > 0.08 || Math.abs(r.vx) > 1)
+    if (r.drifting && !burst && Math.abs(r.vx) > 1) {
+      r.driftCharge = Math.min(1, (r.driftCharge || 0) + dt / 1.5)
+      if (!manual) this.energy = Math.min(100, this.energy + dt * 20)
+    } else if (r.driftCharge && (!r.drifting || airborne)) r.driftCharge = 0
     const sliding = r.drifting && axis * r.vx >= 0
     const grip = sliding
       ? Math.abs(axis) < 0.04

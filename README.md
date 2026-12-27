@@ -4,6 +4,12 @@
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
+## Drift-Boost
+
+Halte beim Lenken **Leertaste** oder auf dem Handy **Drift**. Die Prozentanzeige über dem Tacho und die Füllung der Touch-Taste zeigen die Ladung. Lenke rechtzeitig gegen, damit du weiterdriften kannst. Ohne manuellen Turbo lädt der Drift zusätzlich 20 Energieeinheiten pro Sekunde.
+
+Lass ab 10 % los. Je länger du driftest, desto stärker und länger ist dein kostenloser Schub. Bei 100 % nach 1,5 Sekunden Rutschen hält er 1,6 Sekunden an. Bremsen und Kollisionen brechen ihn ab. Beim nächsten Drift kannst du nach Ende des Schubs wieder aufladen.
+
 ## Horizon 10.4 · Spurvorschau und stabilere Online-Rennen
 
 [Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Mobile Rennansicht](docs/guide-104.png)

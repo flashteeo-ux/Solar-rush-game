@@ -74,6 +74,7 @@ export function setupInput(action, isDriving) {
   function slide(e) {
     const button = pointers.get(e.pointerId)
     if (!button || e.pointerType !== 'touch' || !button.closest('#driving')) return
+    if (button.dataset.hold === 'drift') return
     const other = button.nextElementSibling || button.previousElementSibling
     if (!other?.dataset.hold) return
     const a = button.getBoundingClientRect()

@@ -423,6 +423,10 @@ function handleEvent(name, value) {
   if (name === 'dodge') message('Ausgewichen!', 'gain')
   if (name === 'hit') message(value + '!', 'loss', 0.73)
   if (name === 'pad') message('Turbo +30', 'gain', 0.74)
+  if (name === 'driftBoost') {
+    audio.play('boost')
+    message('Drift-Boost · ' + value + ' %', 'gain', 0.7)
+  }
   if (name === 'drift') message(value ? 'Drift +' + value : 'Drift · Turbo voll', 'gain', 0.8)
   if (name === 'knockout') {
     setMode('finish')
@@ -1358,7 +1362,13 @@ function hud() {
         dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
-  controls.speed.parentElement.classList.toggle('drifting', !!r.drifting)
+  const speedBox = controls.speed.parentElement
+  speedBox.classList.toggle('drifting', !!r.drifting)
+  speedBox.classList.toggle('bursting', r.driftTime > 0)
+  const level = Math.round(100 * (r.driftCharge || 0))
+  speedBox.dataset.drift = 'Drift ' + level + ' %'
+  controls.drift.style.setProperty('--level', level + '%')
+  controls.drift.hidden = !!game.free
   controls.speed.textContent = Math.round(r.v * 3.6)
   controls.hit.style.opacity = r.impact * 2
   controls.time.textContent = game.time ? formatTime(game.time) : '00:00,000'
@@ -1512,6 +1522,7 @@ async function boot() {
     }[name]
     controls[name] = $(selector || '#' + name)
   }
+  controls.drift = $('[data-hold=drift]')
   controls.guide = $('#lineGuide')
   controls.lap = $('#lapInfo')
   controls.dots = $('#radar').children

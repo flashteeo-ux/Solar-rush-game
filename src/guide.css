@@ -96,3 +96,40 @@
     display: none;
   }
 }
+#speed.bursting::after {
+  content: 'Drift-Boost';
+  color: var(--ice);
+}
+.touch #driving [data-hold='drift'] {
+  font: italic 900 clamp(15px, 4vmin, 22px) var(--sport);
+  color: #ffd383;
+  border: 2px solid #ffae42;
+  background: linear-gradient(to top, #b34209 var(--level, 0%), #201634eb var(--level, 0%));
+}
+.touch #driving [data-hold='drift'].held {
+  color: white;
+  box-shadow: 0 0 14px #ff9034aa;
+}
+.touch #driving button {
+  max-width: 16vw;
+}
+@media (min-aspect-ratio: 13/10) {
+  .touch.armed #arsenal {
+    left: calc(49% - clamp(24px, 8.5vmin, 51px));
+  }
+  .touch.armed #driving button {
+    max-width: 11vw;
+  }
+}
+@media (min-aspect-ratio: 13/10) and (max-width: 620px) {
+  .touch.armed #arsenal button {
+    min-width: 0;
+    width: 12vw;
+    padding: 3px;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .touch.armed #driving div {
+    gap: 1vw;
+  }
+}

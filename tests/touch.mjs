@@ -76,6 +76,21 @@ try {
   await state('race')
   await page.waitForSelector('#lineGuide:visible')
   await snap('landscapeRace')
+  const pair = await page.evaluate(() =>
+    ['left', 'drift'].map((key, id) => {
+      const b = document.querySelector('[data-hold=' + key + ']').getBoundingClientRect()
+      return { id, x: b.left + b.width / 2, y: b.top + b.height / 2 }
+    })
+  )
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pair })
+  await page.waitForFunction(
+    () => parseInt(document.querySelector('#speed').dataset.drift.split(' ')[1]) >= 11,
+    null,
+    { polling: 16, timeout: 4000 }
+  )
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForSelector('#speed.bursting', { timeout: 3000 })
+  await page.screenshot({ path: output + '/released.png' })
   await tap('pause')
   await tap('settings')
   await tap('guidance')

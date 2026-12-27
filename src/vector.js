@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { driftFX } from './drift-fx.js'
 import { climate } from './climate.js'
 import { carPanels } from './cars.js'
 import { additions, firstCar } from './airframes.js'
@@ -9,6 +10,7 @@ import { altitude, offset, fork } from './storm.js'
 // flight path and perspective camera as the detailed renderer.
 export function vectorWorld(renderer, ships) {
   const scene = new T.Scene()
+  const spray = driftFX(scene)
   const geo = new T.BufferGeometry()
   const data = new T.InterleavedBuffer(new Float32Array(90000 * 6), 6).setUsage(T.StreamDrawUsage)
   geo.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
@@ -576,6 +578,7 @@ export function vectorWorld(renderer, ships) {
     data.addUpdateRange(0, k)
     data.needsUpdate = true
     camera.updateMatrixWorld()
+    spray(g, p, course, renderer, 0)
     renderer.render(scene, camera)
   }
 }

@@ -548,8 +548,12 @@ body[data-mode='countdown']:not(.touch) #hints {
   }
 }
 
-#speed.drifting::after {
-  content: 'DRIFT';
+#speed.drifting::after, #speed.bursting::after {
+  content: attr(data-drift);
+  position: absolute;
+  bottom: 110%;
+  left: 0;
+  white-space: nowrap;
   display: inline-block;
   margin-left: 0.5em;
   padding: 0.2em 0.42em;

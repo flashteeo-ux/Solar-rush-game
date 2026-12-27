@@ -145,3 +145,64 @@ test('Space drift carries momentum, brakes cancel and online inputs keep weapon 
   g.step(STEP, { ...cmd, brake: true })
   assert.ok(!g.player.drifting)
 })
+
+test('Longer slides charge energy and grant a faster, longer free burst only on release', () => {
+  const run = (ticks, stop = {}) => {
+    const g = new Race(0, undefined, true)
+    g.layout = []
+    g.energy = 5
+    g.player.v = 80
+    for (let i = 0; i < ticks; i++) g.step(STEP, { steer: Math.floor(i / 30) % 2 ? -1 : 1, drift: true })
+    assert.equal(g.hits, 0)
+    assert.ok(!g.player.boost)
+    const before = g.energy
+    g.step(STEP, stop)
+    assert.ok(g.energy >= before)
+    return g
+  }
+  const short = run(28),
+    long = run(118),
+    full = run(240)
+  assert.ok(short.energy > 5 + 28 * STEP * 20)
+  assert.ok(long.energy > short.energy)
+  assert.equal(full.player.driftPower, 1)
+  assert.ok(
+    short.player.driftTime > 0 &&
+      short.player.driftTime < long.player.driftTime &&
+      long.player.driftTime < full.player.driftTime
+  )
+  for (const g of [short, long, full]) {
+    g.player.v = 80
+    g.step(STEP, {})
+  }
+  assert.ok(short.player.v < long.player.v && long.player.v < full.player.v)
+  assert.ok(!run(5).player.boost)
+  assert.ok(!run(40, { brake: true }).player.boost)
+  assert.ok(!run(40, { drift: true, steer: 1 }).player.boost)
+})
+test('Server keeps drift charge across packets and confirms the same boost as the driver', async (t) => {
+  const send = setup(t)
+  const { code, start } = await send('a', 'trial', 1000)
+  const g = new Race(4, undefined, true)
+  g.chassis = 1
+  let from = 0
+  for (const [n, cmd] of [
+    [25, { drift: true, steer: 1 }],
+    [25, { drift: true, steer: -1 }],
+    [15, {}]
+  ]) {
+    const inputs = Array(n).fill(encode(cmd))
+    for (const v of inputs) g.step(STEP, decode(v))
+    const data = await send('a', 'drive', start + Math.ceil(((from + n) * 1000) / 120), {
+      from,
+      code,
+      inputs
+    })
+    const p = data.players[0].p
+    assert.equal(p.driftCharge, g.player.driftCharge)
+    assert.equal(p.v, g.player.v)
+    assert.equal(p.driftTime, g.player.driftTime)
+    from += n
+  }
+  assert.ok(g.player.driftTime > 0)
+})

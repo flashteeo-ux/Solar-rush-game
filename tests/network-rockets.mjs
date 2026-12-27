@@ -147,10 +147,16 @@ try {
     await a.keyboard.down('Space')
     await a.keyboard.down('ArrowRight')
     await a.waitForSelector('#speed.drifting', { timeout: 4000 })
+    await a.waitForFunction(
+      () => parseInt(document.querySelector('#speed').dataset.drift.split(' ')[1]) >= 11,
+      null,
+      { timeout: 4000 }
+    )
     await a.keyboard.up('Space')
     await a.keyboard.up('ArrowRight')
     await a.waitForSelector('#speed.drifting', { state: 'detached', timeout: 4000 })
-    console.log('Drift and release OK')
+    await a.waitForSelector('#speed.bursting', { timeout: 3000 })
+    console.log('Drift charge and release boost OK')
   }
   if (viewer) {
     await click(viewer, 'watch')
