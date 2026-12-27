@@ -206,15 +206,25 @@ export class Race {
       if (next) steer = (lanes[next.lane] - r.x - r.vx * 0.12) * 0.32
     }
     const axis = clamp(steer, -1, 1)
+    // A loose tail carries momentum on bends. Countersteering still bites.
+    const airborne =
+      altitude(r) > 0 ||
+      this.track.stunts?.some(
+        (a) => a.type !== 'loop' && r.s > a.s + a.length * 0.18 && r.s < a.s + a.length * 0.82
+      )
+    const slip = clamp((Math.abs(slope) - 0.003) * 85, 0, 1) * clamp((r.v - 74) / 50, 0, 1)
+    const grip = airborne ? 0.73 : axis * r.vx < 0 ? 1 : 1 - slip * 0.12
     const correction = axis * r.vx < 0 ? 1.38 : Math.abs(axis) < 0.04 ? 1.24 : 1.08
     r.vx +=
       dt *
       ((axis * hull.lateral - r.vx) *
         hull.response *
+        grip *
         (r.power === 8 ? 1.6 : 1) *
         (r.impact > 0 ? 1 : correction) -
         centrifugal * (r.power === 8 ? 0.25 : 1))
     this.move(r, dt)
+    r.roll += dt * clamp(-r.vx * 0.035 * slip - slope * r.v * 0.14, -0.83, 0.83)
     if (Math.abs(r.x) > 8.92) {
       const sign = Math.sign(r.x)
       r.x = sign * 8.91
@@ -227,7 +237,7 @@ export class Race {
       if (delta > 9) break
       if (delta < -10 || altitude(r) > 2.55) continue
       if (
-        this.rule === 'storm' &&
+        (this.rule === 'storm' || this.rule === 'extreme') &&
         !encounter.used &&
         fork(encounter) >= 0 &&
         Math.abs(r.x - lanes[fork(encounter)]) < 2.85
@@ -235,7 +245,7 @@ export class Race {
         encounter.used = true
         this.energy = Math.min(100, this.energy + 45)
         if (boost && !brake) launchArc(this, encounter)
-        if (this.extra.front) r.padTimer = Math.max(2, r.padTimer)
+        if (this.extra?.front) r.padTimer = Math.max(2, r.padTimer)
         this.emit('capacitor')
       }
       if (

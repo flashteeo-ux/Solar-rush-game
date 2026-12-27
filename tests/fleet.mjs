@@ -15,6 +15,11 @@ await build({
       name: 'fleet',
       enforce: 'pre',
       transform(code, id) {
+        if (id.endsWith('/src/vector.js'))
+          return code.replace(
+            /renderer.render\(scene, *camera\)/,
+            'renderer.render(scene,camera);window.calls=renderer.info.render.calls'
+          )
         if (id.endsWith('/src/scene.js'))
           return code.replace(
             'renderer.render(scene, camera)',
@@ -39,7 +44,7 @@ await build({
  race.combat={shots,explosions:[],target:race.enemies[2]}
  createWorld(canvas).then(world=>{
  world.setTrack(race)
- world.resize(.64)
+ world.resize(${Number(process.env.SCALE || 0.64)})
  const gl=canvas.getContext('webgl2')
  window.frameProbe=async(n)=>{
  const frames=[],calls=[]
@@ -52,7 +57,7 @@ await build({
  world.render(race,race.time,0)
  if(i>=2){frames.push(t);calls.push(window.calls??0)}
  }
- return {frames,calls,glError:gl.getError(),renderer:race.fastView?'FastView':gl.getParameter(gl.RENDERER)}
+ return {frames,calls,glError:gl.getError(),dimensions:[gl.drawingBufferWidth,gl.drawingBufferHeight],renderer:canvas.dataset.renderer}
  }
  }).catch(e=>console.error(e))
  `
@@ -76,12 +81,13 @@ try {
   )
   await page.goto('http://localhost:4173/')
   await page.waitForFunction(() => !!window.frameProbe, null, { timeout: 90000 })
-  const { frames, calls, glError, renderer } = await page.evaluate(
+  const { frames, calls, glError, renderer, dimensions } = await page.evaluate(
     (n) => window.frameProbe(n),
     Number(process.env.FRAMES || 12)
   )
   console.log({
     renderer,
+    dimensions,
     drawCalls: Math.max(...calls),
     fps: (((frames.length - 1) * 1000) / (frames.at(-1) - frames[0])).toFixed(1),
     glError
@@ -90,7 +96,8 @@ try {
   console.log(dir)
   assert.equal(glError, 0)
   assert.deepEqual(errors, [])
-  if (renderer !== 'FastView') assert.ok(calls.every((n) => n > 0))
+  assert.match(renderer, /^(Detail|Vector) GL$/)
+  assert.ok(calls.every((n) => n > 0))
 } finally {
   await browser.close()
 }

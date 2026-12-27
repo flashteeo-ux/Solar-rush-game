@@ -1,3 +1,4 @@
+import { lock, logbook } from './progress.js'
 import { models as airframes } from './airframes.js'
 // Four independent paint channels: upper hull, lower hull, accents, plasma.
 // Factory paints are unlocked separately and remain available when disabled.
@@ -169,6 +170,14 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     garage.scrollTop = 0
     const query = (s) => editor.querySelector(s)
     const field = (name) => query('[name=' + name + ']')
+    for (const i of [15, 16]) {
+      const gate = lock(profile.logbook || logbook(), i)
+      if (gate) {
+        const opt = field('airframe').options[i]
+        opt.disabled = true
+        opt.textContent += ' · ' + gate
+      }
+    }
     const channelInputs = [...editor.querySelectorAll('input')]
     function refresh() {
       const score = profile.mastery[setup.airframe].length

@@ -1,7 +1,9 @@
+import { district } from './district.js'
+import { surroundings } from './horizon.js'
 import { altitude } from './storm.js'
 import { deckShadow, stormLight, vortices } from './cinema.js'
 import { fluxRings } from './flux-rings.js'
-import { createFastView } from './fastview.js'
+import { vectorWorld } from './vector.js'
 import { createCombatFX } from './combatfx.js'
 import { flightPath } from './flight.js'
 import { tracks } from './course.js'
@@ -18,23 +20,32 @@ import { loadShip, makeShips } from './ships.js'
 import { clamp, mix } from './race.js'
 
 export async function createWorld(canvas) {
+  // The backbuffer's sample count is fixed for the context lifetime.
+  // Keep hardware MSAA, avoid four costly software samples on CPU drivers.
+  const probe = document
+    .createElement('canvas')
+    .getContext('webgl2', { powerPreference: 'high-performance' })
+  const info = probe?.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    !!info &&
+    /swiftshader|llvmpipe|software rasterizer/i.test(probe.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  probe?.getExtension('WEBGL_lose_context')?.loseContext()
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !software,
     alpha: false,
     powerPreference: 'high-performance'
   })
-  let fastView,
+  let town,
+    vector,
     previousPaint = 0,
-    late = 0
-  const gl = renderer.getContext()
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  const software =
-    info &&
-    /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    late = 0,
+    vectorFrames = 0,
+    anchor = 0
   let parked
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.16, 900)
+  const ambience = surroundings(scene, camera)
   const sky = createSky(scene)
   const cockpit = canopy(camera)
   let lastTeam = false,
@@ -101,21 +112,38 @@ export async function createWorld(canvas) {
     if (race.flux) stage.push(fluxRings(scene, course, race.flux.gates))
   }
   function render(race, t, menu, garage = false, heading = 0, boost = 0) {
+    if (race.free) {
+      town ??= district(renderer, ships[0])
+      town(race, t, camera.aspect)
+      return
+    }
     // Don't queue identical expensive menu frames on software WebGL while
     // the player is trying to open an online lobby.
     const still = software && menu === 1 && !garage && !race.online
     if (still && parked === race) return
     parked = still ? race : null
-    if (race.online?.rockets && race.autoView && race.combat) {
+    if (race.online && race.autoView) {
       const now = performance.now()
       if (previousPaint) late = Math.max(0, late + (now - previousPaint > 23 ? 1 : -0.25))
       previousPaint = now
       // Stay on the economical view for the remainder of this race only.
-      if (software || late >= 10) race.fastView = true
+      if (software || late >= 10) {
+        race.vector = true
+        if (quality > 0.67) resize(0.64)
+        if (!anchor) anchor = now
+        if (++vectorFrames >= 40) {
+          const avg = (now - anchor) / vectorFrames
+          if (avg > 18.2 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
+          vectorFrames = 0
+          anchor = now
+        }
+      }
     } else {
-      previousPaint = late = 0
+      anchor = vectorFrames = previousPaint = late = 0
     }
-    for (let i = 0; i < race.enemies.length; i++) ships[i + 1]?.remote(race.enemies[i].airframe)
+    for (let i = 0; i < race.enemies.length; i++)
+      ships[i + 1]?.remote(race.enemies[i].airframe, race.enemies[i].look)
+    if (race.spectator) ships[0].remote(race.player.airframe, race.player.look)
     const c = race.online?.rockets && race.combat
     const p =
       c && (Math.abs(c.offsetS) > 0.001 || Math.abs(c.offsetX) > 0.001)
@@ -125,13 +153,6 @@ export async function createWorld(canvas) {
             x: clamp(race.player.x + c.offsetX, -8.91, 8.91)
           }
         : race.player
-    if (race.fastView && race.online?.rockets && race.combat) {
-      fastView ??= createFastView(canvas, ships)
-      fastView.show()
-      fastView.draw(race, course, p)
-      return
-    }
-    fastView?.hide()
 
     const { x, y, z, dx, air: baseAir, flightPitch } = course(p.s)
     const height = altitude(p),
@@ -204,6 +225,13 @@ export async function createWorld(canvas) {
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
     if (race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
     camera.updateProjectionMatrix()
+    if (race.vector && race.online && !race.photo) {
+      vector ??= vectorWorld(renderer, ships)
+      canvas.dataset.renderer = 'Vector GL'
+      vector(race, p, course, camera, t)
+      return
+    }
+    canvas.dataset.renderer = 'Detail GL'
     sky.update(
       camera,
       menu,
@@ -211,8 +239,10 @@ export async function createWorld(canvas) {
       Math.min(1, Math.max(0, p.s / race.track.length)),
       lightning(race, t, menu)
     )
+    ambience(race, p, course, t, quality >= 1, inside, menu)
     stage.forEach((part) => part.update(p.s, t, menu, race, quality))
     ships[0].kit(race.chassis || 0)
+    ships[0].damage(race.hits || 0)
     ships[0].position(p, course, t, menu, heading, garage)
     const visible = (e) =>
       !e.cloak &&
@@ -221,7 +251,7 @@ export async function createWorld(canvas) {
       e.s > p.s - 6 &&
       e.s < p.s + 300 &&
       !(race.online && Math.abs(e.s - p.s) < 5 && Math.abs(e.x - p.x) < 4)
-    if (race.rule === 'team' || race.pursuit) {
+    if (race.rule === 'team' || race.rule === 'squad' || race.pursuit) {
       if (lastTeam !== race.enemies)
         race.enemies.forEach((e, i) =>
           ships[i + 1]?.paint(race.pursuit ? (i === 0 ? 4 : 0) : e.team === 0 ? 1 : 2)

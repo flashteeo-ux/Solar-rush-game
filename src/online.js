@@ -1,3 +1,8 @@
+import { logFinish } from './progress.js'
+import { save } from './profile.js'
+import { encodeLook } from './finish-code.js'
+import { paints } from './ships.js'
+import { identity as clubKey } from './registration.js'
 import { raceLink } from './link.js'
 import { invitePanel } from './club.js'
 import { DriveWindow, predictSeconds } from './netstate.js'
@@ -83,7 +88,8 @@ export function onlineHub(profile, launch, stop) {
     serial++
     active = false
     pending = false
-    if (room && !finished) api({ op: 'leave', code: room.code }).catch(() => {})
+    document.body.classList.remove('watching')
+    if (room && !room.spectator && !finished) api({ op: 'leave', code: room.code }).catch(() => {})
     room = game = null
     results = false
     windowState = new DriveWindow()
@@ -125,6 +131,9 @@ export function onlineHub(profile, launch, stop) {
 
       <div class="net-pair">${action('series', 'Privatcup · 3 Läufe')}${action('rocketSeries', 'Raketencup · 3 Läufe')}</div>
       <div class="net-pair"><input id="roomKey"  aria-label="Raumcode" placeholder="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">${action('join', 'Beitreten')}</div>
+       <div class="net-pair">${action('watch', 'Zuschauen')}${action('clanRoom', 'Clan-Rennen')}</div>
+      <div class="net-pair">${action('season', 'Weltsaison')}${action('clans', 'Clan-Rang')}</div>
+      ${action('world', 'Wochen-WM · 3 Kurse')}
       <div class="net-pair net-leagues">${action('trial', 'Weltranglauf')}${action('week', 'Wochenliga')}</div>
       <div class="net-head">Offene Räume<button data-net="refresh">Aktualisieren</button></div>
       ${board.rooms.map((r) => `<button data-net="${r.code}" class="option">${r.rockets ? 'Raketen · ' : ''}${tracks[r.track].name} · ${r.size}/8 <b>Mitfahren</b></button>`).join('') || '<p>Kein offener Raum. Eröffne das erste Rennen.</p>'}
@@ -222,7 +231,7 @@ export function onlineHub(profile, launch, stop) {
         'Schnellduell',
         `
       <div class="net-search">Suche läuft …</div>
-      <p>Das Duell beginnt automatisch, sobald ein zweiter Pilot auf ${tracks[room.track].name} sucht. Ihr startet gleichzeitig und fliegt ohne Kontakt.</p>
+      <p>Die Suche bevorzugt eine ähnliche Bestzeit und öffnet sich nach 20 Sekunden. Das Duell beginnt automatisch, sobald ein zweiter Pilot auf ${tracks[room.track].name} sucht. Ihr startet gleichzeitig und fliegt ohne Kontakt.</p>
       <div id="pilots"></div>
       ${action('refresh', 'Suche abbrechen')}`,
         tracks[room.track].name + ' · 1 gegen 1'
@@ -234,7 +243,7 @@ export function onlineHub(profile, launch, stop) {
       `
     <div class="net-id"><span>${tracks[room.track].name}</span><button data-net="copy">Link kopieren</button></div>
     <div id="pilots"></div>
-    <div id="clubInvites"></div>${room.leg ? '<p>Privatcup · Lauf ' + room.leg + '/3 · Punkte für Piloten nach Platz · 10 / 8 / 6 / 5 / 4 / 3 / 2 / 1. KI fährt außer Wertung.</p>' : ''}
+    <div id="clubInvites"></div>${room.clan ? '<p>Clan-Rennen · Zwei Clans erforderlich. Die schnellste Zeit je Strecke zählt.</p>' : ''}${room.leg ? '<p>Privatcup · Lauf ' + room.leg + '/3 · Punkte für Piloten nach Platz · 10 / 8 / 6 / 5 / 4 / 3 / 2 / 1. KI fährt außer Wertung.</p>' : ''}
     <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
     ${room.host ? '<label class="net-fill"><input type="checkbox" id="fillBots" checked> Freie Plätze mit KI auffüllen <b id="botCount"></b></label>' + action('go', 'Rennen starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
@@ -248,6 +257,7 @@ export function onlineHub(profile, launch, stop) {
     v = room.track
     if (room.start) {
       lastGood = performance.now()
+      if (room.spectator) return spectate()
       link.connect()
       game = launch(room)
       game.enemies = room.players
@@ -277,6 +287,10 @@ export function onlineHub(profile, launch, stop) {
       .join('')
     if (room.host && !room.quick) {
       const fill = $('#fillBots')
+      if (room.clan) {
+        fill.checked = false
+        fill.disabled = true
+      }
       const update = () => {
         const free = 8 - room.players.length
         $('#botCount').textContent = fill.checked && free ? '+' + free + ' KI' : ''
@@ -287,7 +301,109 @@ export function onlineHub(profile, launch, stop) {
     }
     later(() => act('sync'), 1050)
   }
+  function championship(data, op) {
+    const title = op === 'clans' ? 'Clan-Rang' : op === 'world' ? 'Wochen-WM' : 'Weltsaison'
+    panel(
+      title,
+      '<p>' +
+        (data.tour ? 'Montag bis Sonntag · drei Kurse' : data.month + ' · alle Strecken') +
+        ' · UTC. Zuerst zählt die Zahl der Kurse, dann die Summe der Bestzeiten. ' +
+        (op === 'clans' ? 'Nur Clan-Rennen zählen.' : 'Klassische Online-Rennen zählen.') +
+        '</p>' +
+        (data.tour || []).map((id) => action('world-' + id, tracks[id].name)).join('') +
+        data.rows
+          .map(
+            (r) =>
+              '<div class="net-row"><strong>' +
+              r.rank +
+              ' · ' +
+              (op === 'clans' ? r.id : callsign(r.id)) +
+              (r.id === data.id ? ' · Du' : '') +
+              '</strong><span>' +
+              r.courses +
+              ' Kurse</span><b>' +
+              (r.total / 1000).toFixed(2) +
+              ' s</b></div>'
+          )
+          .join('') +
+        action('menu', 'Zurück')
+    )
+  }
+  function spectate() {
+    const generation = serial
+    document.body.classList.add('watching')
+    game = launch(room)
+    game.spectator = true
+    let target = room.players.find((p) => p.p && !p.stale && !p.finish && !p.p.cloak) || room.players[0]
+    room.id = target.id
+    game.enemies = room.players
+      .filter((p) => p.id !== target.id)
+      .map((p) => ({ ...game.player, id: p.id, name: callsign(p.id), kit: p.kit }))
+    game.field = [game.player, ...game.enemies]
+    const refresh = async () => {
+      if (serial !== generation) return
+      try {
+        const data = await api({ op: 'watch', code: room.code })
+        if (serial !== generation) return
+        lastGood = performance.now()
+        room.players = data.players
+        const followed = room.players.find((p) => p.id === target.id)
+        if (!followed || followed.stale || followed.finish) {
+          const next = room.players.find((p) => !p.stale && !p.finish && p.p && !p.p.cloak)
+          if (next) {
+            const other = game.enemies.find((r) => r.id === next.id)
+            if (other) other.id = target.id
+            target = next
+            room.id = next.id
+          }
+        }
+        const own = room.players.find((p) => p.id === target.id)
+        if (own) {
+          game.chassis = own.kit
+          if (game.combat) game.combat.shieldEnd = own.arsenal?.shieldEnd || 0
+        }
+        for (const [i, r] of game.field.entries()) {
+          const row = room.players.find((p) => p.id === (i ? r.id : target.id))
+          r.out = !row || row.stale
+          if (row?.p) {
+            r.target = row.p
+            r.tick = row.tick
+            r.kit = row.kit
+          }
+        }
+        if (room.players.every((p) => p.stale || p.finish)) {
+          finished = true
+          stop(true)
+          panel(
+            'Endstand',
+            scoreRows(
+              room.players
+                .filter((p) => p.finish)
+                .map((p) => ({ ...p, ms: p.finish }))
+                .sort((a, b) => a.ms - b.ms),
+              ''
+            ) + actionHome()
+          )
+          return
+        }
+      } catch (e) {
+        if (serial !== generation) return
+        if (e.status === 404 || performance.now() - lastGood > 10000) {
+          stop(true)
+          panel('Rennen beendet', actionHome())
+          return
+        }
+      }
+      later(refresh, 100)
+    }
+    const actionHome = () => '<button class="strip primary" data-do="home">Hauptmenü</button>'
+    refresh()
+  }
   async function act(op) {
+    if (op.startsWith('world-')) {
+      v = Number(op.slice(6))
+      op = 'trial'
+    }
     if (!active) return
     if (results && ['vote', 'again'].includes(op)) return rematch(op)
     if (results && (op === 'resume' || /^[A-Z2-9]{6}$/.test(op))) {
@@ -336,8 +452,12 @@ export function onlineHub(profile, launch, stop) {
     const series = op === 'series' || op === 'rocketSeries'
     const rockets = ['rocketPrivate', 'rocketOpen', 'rocketSeries'].includes(op)
     const byCode = /^[A-Z2-9]{6}$/.test(op)
-    const code = byCode ? op : op === 'join' ? $('#roomKey').value.trim().toUpperCase() : room?.code
-    if (op === 'join' && !/^[A-Z2-9]{6}$/.test(code)) {
+    const code = byCode
+      ? op
+      : ['watch', 'join'].includes(op)
+        ? $('#roomKey').value.trim().toUpperCase()
+        : room?.code
+    if (['watch', 'join'].includes(op) && !/^[A-Z2-9]{6}$/.test(code)) {
       $('#netError').textContent = 'Gib den sechsstelligen Raumcode ein.'
       return
     }
@@ -347,9 +467,18 @@ export function onlineHub(profile, launch, stop) {
     try {
       const data = await api({
         rockets,
+        clanRace: op === 'clanRoom',
+        club: op === 'clanRoom' || op === 'join' || byCode ? clubKey() : undefined,
         fill: op === 'go' ? $('#fillBots').checked : undefined,
         series,
-        op: rockets || series ? 'create' : byCode ? 'join' : op === 'private' ? 'create' : op,
+        op:
+          rockets || series || op === 'clanRoom'
+            ? 'create'
+            : byCode
+              ? 'join'
+              : op === 'private'
+                ? 'create'
+                : op,
         code,
         listed: op === 'create' || op === 'rocketOpen',
         track: v,
@@ -361,6 +490,7 @@ export function onlineHub(profile, launch, stop) {
         return
       }
       pending = false
+      if (['clans', 'world', 'season'].includes(op)) return championship(data, op)
       if (op === 'week') return weekBoard(data)
       accept(data)
     } catch (e) {
@@ -421,10 +551,17 @@ export function onlineHub(profile, launch, stop) {
       .sort((a, b) => a.ms - b.ms)
     if (!results) {
       results = true
+      game.position = rows.findIndex((p) => p.id === room.id) + 1
+      const xp = logFinish(profile, game)
+      if (xp) save(profile)
       panel(
         'Ziel erreicht',
         '<div id="finishes"></div><p id="cupStandings"></p><p id="wait"></p>' +
           (room.rockets ? '<p id="combatScore"></p>' : action('rank', 'Weltrangliste', true)) +
+          (xp ? '<p>' + xp + '</p>' : '') +
+          (game.reel?.length
+            ? '<button class="strip" data-do="reel">Ganzes Rennen ansehen</button>'
+            : '') +
           '<button class="strip" data-do="home">Hauptmenü</button>',
         tracks[v].name + (room.rockets ? ' · Raketenrennen' : ' · Online')
       )
@@ -441,7 +578,7 @@ export function onlineHub(profile, launch, stop) {
       'Zeit vom Server bestätigt. ' +
       (waiting.length ? waiting.length + ' noch unterwegs.' : 'Rennen abgeschlossen.')
     if (waiting.length) later(sync, 1200)
-    else if (!$('#rematch')) {
+    else if (!room.clan && !$('#rematch')) {
       $('#wait').insertAdjacentHTML(
         'afterend',
         `<div id="rematch"><label>Nächste Strecke <select id="voteTrack">${tracks.map((t, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${i + 1} · ${t.name}</option>`).join('')}</select></label><p id="tally"></p><div class="net-pair">${action('vote', 'Abstimmen')}${room.host ? action('again', 'Revanche', true) : ''}</div></div>`
@@ -476,6 +613,7 @@ export function onlineHub(profile, launch, stop) {
           code: room.code,
           op: inputs.length ? 'drive' : 'sync',
           compact: 2,
+          look: ack === 0 ? encodeLook(profile, paints) : undefined,
           airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
           from: ack,
           inputs
@@ -501,6 +639,8 @@ export function onlineHub(profile, launch, stop) {
     const me = data.players.find((p) => p.id === data.id)
     const fresh = tracker.receive(seq, performance.now() - sent, me.tick, ack)
     if (finished && !wasFinished) return
+    game.ping = Math.round(tracker.rtt)
+    game.transport = link.ready ? 'WS' : 'HTTP'
     if (!fresh) {
       if (!finished) scheduleDrive()
       return
@@ -549,7 +689,7 @@ export function onlineHub(profile, launch, stop) {
       c.offsetS = (c.offsetS || 0) * decay
       c.offsetX = (c.offsetX || 0) * decay
     }
-    for (const r of game.enemies) {
+    for (const r of game.spectator ? game.field : game.enemies) {
       const p = r.target
       if (!p || r.out) continue
       // With high RTT, ease out the final velocity instead of freezing at
@@ -568,6 +708,7 @@ export function onlineHub(profile, launch, stop) {
       r.cloak = Math.max(0, (p.cloak || 0) - lag * 120)
       r.phase = Math.max(0, (p.phase || 0) - lag * 120)
       r.airframe = p.airframe
+      r.look = p.look
       for (const k of ['roll', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
     }
     if (room.rockets) onlineEffects(game, dt)

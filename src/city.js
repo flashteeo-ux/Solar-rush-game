@@ -1,3 +1,4 @@
+import { atmosphere } from './horizon.js'
 import { climate } from './climate.js'
 import * as T from 'three'
 import { texture } from './materials.js'
@@ -358,8 +359,11 @@ export function createCity(scene, course, variant, trackId = variant) {
     vertexColors: true,
     side: T.DoubleSide
   })
+  const time = { value: 0 }
+  atmosphere(material, time, true)
   const sectors = new Map()
-  function update(s) {
+  function update(s, t = 0) {
+    time.value = t
     const lo = Math.floor((s - 70) / span),
       hi = Math.floor((s + 610) / span)
     for (const [id, mesh] of sectors) {

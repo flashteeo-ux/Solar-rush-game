@@ -23,6 +23,7 @@ function acquire(g, owner) {
   let best = null
   let score = Infinity
   for (const pilot of g.enemies) {
+    if (g.rule === 'squad' && pilot.team === owner.team) continue
     const gap = pilot.s - owner.s
     if (gap < 5 || gap > 240 || !viable(g, pilot)) continue
     const cost = gap + Math.abs(owner.x - pilot.x) * 2.5
@@ -118,6 +119,7 @@ function rivalFire(g) {
     let source = null
     let best = Infinity
     for (const p of g.enemies) {
+      if (g.rule === 'squad' && p.team === g.player.team) continue
       const gap = g.player.s - p.s
       if (!ready(p) || gap < 6 || gap > (g.skill === 'rookie' ? 180 : 420)) continue
       const cost = gap + Math.abs(p.x - g.player.x) * 3
@@ -167,6 +169,7 @@ function impact(g, shot) {
     return
   }
   p.protectedUntil = g.time + 2.1
+  if (g.rule === 'squad') g.frags[owner.team]++
   p.impact = 0.42
   p.immune = 0.85
   p.boost = false

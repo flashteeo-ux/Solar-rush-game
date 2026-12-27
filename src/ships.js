@@ -1,3 +1,4 @@
+import { decodeLook } from './finish-code.js'
 import { altitude } from './storm.js'
 import { enamel } from './cinema.js'
 import { addKits, customParts } from './bodykits.js'
@@ -86,6 +87,7 @@ export function makeShips(scene, source) {
         o.material = materials[key]
       }
     })
+    let damage = 0
     const coating = enamel(materials)
     let pigment = 0
     const shadow = new T.Mesh(
@@ -102,6 +104,11 @@ export function makeShips(scene, source) {
     shadow.renderOrder = 1
     const engines = []
     for (const side of [-1, 1]) {
+      const flap = !index ? new T.Mesh(new T.BoxGeometry(0.73, 0.064, 0.47), materials.Titanium) : null
+      if (flap) {
+        model.add(flap)
+        flap.position.set(side * 1.14, 0.46, 2.45)
+      }
       const flame = flameMesh()
       const flare = new T.Sprite(
         new T.SpriteMaterial({
@@ -130,7 +137,7 @@ export function makeShips(scene, source) {
       flare.position.z += 0.13
       glint.position.copy(flare.position)
       model.add(flare, flame, glint, light)
-      engines.push({ flame, flare, glint, light, side })
+      engines.push({ flame, flare, glint, light, side, flap })
     }
     group.add(model, shadow)
     scene.add(group)
@@ -183,7 +190,17 @@ export function makeShips(scene, source) {
           }
         })
     }
-    function remote(id = stockModel) {
+    let previousLook,
+      wing = 0
+    function remote(id = stockModel, look) {
+      if (look && previousLook === look && airframe === id) return
+      if (look) {
+        paint(0, decodeLook(look, id))
+        previousLook = look
+        return
+      }
+      if (previousLook) paint(index % paints.length)
+
       if (!index || id === airframe) return
       skin(null)
       airframe = id
@@ -192,14 +209,16 @@ export function makeShips(scene, source) {
     }
     function paint(i, workshop) {
       skin(null)
-      const custom = !index && workshop?.enabled ? workshop : null
+      previousLook = null
+      const custom = workshop?.enabled ? workshop : null
+      wing = custom?.wing || 0
       const [main, body, accent, glow] = custom?.colors ?? paints[i].slice(1)
       pigment = custom?.pigment || 0
       finish = [main, body, accent, glow]
-      airframe = index ? stockModel : custom?.airframe || 0
+      airframe = custom?.airframe ?? (index ? stockModel : 0)
       for (const piece of factory) piece.visible = !airframe
-      equip(index ? { airframe } : custom)
-      if (!index) {
+      equip(custom ?? { airframe })
+      {
         numberPlate(custom, body)
         nozzle = custom?.engine ?? 0
         wideWing = !!(airframe || custom?.wing)
@@ -222,7 +241,7 @@ export function makeShips(scene, source) {
     paint(index % paints.length)
     function position(r, course, t, menu, heading, garage, distance = 0) {
       const { x, y, z, dx, flightPitch, air, jump } = course(r.s)
-      coating(t, pigment)
+      coating(t, pigment, damage)
       skin(r.cloak ? veil : r.phase ? phaseSkin : null)
       const angle = Math.atan(dx)
       group.position.set(x + r.x + menu * 2.45, y + air + altitude(r), z)
@@ -243,7 +262,8 @@ export function makeShips(scene, source) {
       shadow.scale.x = 1 - 0.22 * Math.abs(r.roll)
       shadow.material.opacity = (0.56 - hover * 0.75) * (1 - fade)
       const drive = r.boost ? 1 : r.v / 230
-      for (const { flame, flare, glint, light, side } of engines) {
+      for (const { flame, flare, glint, light, side, flap } of engines) {
+        if (flap) flap.rotation.x = 0.08 + (r.boost ? -0.34 : 0) + side * r.roll * 0.58
         flame.visible = glint.visible = flare.visible = !r.cloak
         if (!index && r.trail && r.boost) {
           flame.material.uniforms.color.value.set([0, 0x42edff, 0xff8324, 0xff38bc][r.trail])
@@ -288,6 +308,15 @@ export function makeShips(scene, source) {
       position,
       remote,
       kit,
+      damage(n) {
+        damage = n
+      },
+      get wing() {
+        return wing
+      },
+      get nozzle() {
+        return nozzle
+      },
       get pigment() {
         return pigment
       },

@@ -3,12 +3,14 @@ import { raceApi } from './api.js'
 // One socket per race. Same server clock, input validation and monotonic
 // tick checks as POST. No session keys in the URL or broadcast messages.
 export function bindRaceSocket(socket, db) {
+  // Local SQLite already groups writes. D1 can batch writes and reads.
+  const cache = db.drive ? null : {}
   let active = 0,
     room,
     key
   socket.addEventListener('message', async (event) => {
     const raw = event.data
-    if (typeof raw !== 'string' || raw.length > 8192 || active >= 6) {
+    if (typeof raw !== 'string' || raw.length > 8192 || active >= 10) {
       socket.close(1008, 'Invalid frame')
       return
     }
@@ -29,17 +31,19 @@ export function bindRaceSocket(socket, db) {
     }
     key = body.key
     room = body.code
+    const started = Date.now()
     active++
     let result,
       status = 200
     try {
-      result = await raceApi(db, body)
+      result = await raceApi(db, body, started, cache)
     } catch (e) {
       status = e.status || 503
       result = { error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.' }
     } finally {
       active--
     }
-    if (socket.readyState === 1) socket.send(JSON.stringify({ seq, result, status }))
+    if (socket.readyState === 1)
+      socket.send(JSON.stringify({ seq, result, status, serverMs: Math.max(0, Date.now() - started) }))
   })
 }

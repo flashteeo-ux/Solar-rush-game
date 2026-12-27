@@ -146,6 +146,12 @@ try {
     await esc()
     await click('modes')
     await check('modes')
+    await page.click('[data-tab=horizon]')
+    assert.equal(await page.locator('.eventList button:visible').count(), 6)
+    await click('stats')
+    await click('claim')
+    await check('logbook')
+    await page.click('#modal [data-do=modes]')
     await click('contracts')
     await check('contracts')
     assert.equal(await page.locator('.medalSeries li').count(), 200)
@@ -157,6 +163,11 @@ try {
       ['team', 14],
       ['boss', 2],
       ['elimination', 14],
+      ['squad', 8],
+      ['extreme', 14],
+      ['royale', 14],
+      ['free', 1],
+      ['endless', 1],
       ['pursuit', 3],
       ['relay', 1],
       ['editor', 1]

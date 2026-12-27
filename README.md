@@ -1,10 +1,28 @@
-# Solar Rush 9.0 · Aurora
+# Solar Rush 10.0 · Horizon
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-9.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
-![Aurora im Regen](docs/aurora.jpg)
+## Horizon 10.0
+
+[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Messungen und Grenzen](docs/horizon.md)
+
+![Regen über der Skyline mit acht sichtbaren Gleitern und einer Explosion](docs/horizon.jpg)
+
+### So startest du
+
+- **Einstellungen → Grafik** bietet Automatisch, Hoch, Ultra und Performance. Die automatische Ansicht wechselt im Online-Rennen bei Überlastung für den restlichen Lauf in eine vereinfachte 3D-Darstellung. Hoch und Ultra behalten die detailreichen Modelle. Ultra rendert mit höherer interner Auflösung.
+- **Spielmodi → Horizon** bündelt die neuen Einzelspieler-Herausforderungen. In **Nova City** lenkst du frei mit A und D. Halte Turbo zum Steigen oder die Bremse zum Sinken. Die Anzeige führt dich jeweils zum nächsten der zwölf Ringe. **Battle Royale** entfernt bei jedem Schnitt den letzten der 14 Piloten. Im **Teamkampf** zählen die Plätze aller vier Teammitglieder und zwei Zusatzpunkte pro Raketentreffer. Die Zielerfassung verschont das eigene Team.
+- Im **Extremrennen** warnt das HUD vor Lava, Tornados und einstürzenden Gebäuden. Nimm die goldene Spur mit gedrücktem Turbo, um auf geeigneten Abschnitten die nächste Sperre zu überfliegen. Im **Endlosrennen** verschärfen sich die Zeitlimits über mehrere Etappen. Die nächste Strecke startet automatisch. In der **Verfolgung** helfen Spurwechsel und Turbo gegen die Polizeigleiter.
+- **Pilotenpass** zeigt deine Statistik, den Tagesbonus von 125 Credits und die wechselnden Monatsziele für 750 Credits. Der Tageswechsel erfolgt um Mitternacht UTC. Jedes Modell hat ein eigenes Level von 1 bis 100. Bei Level 5 eines Gleiters wird Helios verfügbar, nach zehn Rennsiegen Nachtfalke. Wähle das Modell im Hangar unter Werkstatt. Der Fortschritt bleibt im lokalen Browserprofil.
+- **Ganzes Rennen ansehen** spielt den aktuellen Lauf ab dem Start mit Gleitern und Raketen ab. Die Aufnahme bleibt bis zum nächsten Rennen oder bis zur Rückkehr ins Menü im Arbeitsspeicher. Freiflug, automatische Endlos-Etappen und Zuschaueransicht erstellen keine Aufnahme.
+- **Online** zeigt die Netzwerklaufzeit und die Verbindung an. Die Schnellsuche nutzt die bisherige Bestzeit auf dem Kurs und öffnet nach 20 Sekunden die Suche für andere Leistungsgruppen. Wer einen laufenden Raumcode kennt, kann über **Zuschauen** auch bei acht besetzten Plätzen folgen. Teile private Codes nur mit der gewünschten Gruppe.
+- **Wochen-WM** wertet drei wechselnde Kurse von Montag bis Sonntag UTC. Für die **Weltsaison** zählen die besten bestätigten Zeiten pro Kurs im Kalendermonat. Für **Clan-Rennen** müssen mindestens zwei unterschiedliche Clan-Kürzel im Apex Club vertreten sein. Pro Clan geht die schnellste Zeit je Strecke in den Monatsrang ein. Mehr absolvierte Kurse haben Vorrang, bei Gleichstand entscheidet die kürzere Gesamtzeit. Raketenrennen bleiben ohne Ranglistenwertung.
+
+### Grafik und Ton
+
+Die Detailansicht verbindet tageszeitabhängige Beleuchtung mit Wolken, räumlichem Höhennebel und Reflexionen auf Glas und Lack. Auf Regenstrecken sind im Cockpit Tropfen sichtbar. Vegetation, Wasserfälle, Luftverkehr und Trümmer sind je nach Umgebung und Ereignis zu sehen. Klappen, Lackschäden und Triebwerksgeräusche reagieren auf das Rennen. Der Ton eines nahen Rivalen ändert sich mit Abstand und relativer Geschwindigkeit.
 
 ## Neu in 9.0
 
@@ -88,7 +106,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-9.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-9.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -114,7 +132,7 @@ Deine Daten bleiben im jeweiligen Browserprofil. Beim Wechsel von einer älteren
 
 ### Schnellere Reaktionen im Rennen
 
-Der Client sendet Eingaben während der Fahrt in zeitlich überlappenden Paketen mit höchstens zwei offenen Anfragen. Bei längerer Antwortzeit passt er die Sendefrequenz an. Jedes Paket enthält alle noch nicht bestätigten Eingaben bis zur Paketgrenze. Veraltete Antworten setzen den Spielstand nicht zurück. Schild und Raketen werden lokal vorab dargestellt. Der Server bestätigt Schüsse, Treffer und Platzierungen. Bei abweichender Zielerfassung wird die vorläufige Anzeige berichtigt. Eine schnelle Bildrate und kurze Antwortzeiten hängen weiterhin vom Gerät und von der Verbindung ab.
+Der Client sendet Eingaben während der Fahrt in zeitlich überlappenden Paketen mit einem dynamischen Limit von bis zu neun offenen Anfragen und einem reservierten Platz für dringende Eingaben. Bei längerer Antwortzeit passt er die Sendefrequenz an. Jedes Paket enthält alle noch nicht bestätigten Eingaben bis zur Paketgrenze. Veraltete Antworten setzen den Spielstand nicht zurück. Schild und Raketen werden lokal vorab dargestellt. Der Server bestätigt Schüsse, Treffer und Platzierungen. Bei abweichender Zielerfassung wird die vorläufige Anzeige berichtigt. Eine schnelle Bildrate und kurze Antwortzeiten hängen weiterhin vom Gerät und von der Verbindung ab.
 
 ### Tour und Community
 
@@ -158,7 +176,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-9.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

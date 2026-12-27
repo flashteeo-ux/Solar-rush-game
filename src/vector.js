@@ -1,0 +1,378 @@
+import * as T from 'three'
+import { climate } from './climate.js'
+import { additions } from './airframes.js'
+import { lanes } from './race.js'
+import { altitude, offset, fork } from './storm.js'
+
+// Low-cost WebGL path: one streamed mesh, one depth buffer, same track,
+// flight path and perspective camera as the detailed renderer.
+export function vectorWorld(renderer, ships) {
+  const scene = new T.Scene()
+  const geo = new T.BufferGeometry()
+  const data = new T.InterleavedBuffer(new Float32Array(60000 * 6), 6).setUsage(T.StreamDrawUsage)
+  geo.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
+  geo.setAttribute('tint', new T.InterleavedBufferAttribute(data, 3, 3))
+  const uniforms = { haze: { value: new T.Vector3() } }
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    side: T.DoubleSide,
+    vertexShader: `attribute vec3 tint; varying vec3 ink; uniform vec3 haze;
+ void main(){vec4 v=modelViewMatrix*vec4(position,1.);
+ gl_Position=projectionMatrix*v;ink=mix(tint,haze,smoothstep(60.,292.,-v.z));}`,
+    fragmentShader: `varying vec3 ink;void main(){gl_FragColor=vec4(ink,1.);}`
+  })
+  const mesh = new T.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  scene.add(mesh)
+  const sky = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      uniforms: { ...uniforms, top: { value: new T.Vector3() }, sun: { value: new T.Vector3() } },
+      vertexShader: `varying vec3 ray;void main(){ray=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,1.,1.);}`,
+      fragmentShader: `varying vec3 ray;uniform vec3 haze,top,sun;
+ void main(){vec3 d=normalize(ray);float r=distance(d,vec3(.33,.18,-.93));vec3 sky=mix(haze,top,smoothstep(.0,.56,d.y));sky+=sun*(.015/(.03+r*r*2.)+1.-smoothstep(.066,.071,r));gl_FragColor=vec4(sky,1.);}`
+    })
+  )
+  sky.renderOrder = 1
+  sky.frustumCulled = false
+  scene.add(sky)
+  let k, style
+  const rgb = (s) => (typeof s === 'number' ? s : parseInt(s.slice(1), 16))
+  function vertex(p, c, light) {
+    const a = data.array
+    a[k++] = p[0]
+    a[k++] = p[1]
+    a[k++] = p[2]
+    a[k++] = ((c >> 16) * light) / 255
+    a[k++] = (((c >> 8) & 255) * light) / 255
+    a[k++] = ((c & 255) * light) / 255
+  }
+  function tri(a, b, c, t, l = 1) {
+    vertex(a, t, l)
+    vertex(b, t, l)
+    vertex(c, t, l)
+  }
+  function quad(a, b, c, d, t, l = 1) {
+    tri(a, b, c, t, l)
+    tri(a, c, d, t, l)
+  }
+  function box(x, y, z, w, h, d, c) {
+    const a = [x - w, y, z - d],
+      b = [x + w, y, z - d],
+      e = [x + w, y, z + d],
+      f = [x - w, y, z + d]
+    const A = [x - w, y + h, z - d],
+      B = [x + w, y + h, z - d],
+      E = [x + w, y + h, z + d],
+      F = [x - w, y + h, z + d]
+    quad(a, b, B, A, c, 0.64)
+    quad(b, e, E, B, c, 0.72)
+    quad(e, f, F, E, c, 0.89)
+    quad(f, a, A, F, c, 0.53)
+    quad(A, B, E, F, c, 1.15)
+  }
+  const road = (a, x, y = 0) => [a.x + x, a.y + y * Math.cos(a.pitch), a.z + y * Math.sin(a.pitch)]
+  const vec = (v, c) => v.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
+  function craft(g, r, i, t, course) {
+    const a = course(r.s),
+      x = a.x + r.x,
+      y = a.y + a.air + altitude(r),
+      z = a.z
+    const cos = Math.cos(a.flightPitch),
+      sin = Math.sin(a.flightPitch),
+      roll = r.roll || 0
+    const yaw = Math.atan(a.dx) + r.vx * 0.006,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    const v = (u, h, d) => {
+      const lift = 1.08 + h + u * roll,
+        back = d * c + u * s
+      return [x + u * c - d * s, y + lift * cos - back * sin, z + lift * sin + back * cos]
+    }
+    const close = i === 0 || r.s - g.player.s < 75
+    const ship = ships[i],
+      model = r.airframe ?? ship.airframe
+    const [paint, body, accent, glow] = ship.finish.map(rgb)
+    const tint = r.cloak
+      ? 0x305477
+      : r.phase
+        ? 0xb357fe
+        : ship.pigment === 2
+          ? 0xfbb337
+          : ship.pigment === 1 && Math.sin(t * 2 + r.s * 0.02) > 0.22
+            ? accent
+            : paint
+    const design = additions[model - 5]
+    const span = design ? Math.max(...design[5].map((p) => p[0])) : 2.68 + 0.12 * (model % 4)
+    const high = design ? design[3] * 3 : 0.24 + 0.21 * model
+    const nose = v(0, 0, -(design?.[1] || 3.8)),
+      hood = v(0, 0.91, 0.6),
+      tail = v(0, 0.21, 2.74)
+    if (!a.jump && !altitude(r))
+      quad(
+        road(a, r.x - 2, 0.09),
+        road(a, r.x, 0.08).map((n, i) => n + (i === 2 ? -3 : 0)),
+        road(a, r.x + 2, 0.09),
+        [x, y + 0.075, z + 3.5],
+        0x131329
+      )
+    for (const sign of [-1, 1]) {
+      const side = (u, h, d) => v(u * sign, h, d),
+        edge = side(1.67, 0.08, 1.7),
+        tip = side(span, high, 2.45)
+      tri(nose, edge, hood, body, sign > 0 ? 0.84 : 1)
+      tri(edge, tail, hood, body, sign > 0 ? 0.87 : 0.98)
+      if (close) {
+        const fair = side(0.57, 0.53, 1.24)
+        tri(hood, side(0.43, 0.61, -0.89), fair, 0x152238)
+        tri(hood, tail, fair, 0x303754)
+        quad(
+          side(0.48, 0.46, 1.54),
+          side(0.63, 0.49, 1.37),
+          side(1.21, 0.28, 2.57),
+          side(0.92, 0.23, 2.66),
+          tint
+        )
+        quad(
+          side(0.16, 0.56, 1.64),
+          side(0.26, 0.53, 1.64),
+          side(0.27, 0.25, 2.65),
+          side(0.17, 0.27, 2.65),
+          accent
+        )
+        if (design) {
+          const shape = design[5].map(([u, d]) => side(u, (u - 0.55) * design[3], d))
+          for (let j = 2; j < shape.length; j++)
+            tri(shape[0], shape[j - 1], shape[j], tint, 0.85 + 0.03 * j)
+        }
+      }
+      quad(
+        side(0.84, 0.07, -1.83),
+        tip,
+        side(span - 0.19, high - 0.24, 2.75),
+        side(0.96, -0.22, 2.38),
+        tint
+      )
+      tri(side(1.32, 0.13, 0.07), tip, edge, accent)
+      quad(
+        side(1.72, 0.14, 1.81),
+        side(span - 0.1, high, 2.28),
+        side(span - 0.13, high, 2.53),
+        side(1.79, 0.12, 2.12),
+        body
+      )
+      tri(
+        tip,
+        side(span - 0.32, high + 1.1 + (ship.wing || 0) * 0.14, 1.36),
+        side(span - 0.45, high - 0.15, 2.36),
+        tint
+      )
+      tri(nose, hood, side(0.59, 0.45, 0.05), 0x183656)
+      const exhaust = (u, h, d) => side(1.12 + u, h - 0.03, 2.77 + d)
+      const length = (r.boost ? 3.7 : 0.85 + r.v / 145) * (1 + 0.06 * Math.sin(36 * t))
+      for (let j = 0; j < 8; j++) {
+        const point = (j, radius, d) =>
+          exhaust(radius * Math.cos(j * 0.785398), radius * 0.79 * Math.sin(j * 0.785398), d)
+        if (close)
+          quad(
+            point(j, 0.66, -1.66),
+            point(j + 1, 0.66, -1.66),
+            point(j + 1, 0.62, 0),
+            point(j, 0.62, 0),
+            j < 4 ? 0x505570 : 0x25283d
+          )
+        if (close)
+          quad(
+            point(j, 0.67, -0.22),
+            point(j + 1, 0.67, -0.22),
+            point(j + 1, 0.66, -0.08),
+            point(j, 0.66, -0.08),
+            ship.nozzle === 1 ? glow : accent
+          )
+        quad(
+          point(j, 0.62, 0),
+          point(j + 1, 0.62, 0),
+          point(j + 1, 0.51, 0.2),
+          point(j, 0.51, 0.2),
+          j % 2 ? 0x485273 : 0x1c2037
+        )
+        tri(point(j, 0.48, 0.21), point(j + 1, 0.48, 0.21), exhaust(0, 0, length), glow, 1.35)
+        tri(point(j, 0.34, 0.32), point(j + 1, 0.34, 0.32), exhaust(0, 0, length + 0.08), 0xe9ffff)
+      }
+      quad(
+        side(0, 0.23, 2.76),
+        side(0.64, 0.18, 2.77),
+        side(0.63, -0.24, 2.76),
+        side(0, -0.27, 2.76),
+        0x1c2037
+      )
+      quad(
+        side(0, 0.08, 2.79),
+        side(0.61, 0.05, 2.79),
+        side(0.61, -0.02, 2.79),
+        side(0, -0.02, 2.79),
+        accent
+      )
+      if (r.shield || g.combat?.target === r)
+        quad(
+          side(2.9, 1.6, 2.9),
+          side(3, 1.6, 2.9),
+          side(3, -0.75, 2.9),
+          side(2.9, -0.75, 2.9),
+          r.shield ? 0x5effff : 0xffbd37
+        )
+    }
+  }
+  return function draw(g, p, course, camera, t) {
+    k = 0
+    const w = climate(g.variant),
+      led = rgb(w.led),
+      shade = rgb(w.shade),
+      lit = rgb(w.lit)
+    if (style !== w) {
+      style = w
+      vec(uniforms.haze.value, rgb(w.fog))
+      vec(sky.material.uniforms.top.value, rgb(w.sky[0]))
+      vec(sky.material.uniforms.sun.value, rgb(w.sky[4]))
+    }
+    let start = Math.floor((p.s - 20) / 5) * 5,
+      a = course(start)
+    for (let m = start; m < p.s + 290;) {
+      const step = m - p.s > 90 && m % 10 === 0 ? 10 : 5,
+        b = course(m + step)
+      function ribbon(x, y, u, v, color) {
+        quad(road(a, x, y), road(a, u, v), road(b, u, v), road(b, x, y), color)
+      }
+      ribbon(-11, 0, 11, 0, m % 20 === 0 ? 0x35364a : 0x393b50)
+      for (const dir of [-1, 1]) {
+        ribbon(dir * 10.8, 0, dir * 10.8, 0.85, 0x171934)
+        ribbon(dir * 10.8, 0.85, dir * 11.1, 0.85, led)
+        ribbon(dir * 9.85, 0.02, dir * 10.65, 0.02, m % 20 === 0 ? 0xffebba : led)
+        if (m % 15 !== 0) ribbon(dir * 3.25, 0.035, dir * 3.36, 0.035, 0xa2a6b9)
+        if (!a.stunt) {
+          ribbon(dir * 11, -0.65, dir * 20, -2, shade)
+          if (m % 20 === 0 && m - p.s < 68) {
+            box(a.x + dir * 11, a.y, a.z, 0.12, 1.45, 0.36, 0x1c1c36)
+            box(a.x + dir * 11, a.y + 1.45, a.z, 0.16, 0.18, 0.4, led)
+          }
+        }
+        if (!a.stunt && m % 20 === 0 && m - p.s < 185) {
+          const h = 19 + Math.sin(m * 3.2 + dir * 7) * 11
+          const low = a.y - 11
+          const x = a.x + dir * (26 + Math.cos(m) * 5)
+          if (w.city) {
+            box(x, a.y - 17, a.z, 7, h + 16, 8, shade)
+            box(x, a.y + h - 1, a.z, 7.12, 0.38, 8.12, led)
+            for (let j = 0; j < 5; j++)
+              box(x - dir * 7, a.y + h - 4 - j * 4, a.z, 0.12, 0.46, 6, j % 2 ? lit : led)
+          } else {
+            const ridge = (u, y, d) => [x + dir * u, a.y + y, a.z + d]
+            const top = ridge(14, h, -4),
+              peak = ridge(35, h * 1.38, -11),
+              bay = ridge(8, h * 0.52, 4)
+            const wall = ridge(4, h * 0.4, -17),
+              near = ridge(-7, -5, 16),
+              toe = ridge(-9, -6, -6),
+              far = ridge(-7, -4, -18)
+            quad(ridge(-16, -4, -12), ridge(4, -7, -12), ridge(4, -7, 12), ridge(-16, -4, 12), shade)
+            tri(peak, top, ridge(58, -6, 24), lit, 0.85)
+            tri(top, wall, peak, shade, 1.3)
+            tri(top, bay, wall, lit, 0.92)
+            tri(top, bay, ridge(29, -7, 25), shade, 0.9)
+            tri(wall, toe, bay, shade, 0.8)
+            tri(wall, far, toe, lit, 0.62)
+            tri(bay, near, toe, lit, 0.87)
+            tri(bay, near, ridge(29, -7, 25), shade, 1.25)
+            if (m % 40 === 0 && m - p.s < 100) {
+              const post = ridge(-8, 0, 6)
+              box(post[0], low, post[2], 0.22, 16, 0.22, shade)
+              box(post[0], a.y + 4, post[2], 0.55, 0.7, 1.9, led)
+            }
+          }
+        }
+      }
+      m += step
+      a = b
+    }
+    for (const e of g.layout) {
+      if (e.s < p.s - 12 || e.s > p.s + 250) continue
+      const a = course(e.s)
+      for (const j of e.walls) {
+        if (j === e.hitLane) continue
+        const x = lanes[j] + (g.rule === 'storm' ? offset(e, g.time) : 0)
+        quad(
+          road(a, x - 2.55, 0),
+          road(a, x + 2.55, 0),
+          road(a, x + 2.55, 2.4),
+          road(a, x - 2.55, 2.4),
+          0xff3836
+        )
+        for (let l = -2; l < 2; l++)
+          quad(
+            road(a, x + l, 0.4),
+            road(a, x + l + 0.46, 0.4),
+            road(a, x + l + 1, 2),
+            road(a, x + l + 0.54, 2),
+            0xffedc1
+          )
+      }
+      if (e.pad) {
+        const b = course(e.s - 8),
+          d = course(e.s + 8)
+        for (const j of [e.lane, g.rule === 'storm' ? fork(e) : -1]) {
+          if (j < 0) continue
+          const x = lanes[j]
+          quad(
+            road(b, x - 2.6, 0.12),
+            road(b, x + 2.6, 0.12),
+            road(d, x + 2.6, 0.12),
+            road(d, x - 2.6, 0.12),
+            j === e.lane ? 0x11e4ff : 0xffb52e
+          )
+          tri(road(b, x - 1.8, 0.2), road(b, x + 1.8, 0.2), road(a, x, 0.2), 0xeaffff)
+        }
+      }
+    }
+    for (const [i, r] of g.enemies.entries())
+      if (
+        !r.out &&
+        !r.cloak &&
+        r.s > p.s - 5 &&
+        r.s < p.s + 220 &&
+        !(Math.abs(r.s - p.s) < 4 && Math.abs(r.x - p.x) < 3)
+      )
+        craft(g, r, i + 1, t, course)
+    if (!g.cockpit) craft(g, p, 0, t, course)
+    for (const q of g.combat?.shots || []) {
+      if (q.s < p.s - 8 || q.s > p.s + 250) continue
+      const a = course(q.s),
+        h = a.y + a.air + 1.5 + 3 * Math.sin((Math.PI * q.remaining) / q.duration)
+      box(a.x + q.x, h, a.z, 0.2, 0.4, 0.8, 0xff8d22)
+      box(a.x + q.x, h + 0.08, a.z + 1.3, 0.12, 0.24, 0.65, 0xffed5e)
+    }
+    for (const e of g.combat?.explosions || []) {
+      if (e.s < p.s - 34 || e.s > p.s + 250) continue
+      const a = course(e.s + e.age * 39),
+        u = e.age / e.duration
+      for (let j = 0; j < 13; j++) {
+        const d = (1 - u) * 0.8
+        box(
+          a.x + e.x + Math.sin(j * 13) * u * 5,
+          a.y + a.air + 1 + u * (j % 6),
+          a.z + Math.cos(j * 13) * u * 4,
+          d,
+          d * 2,
+          d,
+          e.blocked ? 0x33ffff : j % 2 ? 0xff6324 : 0xffdc56
+        )
+      }
+    }
+    geo.setDrawRange(0, k / 6)
+    data.clearUpdateRanges()
+    data.addUpdateRange(0, k)
+    data.needsUpdate = true
+    camera.updateMatrixWorld()
+    renderer.render(scene, camera)
+  }
+}

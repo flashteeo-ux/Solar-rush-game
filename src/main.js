@@ -1,6 +1,8 @@
 import { medalRun, commentary } from './masters.js'
 import { modules, descriptions } from './modules.js'
 import './modules.css'
+import { daily as dailyBonus, stats, logFinish } from './progress.js'
+import { freeFlight, compass } from './free.js'
 import { capture, playback } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
 import './storm.css'
@@ -39,6 +41,7 @@ import './panels.css'
 import './season.css'
 import './infinity.css'
 import './launch.css'
+import './horizon.css'
 import { initCombat, tickCombat } from './combat.js'
 import { combatHud, combatBrief, skills } from './infinity.js'
 import { Race, STEP, clamp } from './race.js'
@@ -76,8 +79,10 @@ function launchOnline(room) {
   const rebuild = game.variant !== room.track || game.custom || game.daily
   game = new Race(room.track, event, true)
   game.online = room
+  game.spectator = room.spectator
   game.armed = !!room.rockets
   game.autoView = profile.quality === 0
+  game.vector = profile.quality === 2
   game.chassis = profile.chassis
   game.wide = profile.wide
   audio.setTrack(game.track.theme, game.track.world)
@@ -188,7 +193,9 @@ function home() {
   turbo = 0
   menu = 1
   online.cancel()
+  changeResolution()
   if (
+    game.free ||
     game.flux ||
     game.apex ||
     game.chase ||
@@ -206,6 +213,7 @@ function home() {
   setMode('menu')
 }
 function referenceRun() {
+  if (game.free) return null
   if (game.twin) return game.twin
   if (game.chase) return null
   if (game.flux || game.apex || game.online || game.custom || isSpecial(game)) return null
@@ -225,6 +233,7 @@ function start(skip = false) {
     'simple',
     !(
       game.online ||
+      game.free ||
       game.flux ||
       game.cup ||
       game.chase ||
@@ -238,31 +247,24 @@ function start(skip = false) {
     !game.daily &&
     !game.custom &&
     !game.chase &&
+    !game.free &&
     tracks[game.variant] &&
     profile.lastTrack !== game.variant
   ) {
     profile.lastTrack = game.variant
     save(profile)
   }
-  game.reel =
-    !game.online &&
-    !game.custom &&
-    !game.daily &&
-    !game.flux &&
-    !game.apex &&
-    !game.twin &&
-    !game.cup &&
-    !game.chase &&
-    !game.armed &&
-    ['classic', 'storm'].includes(game.rule)
-      ? []
-      : null
+  game.logged = false
+  game.fullReel = true
+  game.sampleGap = 1 / 15
+  game.reel = game.free || game.spectator || game.endless ? null : []
   game.nextShot = 0
   game.player.trail = profile.trail
   if (game.rule === 'storm') game.extra.rival = game.enemies[rivals[standing(profile.storm).level]]
   game.skill = profile.skill
   if (game.online?.rockets) initNetCombat(game)
   else if (game.armed) initCombat(game)
+  if (!game.online) capture(game)
   $('#arsenal').hidden = !game.armed
   document.body.classList.toggle('armed', !!game.armed)
   game.airborne = false
@@ -308,6 +310,9 @@ function start(skip = false) {
   if (game.flux)
     controls.notice.textContent =
       'Flux · ' + target(game.fluxStage) + ' Ringe · 3 in Folge für Extraschub'
+  if (game.rule === 'squad') controls.notice.textContent = 'Team Gold · E Rakete · Q Schild'
+  if (game.rule === 'extreme') controls.notice.textContent = 'Gold + Turbo · Überfliege Hindernisse'
+  if (game.free) controls.notice.textContent = 'Lenken · Turbo steigt · Bremse sinkt'
   controls.notice.className = 'goal'
   controls.count.textContent = ''
   noticeUntil = time + count
@@ -348,7 +353,29 @@ function message(text, cls = '', duration = 0.95) {
   noticeUntil = time + duration
 }
 function event(name, value) {
+  handleEvent(name, value)
+  if (
+    ['finish', 'caught', 'knockout'].includes(name) &&
+    mode === 'finish' &&
+    !game.online &&
+    game.reel
+  ) {
+    game.nextShot = 0
+    capture(game)
+    const panel = $('#modal section')
+    if (!panel.querySelector('[data-do=reel]'))
+      panel.insertAdjacentHTML(
+        'beforeend',
+        '<button class="strip" data-do="reel">Ganzes Rennen ansehen</button>'
+      )
+  }
+}
+function handleEvent(name, value) {
   if (game.online?.rockets && name === 'finish' && !value) return
+  if (name === 'finish' && !game.online) {
+    game.levelReward = logFinish(profile, game)
+    if (game.levelReward) save(profile)
+  }
   commentary(profile, game, name)
   if (name === 'front') message('Sonnensturm · Gold gibt Turbo', 'gain', 1.5)
   audio.play(name)
@@ -378,6 +405,7 @@ function event(name, value) {
       )
     else message((value + 1) * 25 + ' %  ·  ' + formatTime(game.time), '', 1.1)
   }
+  if (name === 'ring') message(value + ' / 12 · Nova City', 'gain')
   if (name === 'strike') message('Treffer · ' + value, 'gain')
   if (name === 'missileHit') message('Raketentreffer', 'loss')
   if (name === 'block') message('Abgewehrt!', 'gain')
@@ -395,6 +423,13 @@ function event(name, value) {
     setMode('finish')
     const relay = game.chase === 'relay'
     const passed = name === 'finish'
+    if (passed && game.endless) {
+      const old = game
+      requestAnimationFrame(() => {
+        if (game === old && mode === 'finish') action('continueRelay')
+      })
+      return
+    }
     const title = relay
       ? passed
         ? 'Etappe geschafft'
@@ -417,7 +452,7 @@ function event(name, value) {
     return
   }
   if (name === 'finish') {
-    if (game.reel) {
+    if (game.reel && game.online) {
       game.nextShot = 0
       capture(game)
     }
@@ -509,7 +544,7 @@ function event(name, value) {
       result.storm = prize(profile, game)
       result.saved = save(profile)
     }
-    result.master = master
+    result.master = [master, game.levelReward].filter(Boolean).join(' · ')
     result.baseline = previous
     result.cr = cr
     result.xp = xp
@@ -561,7 +596,7 @@ function garage(paint) {
   )
 }
 function changeResolution() {
-  scale = profile.quality === 2 ? 0.64 : 1
+  scale = profile.quality === 3 ? 1.24 : profile.quality === 2 ? 0.64 : 1
   slow = fastTime = 0
   world.resize(scale)
 }
@@ -589,6 +624,12 @@ function abilities(slot = 0) {
   document.querySelectorAll('[data-do=slot]')[slot].focus()
 }
 function action(name, id) {
+  if (name === 'stats' || name === 'claim') {
+    overlay = 'stats'
+    if (name === 'claim' && dailyBonus(profile)) save(profile)
+    dialog('Pilotenpass', stats(profile), true, 'Horizon · ' + profile.sponsor.credits + ' Cr')
+    return
+  }
   if (name === 'abilities' || name === 'slot') return abilities(name === 'slot' ? id : 0)
   if (name === 'assign' && overlay === 'abilities') {
     const slot = Number($('[data-do=assign]').dataset.slot)
@@ -640,14 +681,23 @@ function action(name, id) {
     start()
     return
   }
-  if (name === 'pursuit' || name === 'relay' || name === 'continueRelay') {
+  if (name === 'free') {
+    game = freeFlight(event)
+    game.chassis = profile.chassis
+    audio.setTrack(game.track.theme, game.track.world)
+    start()
+    return
+  }
+  if (name === 'endless' || name === 'pursuit' || name === 'relay' || name === 'continueRelay') {
     const leg = name === 'continueRelay'
+    const endless = name === 'endless' || (leg && game.endless)
     game = makeChase(
-      leg ? 'relay' : name,
+      leg || endless ? 'relay' : name,
       leg ? (game.variant + 1) % tracks.length : profile.index,
       event,
       leg ? game : undefined
     )
+    game.endless = endless
     game.chassis = profile.chassis
     game.wide = profile.wide
     audio.setTrack(game.track.theme, game.track.world)
@@ -765,7 +815,7 @@ function action(name, id) {
     $('#modal').hidden = true
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<button id="reelExit" data-do="exitReel">½× · Zieleinlauf beenden ×</button>'
+      '<button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>'
     )
     $('#reelExit').focus()
     return
@@ -789,7 +839,7 @@ function action(name, id) {
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 9.0 · Saison'
+      'Solar Rush 10.0 · Saison'
     )
     return
   }
@@ -799,7 +849,11 @@ function action(name, id) {
     modeScreen(profile)
     return
   }
-  if ([...Object.keys(extraModes), 'boss', 'team', 'elimination'].includes(name)) {
+  if (
+    [...Object.keys(extraModes), 'boss', 'team', 'elimination', 'squad', 'extreme', 'royale'].includes(
+      name
+    )
+  ) {
     game = new Race(profile.index, event, false)
     game.rule = name
     game.chassis = profile.chassis
@@ -906,7 +960,8 @@ function action(name, id) {
     return
   }
   if (name === 'advance') {
-    const rule = game.armed ? 'launchRocket' : isSpecial(game) ? game.rule : null
+    const rule =
+      game.rule === 'squad' ? 'squad' : game.armed ? 'launchRocket' : isSpecial(game) ? game.rule : null
     selectTrack(profile.index + 1)
     save(profile)
     if (rule) return action(rule === 'storm' ? 'stormStart' : rule)
@@ -962,7 +1017,7 @@ function action(name, id) {
       selectTrack(profile.index)
     }
     if (name === 'quality') {
-      profile.quality = (profile.quality + 1) % 3
+      profile.quality = [1, 3, 0, 2][profile.quality]
       changeResolution()
     }
     save(profile)
@@ -1094,8 +1149,9 @@ function hud() {
     b.classList.toggle('wait', !!pilotState.cooldown && !ticks)
   }
   const r = game.player
-  const pos =
-    game.rule === 'stunt'
+  const pos = game.free
+    ? game.found.size + ' / 12'
+    : game.rule === 'stunt'
       ? 'Stunt'
       : game.chase
         ? game.pursuit
@@ -1114,6 +1170,7 @@ function hud() {
     controls.pos.innerHTML = pos
     controls.pos.dataset.value = pos
   }
+  if (game.free) $('#lapInfo').textContent = 'Nova City · ' + Math.round(game.y) + ' m Höhe'
   if (game.chase) $('#lapInfo').textContent = chaseStatus(game)
   if (game.flux) {
     fluxHud($('#fluxHud'), game)
@@ -1123,8 +1180,16 @@ function hud() {
       ? rival.name + ' im Ziel'
       : rival.name + ' · ' + (gap > 0 ? '+' : '') + gap + ' m'
   }
+  if (game.online)
+    $('#lapInfo').textContent = game.spectator
+      ? 'Zuschauer · ' + game.track.name
+      : (game.transport || 'Online') +
+        ' · ' +
+        (game.ping ? game.ping + ' ms' : '…') +
+        ' · ' +
+        game.online.code
   if (game.armed) combatHud(game)
-  else if (isSpecial(game)) {
+  if (isSpecial(game) && game.rule !== 'classic') {
     $('#lapInfo').textContent = modeStatus(game)
     const dots = $('#radar').children
     for (let i = 0; i < dots.length; i++) dots[i].hidden = i >= game.field.length
@@ -1133,13 +1198,15 @@ function hud() {
     for (const [i, pilot] of game.field.entries()) {
       const dot = $('#radar').children[i]
       dot.style.visibility = i && pilot.cloak ? 'hidden' : ''
-      if (game.rule === 'team' && i > 0) dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
+      if ((game.rule === 'team' || game.rule === 'squad') && i > 0)
+        dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
   controls.speed.textContent = Math.round(r.v * 3.6)
   controls.hit.style.opacity = r.impact * 2
   controls.time.textContent = game.time ? formatTime(game.time) : '00:00,000'
-  controls.progress.style.transform = 'scaleX(' + Math.min(r.s / game.track.length, 1) + ')'
+  controls.progress.style.transform =
+    'scaleX(' + (game.free ? game.found.size / 12 : Math.min(r.s / game.track.length, 1)) + ')'
   controls.energy.style.transform = 'scaleX(' + game.energy / 100 + ')'
   controls.power.classList.toggle('charging', r.boost)
   const numeral =
@@ -1159,14 +1226,16 @@ function hud() {
   }
   if (time > noticeUntil) {
     const next = game.track.stunts?.find((a) => a.s >= r.s && a.s - r.s < 155)
-    controls.notice.textContent = next
-      ? (next.type === 'loop' ? 'Looping' : 'Sprung') +
-        ' · ' +
-        Math.ceil((next.s - r.s) / 10) * 10 +
-        ' m'
-      : game.draft > 0.72
-        ? 'Windschatten'
-        : ''
+    controls.notice.textContent = game.free
+      ? compass(game)
+      : next
+        ? (next.type === 'loop' ? 'Looping' : 'Sprung') +
+          ' · ' +
+          Math.ceil((next.s - r.s) / 10) * 10 +
+          ' m'
+        : game.draft > 0.72
+          ? 'Windschatten'
+          : ''
     controls.notice.className = 'gain'
   }
 }
@@ -1204,35 +1273,46 @@ function frame(now, simulationOnly = false) {
     }
   } else if (mode === 'race') carry += dt
   if (mode === 'race') {
-    if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
+    if (game.spectator) {
+      carry = 0
+      game.time = Math.max(0, (performance.now() - game.online.at) / 1000)
+    } else if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
     while (carry >= STEP && mode === 'race' && !game.player.finish) {
-      if (!game.online) observe(game, cmd)
+      if (!game.online && !game.free) observe(game, cmd)
       capture(game)
       game.step(STEP, game.online ? online.step(cmd) : cmd)
       if (game.armed && !game.online && mode === 'race') tickCombat(game, STEP, cmd)
       cmd.module = 0
       input.consume()
-      sampleReplay(game)
+      if (!game.free) sampleReplay(game)
       carry -= STEP
     }
     if (game.online) online.update(dt)
-    const air = game.track.stunts.some(
-      (a) =>
-        a.type === 'jump' &&
-        game.player.s > a.s + a.length * 0.18 &&
-        game.player.s < a.s + a.length * 0.82
-    )
+    const air =
+      !game.free &&
+      game.track.stunts.some(
+        (a) =>
+          a.type === 'jump' &&
+          game.player.s > a.s + a.length * 0.18 &&
+          game.player.s < a.s + a.length * 0.82
+      )
     if (game.airborne !== air) {
       audio.play(air ? 'jump' : 'land')
       game.airborne = air
     }
     turbo += ((game.player.boost ? 1 : 0) - turbo) * (1 - Math.exp(-dt * 8))
-    audio.update(game.player.v / 134, game.player.boost, cmd.steer, game.player.s / game.track.length)
-    if (!game.fastView && profile.quality === 0 && game.time > 0.5) {
-      slow = scale <= 0.8 ? 0 : Math.max(0, slow + (dt > 0.041 ? 1 : -0.65))
-      fastTime = dt < 0.023 && scale < 1 ? fastTime + dt : Math.max(0, fastTime - dt * 4)
-      if ((slow > 12 && scale > 0.8) || fastTime > 3) {
-        scale = fastTime > 3 ? Math.min(1, scale + 0.1) : Math.max(0.8, scale - 0.1)
+    audio.update(
+      game.player.v / 134,
+      game.player.boost,
+      cmd.steer,
+      game.free ? 0 : game.player.s / game.track.length,
+      game
+    )
+    if (!game.vector && profile.quality === 0 && game.time > 0.5) {
+      slow = scale <= 0.64 ? 0 : Math.max(0, slow + (dt > 0.021 ? 1 : -0.65))
+      fastTime = dt < 0.018 && scale < 1 ? fastTime + dt : Math.max(0, fastTime - dt * 4)
+      if ((slow > 10 && scale > 0.64) || fastTime > 3) {
+        scale = fastTime > 3 ? Math.min(1, scale + 0.1) : Math.max(0.64, scale - 0.12)
         fastTime = 0
         world.resize(scale)
         slow = 0
@@ -1241,7 +1321,7 @@ function frame(now, simulationOnly = false) {
   }
   if (simulationOnly) return
   // The clock still uses simulation time. Group DOM updates between paints.
-  if (driving() && (!game.fastView || now - lastHud >= 62)) {
+  if (driving() && (!game.vector || now - lastHud >= 62)) {
     hud()
     lastHud = now
   }

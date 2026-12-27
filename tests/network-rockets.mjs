@@ -100,6 +100,7 @@ try {
   const code = (await a.locator('#modalTitle').textContent()).split(' ')[1]
   console.log('Private lobby')
   const guests = await Promise.all(Array.from({ length: eight ? 7 : 1 }, () => make(code)))
+  const viewer = eight && !process.env.URL ? await make(code) : null
   const [b] = guests
   const clients = [a, ...guests]
   await b.waitForSelector('#roomKey')
@@ -118,6 +119,12 @@ try {
     clients.map((p) => p.waitForSelector('body.armed[data-mode=race]', { state: 'attached' }))
   )
   console.log('Race started', clients.length)
+  if (viewer) {
+    await click(viewer, 'watch')
+    await viewer.waitForSelector('body.watching[data-mode=race]', { state: 'attached', timeout: 12000 })
+    assert.equal(await viewer.locator('#radar i').count(), 8)
+    console.log('Ninth client is watching')
+  }
   if (eight) {
     await Promise.all(
       guests.slice(1).map(async (p, i) => {
@@ -165,6 +172,15 @@ try {
   )
   assert.equal(await a.locator('[data-net=rank]').count(), 0)
   if (!process.env.URL) {
+    if (viewer) {
+      await viewer.waitForSelector('body[data-mode=finish]', { state: 'attached', timeout: 12000 })
+      assert.equal(await viewer.locator('#net .net-row').count(), 8)
+      await press(a, 'reel')
+      await a.waitForSelector('#reelExit', { timeout: 3000 })
+      await a.waitForTimeout(450)
+      await a.click('#reelExit', { timeout: 3000 })
+      assert.equal(await results(a), order)
+    }
     await b.selectOption('#voteTrack', '7')
     await click(b, 'vote')
     await b.waitForFunction(() => document.querySelector('#tally')?.textContent.includes('× 1'))

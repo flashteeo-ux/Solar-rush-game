@@ -22,7 +22,7 @@ test('Invalid garage settings use safe stock values', () => {
     wing: -1,
     engine: 4,
     preset: 80,
-    airframe: 15,
+    airframe: 17,
     enabled: 1,
     number: '07',
     colors: ['bad', '#123', null, '#fffffx']
@@ -63,10 +63,10 @@ test('Optional wing and nozzle meshes use finite geometry, mirror evenly and are
   })
 })
 
-test('Fourteen custom airframes have separate, mirrored meshes and survive profile import', () => {
+test('Sixteen custom airframes have separate, mirrored meshes and survive profile import', () => {
   const model = new Group()
   const equip = customParts(model, {})
-  for (let airframe = 1; airframe <= 14; airframe++) {
+  for (let airframe = 1; airframe <= 16; airframe++) {
     const setup = readWorkshop({ enabled: true, preset: 79, airframe })
     assert.equal(readWorkshop(JSON.parse(JSON.stringify(setup))).airframe, airframe)
     equip(setup)

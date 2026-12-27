@@ -1,3 +1,4 @@
+import { atmosphere } from './horizon.js'
 import { climate } from './climate.js'
 import {
   DataTexture,
@@ -479,6 +480,7 @@ export function createTerrain(scene, course, variant = 0, id = variant) {
     `
       )
   }
+  atmosphere(material, time)
   const visible = new Map()
   function update(s, t = 0) {
     time.value = t

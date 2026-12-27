@@ -423,6 +423,14 @@ class Turbine {
       node.start(0, i * 0.68)
       return { node, band }
     })
+    this.pass = pan(this.level, 0)
+    this.near = bus(this.pass, 0)
+    this.flyby = oscillator(filter(this.near, 'lowpass', 940), 'sawtooth', 166)
+    this.flyby.start()
+    this.bed = bus(this.level, 0)
+    this.atmosphere = filter(this.bed, 'bandpass', 720, 0.29)
+    this.background = source(this.atmosphere, air, true)
+    this.background.start()
     this.update(0, false, 0)
   }
 
@@ -432,9 +440,36 @@ class Turbine {
     if (mode === 'countdown') this.update(0, false, 0)
   }
 
-  update(speed, boost, steer) {
+  update(speed, boost, steer, g) {
     const t = this.level.context.currentTime
     const power = boost ? 1 : 0
+    let best = 72,
+      other
+    for (const r of g?.enemies || []) {
+      if (r.out || r.cloak) continue
+      const d = Math.hypot(r.s - g.player.s, r.x - g.player.x, 2)
+      if (d < best) {
+        best = d
+        other = r
+      }
+    }
+    this.near.gain.setTargetAtTime(other ? 0.1 / (1 + best * 0.18) : 0, t, 0.042)
+    if (other) {
+      const radial = ((other.v - g.player.v) * (other.s - g.player.s)) / best
+      this.flyby.frequency.setTargetAtTime(
+        ((81 + other.v * 1.65) * 343) / (343 + Math.max(-160, Math.min(160, radial))),
+        t,
+        0.041
+      )
+      this.pass.pan?.setTargetAtTime((other.x - g.player.x) / best, t, 0.035)
+    }
+    const city = g?.track.theme === 3
+    this.bed.gain.setTargetAtTime(g?.rule === 'extreme' ? 0.12 : city ? 0.073 : 0.045, t, 0.4)
+    this.atmosphere.frequency.setTargetAtTime(
+      (city ? 230 : 740) + speed * 190 + 110 * Math.sin((g?.time || 0) * 0.7),
+      t,
+      0.21
+    )
     const rate = 51 + 69 * speed + 19 * power + 3 * Math.abs(steer)
     for (const { node, factor } of this.pitch) node.frequency.setTargetAtTime(factor * rate, t, 0.095)
     this.rotor.frequency.setTargetAtTime(220 + speed * 560 + power * 500, t, 0.09)
@@ -446,6 +481,8 @@ class Turbine {
   }
 
   stop() {
+    this.flyby.stop()
+    this.background.stop()
     for (const { node } of [...this.air, ...this.pitch]) node.stop()
   }
 }
@@ -538,11 +575,11 @@ export class AudioEngine {
     this.effects?.gain.setTargetAtTime(enabled ? 1 : 0, this.ctx.currentTime, 0.018)
   }
 
-  update(speed01, boosting, steering = 0, progress01 = 0) {
+  update(speed01, boosting, steering = 0, progress01 = 0, game) {
     if (this.engine && this.mode === 'race' && !this.disposed) {
       this.sprint = clamp((progress01 - 0.76) / 0.24)
       if (this.score) this.score.sprint = this.sprint
-      this.engine.update(clamp(speed01), boosting, Math.max(-1, Math.min(1, steering)))
+      this.engine.update(clamp(speed01), boosting, Math.max(-1, Math.min(1, steering)), game)
     }
   }
 

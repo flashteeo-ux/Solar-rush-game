@@ -1,9 +1,10 @@
+import { validLook } from '../src/finish-code.js'
 import { modules } from '../src/modules.js'
 import { packId, fillGrid } from './bots.js'
 import { packMarks, restoreMarks } from '../src/netstate.js'
 import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
-// rooms.listed: 0 private, 1 open, 2 quick duel, 3 private rockets, 4 open rockets.
+// rooms.listed: 0 private, 1 open, 2/5/6 skill queues, 3/4 rockets, 7 clan.
 const armedRoom = (room) => room.listed === 3 || room.listed === 4
 import { models } from '../src/airframes.js'
 import { Race, STEP } from '../src/race.js'
@@ -61,6 +62,7 @@ function advance(room, me, b, now, others) {
   }
   if (!me.tick && Number.isInteger(b.airframe) && b.airframe >= 0 && b.airframe < models.length)
     g.player.airframe = b.airframe
+  if (!me.tick && validLook(b.look)) g.player.look = b.look
   if (armed) g.arsenal ??= arsenal()
   // Only consider incoming shots that can enter the aim window this packet.
   const threats = others?.filter((r) =>
@@ -96,7 +98,62 @@ function advance(room, me, b, now, others) {
   return { tick, finish: Math.round(1000 * player.finish), sim: JSON.stringify(state), state }
 }
 
-export async function raceApi(db, b, now = Date.now()) {
+// A WebSocket is bound to one room and one pilot. Between snapshots we can
+// calculate the next input batch locally, then write and refresh all eight
+// positions in ONE transaction. The CAS validates the complete predecessor,
+// including the arsenal. No predicted state is ever returned to a client.
+// HTTP fallback and out-of-order writes simply return the winning DB state.
+const gridSQL = `SELECT code,host,listed,track,start,id,kit,stamp,tick,finish,sim
+    FROM rooms JOIN racers ON code=room WHERE code=? AND expires>? ORDER BY id`
+async function socketBatch(cache, db, b, id, now, query) {
+  if (!cache.rows || cache.id !== id || cache.code !== b.code || now - cache.read > 425) return null
+  const me = cache.tail
+  const room = cache.rows[0]
+  if (me.finish || b.from > me.tick || now < room.start || now - me.stamp > 1000) return null
+  const change = advance(room, { ...me }, b, now, opponents(cache.rows, id, now))
+  if (!change) return null
+  const next = { ...me, stamp: now, tick: change.tick, finish: change.finish, sim: change.sim }
+  cache.tail = next
+  try {
+    const [write, grid] = await db.batch([
+      query(
+        `UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0 AND sim IS ?
+ AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=? AND expires>?)`,
+        now,
+        next.tick,
+        next.sim,
+        next.finish,
+        b.code,
+        id,
+        me.tick,
+        me.sim,
+        b.code,
+        room.start,
+        now
+      ),
+      query(gridSQL, b.code, now)
+    ])
+    if (!write.meta.changes && cache.tail === next) cache.rows = null
+    return grid.results
+  } catch (e) {
+    cache.rows = null
+    throw e
+  }
+}
+function rememberGrid(cache, rows, id, code, now) {
+  if (!rows.length || !armedRoom(rows[0]) || rows.some((r) => r.id === packId) || cache.read > now)
+    return
+  const current = rows.find((r) => r.id === id)
+  if (!current) return
+  // Retain only DB values. Never share a mutable player object with advance().
+  if (!cache.rows || cache.tail.tick <= current.tick) cache.tail = { ...current, state: undefined }
+  cache.rows = rows.map((row) => ({ ...row, state: undefined }))
+  cache.code = code
+  cache.id = id
+  cache.read = now
+}
+
+export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   check(b && typeof b === 'object')
   const { op, track, kit } = b
   let code = b.code
@@ -104,6 +161,51 @@ export async function raceApi(db, b, now = Date.now()) {
   const query = (sql, ...values) => db.prepare(sql).bind(...values)
   const many = async (...args) => (await query(...args).all()).results
   const one = (...args) => query(...args).first()
+  const month = new Date(now).toISOString().slice(0, 7)
+  async function clanEntry(room) {
+    check(
+      typeof b.club === 'string' && /^[a-f0-9]{48}$/.test(b.club),
+      'Im Apex Club anmelden und Clan wählen.',
+      403
+    )
+    const digest = new Uint8Array(
+      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(b.club))
+    )
+    const member = await one(
+      'SELECT id,clan FROM club_users WHERE secret=?',
+      Array.from(digest, (n) => n.toString(16).padStart(2, '0')).join('')
+    )
+    check(member?.clan, 'Wähle einen Clan im Apex Club.', 403)
+    check(
+      !(await one('SELECT id FROM clan_grid WHERE room=? AND member=? AND id<>?', room, member.id, id)),
+      'Dieses Mitglied fährt bereits mit.',
+      409
+    )
+    return query(
+      'INSERT INTO clan_grid SELECT room,id,?,? FROM racers WHERE room=? AND id=? AND tick=0 AND changes()=1 ON CONFLICT(room,id) DO UPDATE SET member=excluded.member,tag=excluded.tag',
+      member.id,
+      member.clan,
+      room,
+      id
+    )
+  }
+  if (['season', 'clans', 'world'].includes(op)) {
+    const weekly = op === 'world',
+      clans = op === 'clans'
+    const start = monday(now)
+    const base = Math.floor(start / week) % tracks.length
+    const tour = [base, (base + 33) % tracks.length, (base + 67) % tracks.length]
+    const source = weekly
+      ? 'SELECT id,track,ms FROM weekly_best WHERE monday=? AND track IN (?,?,?)'
+      : clans
+        ? 'SELECT tag AS id,track,ms FROM clan_best WHERE month=?'
+        : 'SELECT id,track,ms FROM season_best WHERE month=?'
+    const rows = await many(
+      `WITH runs AS (${source}), results AS (SELECT id,COUNT(*) courses,SUM(ms) total FROM runs GROUP BY id), ranked AS (SELECT *,RANK() OVER(ORDER BY courses DESC,total) AS rank FROM results) SELECT * FROM ranked ORDER BY rank,id LIMIT 100`,
+      ...(weekly ? [start, ...tour] : [month])
+    )
+    return { id, month, rows, tour: weekly ? tour : undefined }
+  }
   if (op === 'week') {
     const since = monday(now)
     const rows = await many(
@@ -156,6 +258,7 @@ export async function raceApi(db, b, now = Date.now()) {
   if (['create', 'trial', 'join', 'quick'].includes(op)) check([0, 1, 2].includes(kit))
   if (op === 'create' || op === 'trial') {
     const rockets = op === 'create' && b.rockets === true
+    const clan = op === 'create' && b.clanRace === true && !b.listed && !rockets && !b.series
     const series = op === 'create' && b.series === true && !b.listed
     const active = await one('SELECT COUNT(*) n FROM rooms WHERE host=? AND expires>?', id, now)
     check(active.n < 6, 'Bitte warte kurz vor dem nächsten Raum.', 429)
@@ -168,16 +271,18 @@ export async function raceApi(db, b, now = Date.now()) {
         c,
         id,
         track,
-        (rockets ? 3 : 0) + Number(!start && !!b.listed),
+        clan ? 7 : (rockets ? 3 : 0) + Number(!start && !!b.listed),
         start,
         now + 300000
       ),
       query('INSERT INTO racers(room,id,kit,stamp) VALUES(?,?,?,?)', c, id, kit, now),
+      ...(clan ? [await clanEntry(c)] : []),
       ...(series ? [query('INSERT INTO race_series(room,leg) VALUES(?,1)', c)] : [])
     ])
     return {
       id,
       rockets,
+      clan,
       leg: series ? 1 : undefined,
       code: c,
       track,
@@ -190,11 +295,24 @@ export async function raceApi(db, b, now = Date.now()) {
   if (op === 'quick') {
     // D1 batches run as a single SQLite transaction. Only one pending room
     // per course can exist. The second distinct pilot starts both clocks.
+    // Prefer a similar verified speed. Open an older queue to avoid starvation.
+    const best = await one('SELECT ms FROM scores WHERE id=? AND track=?', id, track)
+    const speed = best ? (tracks[track].length * 1000) / best.ms : 0
+    const preferred = speed >= 100 ? 6 : speed >= 83 ? 5 : 2
+    const waiting = await one(
+      'SELECT listed FROM rooms WHERE listed IN(2,5,6) AND start=0 AND track=? AND expires>? AND (listed=? OR expires<=?) ORDER BY listed=? DESC,expires LIMIT 1',
+      track,
+      now,
+      preferred,
+      now + 280000,
+      preferred
+    )
+    const tier = waiting?.listed ?? preferred
     const ticket = randomCode()
     const pair = await db.batch([
       query('DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires<=? LIMIT 32)', now),
       query(
-        `DELETE FROM rooms WHERE listed=2 AND start=0 AND
+        `DELETE FROM rooms WHERE listed IN(2,5,6) AND start=0 AND
         (host=? OR (track=? AND (expires<=? OR NOT EXISTS(
           SELECT 1 FROM racers WHERE room=code AND stamp>=?))))`,
         id,
@@ -202,20 +320,22 @@ export async function raceApi(db, b, now = Date.now()) {
         now,
         now - 12000
       ),
-      query(`INSERT OR IGNORE INTO rooms VALUES(?,?,?,2,0,?)`, ticket, id, track, now + 300000),
+      query(`INSERT OR IGNORE INTO rooms VALUES(?,?,?,?,0,?)`, ticket, id, track, tier, now + 300000),
       query(
         `INSERT OR IGNORE INTO racers(room,id,kit,stamp)
-        SELECT code,?,?,? FROM rooms WHERE listed=2 AND track=? AND start=0`,
+        SELECT code,?,?,? FROM rooms WHERE listed=? AND track=? AND start=0`,
         id,
         kit,
         now,
+        tier,
         track
       ),
       query(
-        `UPDATE rooms SET start=?,expires=? WHERE listed=2 AND track=? AND start=0
+        `UPDATE rooms SET start=?,expires=? WHERE listed=? AND track=? AND start=0
         AND (SELECT COUNT(*) FROM racers WHERE room=code)=2`,
         now + 5000,
         now + 250000,
+        tier,
         track
       )
     ])
@@ -227,7 +347,7 @@ export async function raceApi(db, b, now = Date.now()) {
       code = (
         await one(
           `SELECT room FROM racers JOIN rooms ON code=room
-      WHERE listed=2 AND track=? AND id=? AND start=? ORDER BY room LIMIT 1`,
+      WHERE listed IN(2,5,6) AND track=? AND id=? AND start=? ORDER BY room LIMIT 1`,
           track,
           id,
           now + 5000
@@ -238,19 +358,19 @@ export async function raceApi(db, b, now = Date.now()) {
   check(typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code), 'Bitte gib den sechsstelligen Code ein.')
   // One consistent room read per drive, including all targets. If a
   // concurrent retry wins the conditional write, re-read the committed state.
-  let grid
-  if (op === 'drive')
-    grid = await many(
-      `SELECT code,host,listed,track,start,id,kit,stamp,tick,finish,sim
-    FROM rooms JOIN racers ON code=room WHERE code=? AND expires>? ORDER BY id`,
-      code,
-      now
-    )
+  const fast =
+    op === 'drive' && socketCache ? await socketBatch(socketCache, db, b, id, now, query) : null
+  let grid = fast
+  if (op === 'drive' && !grid) grid = await many(gridSQL, code, now)
+  if (fast) check(fast.length, 'Raum geschlossen oder abgelaufen.', 404)
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
   const host = room.host === id
+  const quick = [2, 5, 6].includes(room.listed)
+  const clan = room.listed === 7
+  if (op === 'watch') check(room.start > 0, 'Rennen noch nicht gestartet.', 409)
   const series =
-    op === 'drive' || (op === 'sync' && room.start)
+    op === 'watch' || op === 'drive' || (op === 'sync' && room.start)
       ? null
       : await one('SELECT leg,totals FROM race_series WHERE room=?', code)
   if (['vote', 'round', 'again'].includes(op)) {
@@ -355,7 +475,8 @@ export async function raceApi(db, b, now = Date.now()) {
     return { next: (await read()).find((r) => r.id === id).next }
   }
   if (op === 'join') {
-    check(room.listed !== 2, 'Dieses Duell ist für die Schnellsuche reserviert.', 409)
+    check(!quick, 'Dieses Duell ist für die Schnellsuche reserviert.', 409)
+    const entry = clan ? await clanEntry(code) : null
     const [, inserted] = await db.batch([
       query(
         'DELETE FROM racers WHERE room=? AND stamp<? AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=0 AND host<>racers.id)',
@@ -373,7 +494,8 @@ export async function raceApi(db, b, now = Date.now()) {
         code,
         now - 20000,
         code
-      )
+      ),
+      ...(entry ? [entry] : [])
     ])
     check(inserted.meta.changes === 1, 'Raum voll, schon gestartet oder du bist bereits dabei.', 409)
   } else if (op === 'leave') {
@@ -381,9 +503,21 @@ export async function raceApi(db, b, now = Date.now()) {
     else await query('DELETE FROM racers WHERE room=? AND id=? AND finish=0', code, id).run()
     return { left: true }
   } else if (op === 'go') {
-    check(host && !room.start && room.listed !== 2, 'Nur der Gastgeber kann starten.')
+    if (clan)
+      check(
+        (
+          await one(
+            'SELECT count(DISTINCT tag) AS n FROM clan_grid JOIN racers USING(room,id) WHERE room=? AND stamp>=?',
+            code,
+            now - 20000
+          )
+        ).n >= 2,
+        'Zwei verschiedene Clans erforderlich.',
+        409
+      )
+    check(host && !room.start && !quick, 'Nur der Gastgeber kann starten.')
     const next = now + 5000
-    const fill = b.fill !== false
+    const fill = !clan && b.fill !== false
     const updated = await db.batch([
       query(
         'DELETE FROM racers WHERE room=? AND stamp<? AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=0)',
@@ -418,6 +552,12 @@ export async function raceApi(db, b, now = Date.now()) {
     ])
     check(updated[1].meta.changes === 1, 'Mindestens zwei aktive Piloten erforderlich.', 409)
     room.start = next
+  } else if (fast) {
+    check(
+      grid.some((r) => r.id === id),
+      'Du bist nicht mehr im Rennen.',
+      403
+    )
   } else if (op === 'drive') {
     const me = grid.find((r) => r.id === id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
@@ -467,6 +607,29 @@ export async function raceApi(db, b, now = Date.now()) {
             now
           )
         )
+      if (finish && !armedRoom(room)) {
+        batch.push(
+          query(
+            'INSERT INTO season_best SELECT ?,?,id,finish FROM racers WHERE room=? AND id=? AND finish>0 AND stamp=? ON CONFLICT(month,track,id) DO UPDATE SET ms=min(ms,excluded.ms)',
+            month,
+            room.track,
+            code,
+            id,
+            now
+          )
+        )
+        if (clan)
+          batch.push(
+            query(
+              'INSERT INTO clan_best SELECT ?,?,tag,finish FROM racers JOIN clan_grid USING(room,id) WHERE room=? AND id=? AND finish>0 AND stamp=? ON CONFLICT(month,track,tag) DO UPDATE SET ms=min(ms,excluded.ms)',
+              month,
+              room.track,
+              code,
+              id,
+              now
+            )
+          )
+      }
       const updated = !armedRoom(room)
         ? await db.batch(batch)
         : typeof db.drive === 'function'
@@ -476,21 +639,19 @@ export async function raceApi(db, b, now = Date.now()) {
       else grid = null
     }
   } else {
-    check(op === 'sync' || op === 'quick')
+    check(op === 'sync' || op === 'quick' || op === 'watch')
     if (!room.start) await query('UPDATE racers SET stamp=? WHERE room=? AND id=?', now, code, id).run()
   }
   let rows =
     grid ??
     (await many('SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id', code))
-  check(
-    rows.some((r) => r.id === id),
-    'Du bist nicht mehr im Raum.',
-    403
-  )
+  if (socketCache && grid) rememberGrid(socketCache, grid, id, code, now)
+  check(op === 'watch' || rows.some((r) => r.id === id), 'Du bist nicht mehr im Raum.', 403)
+  if (op === 'watch') check(rows.length > 0, 'Rennen beendet.', 404)
   const rockets = armedRoom(room)
   if (room.start && rows.some((r) => r.id === packId))
     rows = await fillGrid(rows, room, now, rockets, query, db)
-  const lean = b.compact === 2
+  const lean = b.compact === 2 || op === 'watch'
   const compact = rockets && (lean || b.compact === 1)
   let snapshot
   const clock = Math.max(0, (now - room.start) * 0.12)
@@ -499,7 +660,7 @@ export async function raceApi(db, b, now = Date.now()) {
     .map((row) => {
       const { kit, stamp, tick, finish, sim } = row
       const state = row.state ?? (sim ? JSON.parse(sim) : null)
-      const mine = row.id === id
+      const mine = op !== 'watch' && row.id === id
       if (rockets && state && mine) {
         const { arsenal, ...rest } = state
         snapshot = rest
@@ -537,8 +698,8 @@ export async function raceApi(db, b, now = Date.now()) {
       // Own rocket physics is already included in snapshot.
       if (lean && mine && rockets) p = undefined
       if ((compact || lean) && p && !mine) {
-        const { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe } = p
-        p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe }
+        const { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe, look } = p
+        p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe, look }
       }
       return {
         id: row.id,
@@ -555,11 +716,14 @@ export async function raceApi(db, b, now = Date.now()) {
     id,
     rockets,
     snapshot,
+    batched: socketCache ? !!fast : undefined,
     code,
     track: room.track,
     host,
     leg: series?.leg,
-    quick: room.listed === 2,
+    quick,
+    clan,
+    spectator: op === 'watch',
     start: room.start,
     now,
     players

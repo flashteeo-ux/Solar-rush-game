@@ -56,7 +56,8 @@ export function deckShadow(renderer, scene, sun, ship) {
 // to wing panels as the camera and the vehicle rotate independently.
 export function enamel(materials) {
   const clock = { value: 0 },
-    finish = { value: 0 }
+    finish = { value: 0 },
+    wear = { value: 0 }
   for (const [name, m] of Object.entries(materials)) {
     if (!m.isMeshStandardMaterial) continue
     if (name === 'Titanium' || name === 'Graphite') {
@@ -73,7 +74,7 @@ export function enamel(materials) {
     m.roughness = name === 'Carbon' ? 0.37 : 0.235
     m.envMapIntensity = 1.23
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { paintTime: clock, finishId: finish })
+      Object.assign(shader.uniforms, { paintTime: clock, finishId: finish, wear })
       shader.vertexShader =
         'varying vec3 hullPoint;\n' +
         shader.vertexShader.replace(
@@ -81,7 +82,7 @@ export function enamel(materials) {
           '#include <begin_vertex>\nhullPoint=position;'
         )
       shader.fragmentShader =
-        'varying vec3 hullPoint; uniform float paintTime,finishId;\n' +
+        'varying vec3 hullPoint; uniform float paintTime,finishId,wear;\n' +
         shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `
@@ -94,6 +95,10 @@ export function enamel(materials) {
  float detail=1.-smoothstep(.002,.015,length(fwidth(hp)));
  roughnessFactor=clamp(roughnessFactor+detail*(flake-.5)*.13,.08,1.);
  diffuseColor.rgb+=vec3(.085,.11,.14)*coatEdge;
+ float scar=sin(31.*hp.x+hp.z*9.)*sin(3.*hp.z-hp.y*6.);
+ float abrasion=smoothstep(.58,.94,scar+flake*.16)*wear;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.04,.039),abrasion);
+ roughnessFactor+=abrasion*.42;
  if(finishId>.5){
  float stripe=hp.z+.53*abs(hp.x)+hp.y*.15;
  float sweep=fract(stripe*.25-paintTime*.28);
@@ -106,7 +111,8 @@ export function enamel(materials) {
         )
     }
   }
-  return (time, id) => {
+  return (time, id, damage) => {
+    wear.value = Math.min(1, damage * 0.32)
     clock.value = time
     finish.value = id
   }

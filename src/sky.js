@@ -61,11 +61,12 @@ export function createSky(scene) {
         float f=clouds(v*vec2(1.8,4.)+1.23);
         float brush=clouds(v*vec2(2.7,8.)+.8*f);
         float wisp=clouds(v*vec2(3.,20.)+.6*brush+9.);
-        float mass=.6*f+.31*brush+.09*wisp;
+        float mass=.53*f+.3*brush+.11*wisp+.06*clouds(v*vec2(12.,18.)+.3*time*.023);
+        float litEdge=smoothstep(.0,.19,mass-clouds(v*vec2(1.8,4.)+vec2(1.28,1.31)));
         float opacity=smoothstep(.414,.665,mass+cover)*smoothstep(.014,.184,h);
         float edge=pow(clamp(1.-abs(mass-.51)*7.,0.,1.),2.);
         vec3 cloud=mix(c6,c0,smoothstep(.4,.9,mass)*.75);
-        cloud+=c4*edge*(.08+.87*exp(-r*5.));
+        cloud+=c4*(edge+litEdge*.55)*(.08+.87*exp(-r*5.));
         float flare=exp(-r*5.);
         col=mix(col,c4,flare*.74);
         float radius=mode==2.?.052:.074;
@@ -134,6 +135,12 @@ export function createSky(scene) {
         }
         float haze=exp(-abs(d.y)*5.)*dusk;
         col=col*mix(vec3(1.),vec3(.78,.59,.84),dusk)+vec3(.52,.13,.045)*haze*(.23+exp(-2.*r));
+        float midnight=smoothstep(.38,.96,dusk);
+        col=mix(col,vec3(.008,.016,.074)+.085*col+vec3(.18,.09,.16)*haze,midnight);
+        vec2 stars=d.xz/(1.+h)*392.;
+        col+=midnight*step(.994,hash(floor(stars)))*(1.-smoothstep(.0,.37,length(fract(stars)-.5)))*smoothstep(.06,.22,h)*(1.-opacity);
+        float moon=distance(d,normalize(vec3(-.38,.29,-1.)));
+        col+=vec3(.68,.86,1.)*midnight*(1.-smoothstep(.037,.039,moon)+.3*exp(-moon*14.))*(1.-.8*opacity);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`
@@ -143,11 +150,18 @@ export function createSky(scene) {
   sky.renderOrder = 1000
   sky.frustumCulled = false
   scene.add(sky)
+  let lights, dayKey, dayFill
+  const blueHour = new T.Color(0x243361)
   let menuSunX, daylight, baseFog, rain, density
   function theme(n, id = n, lamps) {
     menuSunX = id === 4 ? 0.18 : 0.09
     const weather = climate(id)
-    if (lamps) relight(scene, weather, lamps)
+    if (lamps) {
+      relight(scene, weather, lamps)
+      lights = lamps
+      dayKey = lamps.sun.intensity
+      dayFill = lamps.hemi.intensity
+    }
     precip.set(weather)
     uniforms.biome.value = weather.world
     uniforms.planet.value.set(weather.planetX ?? 0, 0.206, weather.planetRadius ?? 0.14)
@@ -178,7 +192,17 @@ export function createSky(scene) {
     uniforms.flash.value = flash
     const phase = progress * progress * (3 - 2 * progress) * (1 - menu)
     uniforms.dusk.value = daylight ? phase : 0
-    if (daylight) scene.fog.color.copy(baseFog).lerp(glow, phase * 0.32)
+    if (daylight) {
+      const night = T.MathUtils.smoothstep(phase, 0.38, 0.96)
+      scene.fog.color
+        .copy(baseFog)
+        .lerp(glow, phase * 0.32)
+        .lerp(blueHour, night * 0.92)
+      if (lights) {
+        lights.sun.intensity = dayKey * (1 - 0.84 * night)
+        lights.hemi.intensity = dayFill * (1 - 0.44 * night)
+      }
+    }
     uniforms.time.value = time
     if (rain) {
       const wave = Math.sin(time * 0.41 + Math.sin(time * 0.17))

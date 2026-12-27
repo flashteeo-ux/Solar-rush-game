@@ -3,8 +3,12 @@
 export function raceLink() {
   let ws,
     serial = 0
+  let retryAt = 0,
+    delay = 600,
+    active = false
   const pending = new Map()
   function close() {
+    active = false
     const prior = ws
     ws = null
     if (prior && prior.readyState < 2) prior.close()
@@ -13,13 +17,17 @@ export function raceLink() {
   }
   function connect() {
     close()
+    active = true
     if (!/^https?:$/.test(location.protocol) || !globalThis.WebSocket) return
     const url = new URL('/api/live', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     try {
       const socket = (ws = new WebSocket(url))
       socket.onclose = socket.onerror = () => {
-        if (ws === socket) close()
+        if (ws === socket) fail()
+      }
+      socket.onopen = () => {
+        delay = 600
       }
       socket.onmessage = (e) => {
         if (ws !== socket) return
@@ -38,11 +46,18 @@ export function raceLink() {
       close()
     }
   }
+  function fail() {
+    close()
+    active = true
+    retryAt = performance.now() + delay
+    delay = Math.min(8000, delay * 2)
+  }
   function send(body) {
+    if (active && !ws && performance.now() >= retryAt) connect()
     if (ws?.readyState !== 1 || ws.bufferedAmount > 32768) return null
     return new Promise((resolve) => {
       const seq = ++serial
-      const timeout = setTimeout(close, 1400)
+      const timeout = setTimeout(fail, 1300)
       pending.set(seq, {
         done: (frame) => {
           clearTimeout(timeout)
@@ -52,7 +67,7 @@ export function raceLink() {
       try {
         ws.send(JSON.stringify({ seq, body }))
       } catch {
-        close()
+        fail()
       }
     })
   }

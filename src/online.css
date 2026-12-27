@@ -163,3 +163,6 @@
   margin-left: auto;
   color: #64fff6;
 }
+body.watching :is(#driving, #arsenal, #modules, #hints, #power, #notice) {
+  display: none !important;
+}

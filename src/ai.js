@@ -275,11 +275,40 @@ export function drive(g, r, i, dt, lanes) {
   const launch = r.s < 1100 && !elite && !rookie && !g.combat
   const next = g.layout[r.index]
   const gap = next ? next.s - r.s : Infinity
+  // Remember actual passes, not just proximity. Challengers keep the
+  // boost for a counterattack and technicians wait for a safe exit.
+  const lead = r.s - g.player.s
+  if (lead > 3) r.wasAhead = true
+  if (r.wasAhead && lead < -3) {
+    r.wasAhead = false
+    r.duels = (r.duels || 0) + 1
+    r.counterUntil = g.time + 1 + r.style.risk * 2
+  }
+  if (
+    (elite || g.rule === 'storm' || g.rule === 'squad' || g.rule === 'royale' || g.rule === 'extreme') &&
+    r.counterUntil > g.time &&
+    lead < 0 &&
+    lead > -40 &&
+    gap > 145 - 65 * r.style.risk &&
+    !r.holdBoost &&
+    r.energy > r.style.reserve &&
+    Math.abs(g.player.x - r.x) > 3
+  ) {
+    r.slingshotUntil = g.time + 0.4 + 0.55 * r.style.risk
+    r.counterUntil = 0
+  }
   // A rival commits to one tactical move, then must wait the same 18 s.
-  if (g.rule === 'storm' || g.rule === 'boss' || g.rule === 'rush') {
+  if (
+    g.rule === 'storm' ||
+    g.rule === 'boss' ||
+    g.rule === 'rush' ||
+    g.rule === 'extreme' ||
+    g.rule === 'royale' ||
+    g.rule === 'squad'
+  ) {
     if (r.phase > 0) r.phase--
     if (g.time >= (r.skillReady ?? 4 + i * 0.31)) {
-      const rival = r.boss || r === g.extra?.rival
+      const rival = r.boss || r === g.extra?.rival || r.duels >= 2
       const duel = rival && g.player.s >= r.s - 5 && g.player.s - r.s < 26
       const danger = gap < 26 && gap > 4 && next.walls.some((j) => Math.abs(r.x - lanes[j]) < 3.9)
       let used = true

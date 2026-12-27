@@ -1,3 +1,4 @@
+import { lock, logbook } from './progress.js'
 import { mastery } from './masters.js'
 import { readLoadout } from './modules.js'
 import { season } from './storm.js'
@@ -65,6 +66,7 @@ export function validateProfile(saved) {
       : saved.starts
         ? 'sport'
         : 'rookie',
+    logbook: logbook(saved.logbook),
     sponsor: readSponsor(saved.sponsor),
     career: readCareer(saved.career),
     twin: readTwin(saved.twin),
@@ -77,7 +79,7 @@ export function validateProfile(saved) {
       ? { day: saved.daily.day, run: validatedRun(saved.daily.run) }
       : null,
     index: saved.index === undefined ? 4 : inRange(saved.index, tracks.length - 1) ? saved.index : 0,
-    quality: inRange(saved.quality, 2) ? saved.quality : 0,
+    quality: inRange(saved.quality, 3) ? saved.quality : 0,
     sound: true,
     music: true,
     mute: false,
@@ -94,6 +96,7 @@ export function validateProfile(saved) {
   profile.raceSectors = profile.records.map((r, i) => readSectors(saved.raceSectors?.[i], r))
   profile.soloSectors = profile.soloRecords.map((r, i) => readSectors(saved.soloSectors?.[i], r))
   profile.paint = unlocked(profile, saved.paint) ? saved.paint : 0
+  if (lock(profile.logbook, profile.workshop.airframe)) profile.workshop.airframe = 0
   if (profile.workshop.pigment === 2 && profile.mastery[profile.workshop.airframe].length < 5)
     profile.workshop.pigment = 0
   return profile

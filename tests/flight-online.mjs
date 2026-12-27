@@ -49,7 +49,15 @@ try {
   })
   await page.addInitScript(() => {
     localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 4, quality: 0, mute: true }))
-    window.apexStats = { rtt: [], sent: [], received: [] }
+    window.apexStats = {
+      rtt: [],
+      sent: [],
+      received: [],
+      server: [],
+      outside: [],
+      batched: 0,
+      ticks: []
+    }
     const stats = window.apexStats,
       request = window.fetch
     const sentFrames = new Map(),
@@ -59,10 +67,17 @@ try {
       if (!this.tracked) {
         this.tracked = true
         this.addEventListener('message', (e) => {
-          const { seq, status } = JSON.parse(e.data)
+          const { seq, status, serverMs, result } = JSON.parse(e.data)
           if (status === 200 && sentFrames.has(seq)) {
             const now = performance.now()
             stats.sockets++
+            if (Number.isFinite(serverMs)) {
+              stats.server.push(serverMs)
+              stats.outside.push(now - sentFrames.get(seq) - serverMs)
+              if (result.batched) stats.batched++
+              const tick = result.players.find((p) => p.id === result.id)?.tick
+              if (tick > (stats.ticks.at(-1) || 0)) stats.ticks.push(tick)
+            }
             stats.received.push(now)
             stats.rtt.push(now - sentFrames.get(seq))
             sentFrames.delete(seq)
@@ -112,7 +127,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 9[.]0/)
+  if (live) assert.match(await page.title(), /Solar Rush 10[.]0/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
@@ -197,12 +212,13 @@ try {
     const fps = (1000 * (frames.length - 1)) / (frames.at(-1) - frames[0])
     console.log({
       frames: frames.length,
-      canvasWidth: await page.locator('#fastRace, #game').evaluateAll((nodes) => nodes.at(-1).width),
+
       fps: fps.toFixed(1),
       pctOver25: ((100 * intervals.filter((x) => x > 25).length) / intervals.length).toFixed(2),
       p99ms: intervals[Math.floor(0.99 * intervals.length)],
       p95ms: intervals[Math.floor(0.95 * intervals.length)],
-      view: (await page.locator('#fastRace').isVisible()) ? 'FastView' : 'WebGL',
+      dimensions: await page.locator('#game').evaluate((c) => [c.width, c.height]),
+      view: await page.locator('#game').getAttribute('data-renderer'),
       score: await page.locator('#combatScore').textContent()
     })
     const stats = await page.evaluate(() => window.apexStats)
@@ -214,7 +230,14 @@ try {
       sockets: stats.sockets,
       sendGap: gap(stats.sent),
       responseGap: gap(stats.received),
-      rtt: median(stats.rtt)
+      rtt: median(stats.rtt),
+      server: median(stats.server),
+      outside: median(stats.outside),
+      batched: stats.batched,
+      confirmedStepMs:
+        stats.ticks.length > 1
+          ? median(stats.ticks.slice(1).map((v, i) => ((v - stats.ticks[i]) * 1000) / 120))
+          : null
     })
     assert(Number.isFinite(stats.shield))
     assert(frames.length > 1)

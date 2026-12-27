@@ -1,0 +1,147 @@
+#modal section:has(.eventList) {
+  width: min(880px, 94vw);
+  background: linear-gradient(140deg, #222039, #0b1020 58%);
+}
+#modal .modeTabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+.modeTabs button {
+  border: 1px solid #6c86ac70;
+  background: #202541;
+  color: #ebedff;
+  font: 700 15px var(--sport);
+  text-transform: uppercase;
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+.modeTabs button[aria-pressed='true'] {
+  background: var(--ice);
+  color: #0a1126;
+}
+.eventList {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.eventList button {
+  min-width: 0;
+  min-height: 86px;
+  background: linear-gradient(115deg, #252c46, #191e32);
+  border: 1px solid #89b3e025;
+  border-radius: 6px;
+  transition: background 0.18s;
+}
+.eventList button span {
+  overflow-wrap: anywhere;
+}
+.eventList button[hidden] {
+  display: none;
+}
+.eventList button:hover,
+.modeTabs button:hover {
+  border-color: var(--ice);
+}
+.eventList button[data-group='horizon'] {
+  background: linear-gradient(120deg, #0d3948, #17253b);
+  border-left: 3px solid var(--ice);
+}
+.eventList button[data-group='kampf'] svg {
+  color: #ff8067;
+}
+.eventList button[data-group='liga'] svg {
+  color: var(--gold);
+}
+#modal .pilotLog p {
+  margin: 7px 0;
+  font-size: 16px;
+}
+.seasonCard {
+  border-left: 3px solid var(--ice);
+  background: linear-gradient(110deg, #113548, #212340);
+  padding: 16px;
+}
+.seasonCard progress {
+  accent-color: var(--ice);
+  width: 100%;
+}
+.logNumbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  gap: 6px;
+  margin: 10px auto;
+  font-size: 13px;
+}
+.logNumbers span {
+  background: #ffffff0a;
+  padding: 10px 2px;
+  overflow-wrap: anywhere;
+}
+.logNumbers b {
+  display: block;
+  color: var(--gold);
+  font: italic 800 22px var(--sport);
+}
+#home nav .strip:not(.primary) {
+  background-color: #171c32ed;
+  border-color: #b5c6ff64;
+}
+#home nav .onlineBtn:not(.primary) {
+  background: linear-gradient(110deg, #174254, #111e34);
+  border-color: #2ddfec;
+}
+#home nav .rocketBtn:not(.primary) {
+  background: linear-gradient(110deg, #8d2044, #391738);
+  border-color: #fe796f;
+}
+#home nav .strip:focus-visible,
+#home nav .strip:hover {
+  box-shadow: 0 0 0 2px #fff;
+}
+#home nav .primary {
+  background: linear-gradient(115deg, #ffb211, #fff052 64%, #ffcc18);
+  box-shadow:
+    0 4px 0 #f36c13,
+    0 10px 30px #ffae0629;
+}
+@media (max-width: 710px) {
+  .eventList {
+    grid-template-columns: 1fr;
+  }
+  #modal .modeTabs {
+    gap: 4px;
+    margin-bottom: 9px;
+  }
+  .modeTabs button {
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+  .eventList button {
+    min-height: 64px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .eventList button b {
+    font-size: 20px;
+  }
+}
+@media (min-height: 600px) and (min-width: 930px) {
+  #home h1 {
+    position: relative;
+  }
+  #home h1:after {
+    content: '10.0   /   HORIZON';
+    font: italic 800 clamp(12px, 1.2vw, 19px) var(--sport);
+    position: absolute;
+    bottom: 2%;
+    right: 10%;
+    letter-spacing: 0.15em;
+    color: #9afaff;
+    transform: rotate(-5deg);
+    text-shadow: 0 2px 6px #08091f;
+  }
+}

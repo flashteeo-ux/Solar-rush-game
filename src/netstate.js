@@ -37,11 +37,14 @@ export class DriveWindow {
     // Add one slot only after observing a sustained, steady long round trip.
     const steady =
       this.samples >= 5 && this.rtt > 240 && this.rtt < 1050 && this.spread < this.rtt * 0.28
+    if (this.socket && this.samples >= 6 && this.spread < this.rtt * 0.3 && this.rtt < 650)
+      return Math.min(9, Math.max(2, Math.ceil(this.rtt / 39))) + Number(priority)
     return (steady ? (this.samples >= 10 && this.rtt > 350 ? 4 : 3) : 2) + Number(priority)
   }
   period(armed, socket = false) {
+    this.socket = socket
     return Math.max(
-      socket ? (armed ? 60 : 75) : armed ? 100 : 120,
+      socket ? (armed ? 38 : 45) : armed ? 100 : 120,
       Math.min(650, this.rtt / this.capacity())
     )
   }

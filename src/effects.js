@@ -181,7 +181,7 @@ export function obstacles(scene, race, course) {
           shards.instanceMatrix.needsUpdate = true
         }
         obj.visible =
-          (!obj.userData.alt || live.rule === 'storm') &&
+          (!obj.userData.alt || live.rule === 'storm' || live.rule === 'extreme') &&
           menu < 0.8 &&
           e.s - s < 330 &&
           e.s - s > -19 &&
