@@ -25,11 +25,14 @@ import { editorScreen } from './editor.js'
 import { photoMode } from './photo.js'
 import './photo.css'
 import './editor.css'
-import { mountWorkshop, dressRivals } from './workshop.js'
+import { mountShowroom } from './showroom.js'
+import { paints } from './ships.js'
+import { mountWorkshop, dressRivals, rememberDesign } from './workshop.js'
 import { award, contractsScreen } from './career.js'
 import { modeStatus } from './modes.js'
 import { modeScreen, knockoutScreen, isSpecial } from './events.js'
 import './workshop.css'
+import './showroom.css'
 import './career.css'
 import './events.css'
 import { complete, cupLength } from './cup.js'
@@ -100,7 +103,8 @@ let time = 0,
   noticeUntil = 0,
   turbo = 0,
   rotation = 0,
-  preview = profile.paint
+  preview = profile.paint,
+  browsingPaint = false
 let lastInput = 0,
   lastHud = 0,
   lastFrame = 0,
@@ -586,18 +590,56 @@ function back() {
   else if (mode === 'garage' || mode === 'finish') home()
   else if (driving()) pause()
 }
-function garage(paint) {
+let inspecting = false,
+  drag = null
+function equipPaint() {
+  if (profile.workshop.enabled) {
+    profile.workshop.colors = paints[preview].slice(1)
+    rememberDesign(profile)
+  }
+  profile.paint = preview
+  save(profile)
+}
+function garage(paint, category, swatch = false) {
   preview = paint
-  world.paint(paint, paint === profile.paint ? profile.workshop : null)
-  garageScreen(profile, paint)
+  browsingPaint = swatch && (paint !== profile.paint || profile.workshop.enabled)
+  const current = !browsingPaint
+  const custom = profile.workshop.enabled
+    ? { ...profile.workshop, colors: paints[paint].slice(1) }
+    : null
+  world.paint(paint, current ? profile.workshop : custom, false)
+  const root = $('#garage')
+  const scroll = root.scrollTop
+  garageScreen(profile, paint, browsingPaint)
+  mountShowroom(
+    profile,
+    {
+      commit: () => save(profile),
+      refresh: (group) => garage(profile.paint, group),
+      launch: () => {
+        if (!current) {
+          if (!unlocked(profile, paint)) return garage(profile.paint)
+          equipPaint()
+        }
+        start()
+      },
+      resetView: () => {
+        rotation += Math.PI / 2
+        inspecting = true
+      }
+    },
+    category
+  )
   mountWorkshop(
     profile,
     () => {
-      world.paint(profile.paint, profile.workshop)
-      save(profile)
+      world.paint(profile.paint, profile.workshop, false)
+      return save(profile)
     },
-    paint
+    current,
+    () => garage(profile.paint)
   )
+  root.scrollTop = category ? 0 : scroll
 }
 function configureView() {
   const supported =
@@ -902,7 +944,7 @@ function action(name, id) {
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 10.2 · Saison'
+      'Solar Rush 10.3 · Saison'
     )
     return
   }
@@ -975,7 +1017,7 @@ function action(name, id) {
     profile.chassis = id
     game.chassis = id
     save(profile)
-    garage(preview)
+    garage(preview, undefined, browsingPaint)
     document.querySelector('[data-do=kit][data-id="' + id + '"]').focus({ preventScroll: true })
     return
   }
@@ -1110,16 +1152,17 @@ function action(name, id) {
   }
   if (name === 'garage') {
     setMode('garage')
+    inspecting = world.software || matchMedia('(prefers-reduced-motion: reduce)').matches
+    rotation = -0.21
     garage(profile.paint)
+    $('#garage').scrollTop = 0
   }
   if (name === 'preview') {
-    garage(id)
+    garage(id, undefined, true)
     $('[data-do=preview][data-id="' + id + '"]').focus({ preventScroll: true })
   }
   if (name === 'equip' && unlocked(profile, preview)) {
-    profile.workshop.enabled = false
-    profile.paint = preview
-    save(profile)
+    equipPaint()
     home()
   }
 }
@@ -1147,7 +1190,17 @@ function keyboard(e) {
     }
     if (mode === 'garage' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       e.preventDefault()
-      action('preview', (preview + (e.code === 'ArrowLeft' ? -1 : 1) + 6) % 6)
+      const dir = e.code === 'ArrowLeft' ? -1 : 1
+      if (e.target.closest?.('.swatches')) action('preview', (preview + dir + 6) % 6)
+      else {
+        const vehicles = [...$$('#vehicleList button')]
+        if (!vehicles.length) return
+        let i = vehicles.findIndex((b) => b === document.activeElement)
+        if (i < 0) i = vehicles.findIndex((b) => b.getAttribute('aria-pressed') === 'true')
+        const next = vehicles[i === -1 ? 0 : (i + dir + vehicles.length) % vehicles.length]
+        next.focus({ preventScroll: true })
+        next.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
       return
     }
   }
@@ -1159,6 +1212,21 @@ function keyboard(e) {
 }
 function bind() {
   input = setupInput(action, driving)
+  const canvas = $('#game')
+  canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'garage' || overlay || e.button !== 0 || drag) return
+    drag = { id: e.pointerId, x: e.clientX, angle: rotation }
+    canvas.setPointerCapture(e.pointerId)
+    inspecting = true
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (mode === 'garage' && drag?.id === e.pointerId)
+      rotation =
+        drag.angle + ((e.clientX - drag.x) * Math.PI * 2) / Math.max(260, canvas.clientWidth * 0.52)
+  })
+  canvas.addEventListener('lostpointercapture', () => {
+    drag = null
+  })
   addEventListener('pointerdown', () => audio.unlock(), { passive: true })
   addEventListener('keydown', keyboard)
   addEventListener('click', (e) => {
@@ -1341,7 +1409,7 @@ function frame(now, simulationOnly = false) {
   lastFrame = now
   const frozen = mode === 'pause' || mode === 'finish'
   if (!frozen) time += dt
-  if (mode === 'garage') rotation += dt * 0.48
+  if (mode === 'garage' && !inspecting && !overlay) rotation += dt * 0.35
   if (mode === 'countdown') {
     input.consume()
     count = game.online ? (game.online.at - performance.now()) / 1000 : count - dt

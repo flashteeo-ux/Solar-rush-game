@@ -1,14 +1,26 @@
-# Solar Rush 10.2 · Horizon
+# Solar Rush 10.3 · Horizon
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.2.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.3.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+
+## Horizon 10.3 · Dein Hangar
+
+[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Hangar ansehen](docs/hangar-103.png)
+
+Öffne **Hangar → Autos**, tippe auf ein Fahrzeug und wähle **Rennen starten**. Alle zehn Autos sind sofort verfügbar. Auf dem Handy kannst du durch die Liste wischen. Mit der Tastatur wechselst du mit den Pfeiltasten und bestätigst mit Enter. Ziehe am 3D-Modell, um es zu drehen.
+
+- Mit dem Stern legst du Modelle in deinen **Favoriten** ab. Die Liste wird lokal gespeichert. Unter **Gleiter** zeigen gesperrte Fahrzeuge beim Antippen ihre Freischaltbedingung.
+- Die **Werkstatt** speichert Lack, Effekt, Flügel, Düsen und Startnummer pro Modell. **Zurücksetzen** nimmt die Änderungen seit dem Öffnen der Werkstatt zurück.
+- Im Hangar lädt ein neues Auto seinen Werkslack. Beim ersten Modellwechsel innerhalb der Werkstatt kannst du deinen aktuellen Lack mitnehmen. Gespeicherte Designs haben Vorrang.
+- Die Farbfelder unter **Fahrverhalten** zeigen eine Vorschau. Ein verfügbarer Serienlack lässt sich beim Start übernehmen. Ein gesperrter Lack bleibt eine Vorschau.
+- **Solaris**, **Falcon** und **Titan** bestimmen unabhängig von der Karosserie das Fahrverhalten.
 
 ## Horizon 10.2
 
 [Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Alle zehn neuen Autos in Werksfarben](docs/autos-102.png)
 
-Wähle **Hangar → Werkstatt → 10 neue Autos**. Mit den oberen Pfeilen vergleichst du die Modelle. Der Wechsel lässt deine Farben unverändert. Mit **Werkslack wählen** übernimmst du die zum Auto passende Lackierung. Alle zehn Karosserien stehen sofort zur Verfügung. Fahrverhalten und Kollisionen richten sich weiterhin nach dem gewählten Chassis. In klassischen Einzelrennen fahren bei der Wahl eines Autos auch vier KI-Rivalen mit neuen Karosserien.
+Wähle **Hangar → Werkstatt → 10 neue Autos**. Mit den oberen Pfeilen vergleichst du die Modelle. Mit **Werkslack wählen** übernimmst du die zum Auto passende Lackierung. Alle zehn Karosserien stehen sofort zur Verfügung. Fahrverhalten und Kollisionen richten sich weiterhin nach dem gewählten Chassis. In klassischen Einzelrennen fahren bei der Wahl eines Autos auch vier KI-Rivalen mit neuen Karosserien.
 
 - **27 Modelle** einschließlich der bisherigen Serie. Bestehende Modellnummern, Fahrzeuglevel und Podiumserfolge bleiben erhalten.
 - **120 Lackierungen** mit vier anpassbaren Farben. Über die Reiter Werksfarben, Neon, Metall und Retro erreichst du die 40 neuen Lacke. Die unteren Pfeile blättern durch die gesamte Auswahl.
@@ -131,7 +143,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.2.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.2.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.3.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.3.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -201,7 +213,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.2.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.3.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

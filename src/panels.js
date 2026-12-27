@@ -143,10 +143,19 @@ export function finishScreen(g, result) {
       (g.armed ? 'Raketenrennen' : g.solo ? 'Zeitfahren' : 'Rennen')
   )
 }
-export function garageScreen(p, preview) {
+export function garageScreen(p, preview, browsing = false) {
   const ok = unlocked(p, preview)
+  const startLabel = !ok
+    ? 'Vorschau beenden'
+    : browsing
+      ? 'Mit ' + paints[preview][0] + ' starten'
+      : p.solo
+        ? 'Zeitfahren'
+        : 'Rennen starten'
   $('#garage').innerHTML = `
-    <small>Hangar · Gleiter wählen</small>
+    <div id="showroom"></div>
+    <div class="pitActions"><button id="pitStart">${startLabel}</button></div>
+    <small>Fahrverhalten</small>
     <div class="kits">${['Solaris', 'Falcon', 'Titan'].map((s, i) => `<button data-do="kit" data-id="${i}" aria-pressed="${p.chassis === i}">${s}</button>`).join('')}</div>
     <div class="traits">${['Ausgewogen · 464 km/h', 'Agil · 468 km/h', 'Gepanzert · 482 km/h'][p.chassis]}</div>
     <h2>Lack · ${paints[preview][0]}</h2>
@@ -158,10 +167,10 @@ export function garageScreen(p, preview) {
       )
       .join('')}
     </div>
-    <p>${!ok ? 'Erreiche in einem Rennen auf ' + tracks[preview - 2].name + ' einen der ersten drei Plätze.' : p.paint === preview ? 'Aktive Lackierung' : 'Lackierung verfügbar'}</p>
-    ${ok && p.paint !== preview ? action('equip', 'Auswählen', true, 'check') : ''}
+    <p>${!ok ? 'Erreiche in einem Rennen auf ' + tracks[preview - 2].name + ' einen der ersten drei Plätze.' : browsing ? 'Vorschau · Wird beim Start übernommen' : 'Aktive Lackierung'}</p>
+    ${ok && browsing ? action('equip', 'Serienlack übernehmen', false, 'check') : ''}
     ${sponsorButton(p)}
-    ${action('back', 'Zurück', !ok || p.paint === preview, 'prev')}
+    ${action('back', 'Zurück', false, 'prev')}
   `
 }
 

@@ -156,6 +156,43 @@ export function readWorkshop(value) {
   }
 }
 
+// A profile stores a bounded, independent design for each unlocked model.
+export function readCollection(profile, saved) {
+  profile.favorites = airframes.flatMap((_, i) =>
+    Array.isArray(saved.favorites) &&
+    saved.favorites.slice(0, airframes.length).includes(i) &&
+    !lock(profile.logbook, i)
+      ? [i]
+      : []
+  )
+  profile.designs = airframes.map((_, id) => {
+    const value = Array.isArray(saved.designs) ? saved.designs[id] : null
+    if (!value || value.airframe !== id || lock(profile.logbook, id)) return null
+    const w = readWorkshop(value)
+    if (w.pigment === 2 && profile.mastery[id].length < 5) w.pigment = 0
+    return w
+  })
+  rememberDesign(profile)
+}
+export function rememberDesign(profile) {
+  const w = profile.workshop
+  if (w.enabled) profile.designs[w.airframe] = readWorkshop(w)
+}
+export function selectModel(profile, id, inherit = false) {
+  if (!Number.isInteger(id) || !airframes[id] || lock(profile.logbook, id)) return false
+  rememberDesign(profile)
+  const w = profile.workshop
+  const stored = profile.designs[id] ?? (w.airframe === id ? w : null)
+  const preset = id >= firstCar ? 80 + id - firstCar : ([50, 54, 59, 66, 79][id] ?? (id * 7) % 80)
+  const next = readWorkshop(
+    stored || (inherit ? { ...w, airframe: id } : { airframe: id, preset, number: w.number })
+  )
+  next.enabled = true
+  if (next.pigment === 2 && profile.mastery[id].length < 5) next.pigment = 0
+  Object.assign(w, next)
+  return true
+}
+
 // Keep the driver's selected livery exclusive. Mix in four other factory
 // cars without touching any simulation parameters or the network roster.
 export function dressRivals(game, setup) {
@@ -189,15 +226,15 @@ export function dressRivals(game, setup) {
 }
 const digits = (n) => String(n).padStart(2, '0')
 const options = (names) => names.map((name, i) => `<option value="${i}">${name}</option>`).join('')
-export function mountWorkshop(profile, onChange, preview = profile.paint) {
+export function mountWorkshop(profile, onChange, isCurrent = true, onClose) {
   const garage = document.querySelector('#garage')
   const setup = (profile.workshop ??= readWorkshop())
-  const isCurrent = profile.paint === preview
   const button = document.createElement('button')
   button.id = 'tune'
   button.type = 'button'
-  button.textContent = 'Werkstatt · ' + airframes.length + ' Modelle · ' + liveries.length + ' Lacke'
-  garage.querySelector('[data-do=back]').before(button)
+  button.textContent = 'Werkstatt'
+  button.title = '120 Lacke, Effekte und Anbauteile'
+  garage.querySelector('.pitActions').prepend(button)
   const caption = garage.querySelector('p')
   const heading = garage.querySelector('h2')
   const originalHeading = heading.textContent
@@ -217,10 +254,12 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
   updateLabel()
   button.onclick = () => {
     if (!isCurrent) {
-      garage.querySelector('[data-do=preview][data-id="' + profile.paint + '"]').click()
+      onClose()
       garage.querySelector('#tune').click()
       return
     }
+    const initial = readWorkshop(setup)
+    const designs = profile.designs.slice()
     const editor = document.createElement('div')
     editor.id = 'workshop'
     editor.innerHTML = `
@@ -254,7 +293,7 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
        <label>Düsen<select name="engine">${options(engines)}</select></label>
        <label>Nummer<select name="number">${options(Array.from({ length: 100 }, (_, i) => digits(i)))}</select></label>
       </div>
-      <button id="stock"></button>
+      <div class="designTools"><button id="stock"></button><button id="restoreSetup">Zurücksetzen</button></div>
       <button id="done" class="strip primary">Zum Hangar</button>
     `
     garage.append(editor)
@@ -308,13 +347,19 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
         field(id).value = setup[id]
       channelInputs.forEach((input, i) => (input.value = setup.colors[i]))
       query('#workStatus').textContent = setup.enabled ? 'Aktiv' : 'Serie aktiv'
-      query('#stock').textContent = setup.enabled ? 'Serienlack verwenden' : 'Design aktivieren'
+      query('#stock').textContent = setup.enabled ? 'Serienmodell anzeigen' : 'Design aktivieren'
       updateLabel()
     }
+    function switchTo(id) {
+      if (!selectModel(profile, id, true)) return
+      showSet(Math.max(0, Math.floor((setup.preset - 80) / 10)))
+      apply()
+    }
     function apply(enabled = true) {
+      if (!enabled) rememberDesign(profile)
       setup.enabled = enabled
       refresh()
-      onChange()
+      if (onChange() === false) query('#workStatus').textContent = 'Nur für diese Sitzung'
     }
     function setPreset(id) {
       setup.preset = (id + liveries.length) % liveries.length
@@ -326,24 +371,23 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
     for (const b of editor.querySelectorAll('[data-set]')) b.onclick = () => showSet(+b.dataset.set)
     query('#carPack').onclick = () => {
       if (setup.airframe < firstCar) {
-        setup.airframe = firstCar
-        showSet(0)
-        apply()
+        switchTo(firstCar)
       } else setPreset(80 + setup.airframe - firstCar)
     }
     for (const b of editor.querySelectorAll('[data-model]'))
       b.onclick = () => {
+        let next = setup.airframe
         do {
-          setup.airframe =
-            (setup.airframe + Number(b.dataset.model) + airframes.length) % airframes.length
-        } while (field('airframe').options[setup.airframe].disabled)
-        apply()
+          next = (next + Number(b.dataset.model) + airframes.length) % airframes.length
+        } while (field('airframe').options[next].disabled)
+        switchTo(next)
       }
     for (const skip of editor.querySelectorAll('[data-skip]')) {
       skip.onclick = () => setPreset(setup.preset + Number(skip.dataset.skip))
     }
     field('preset').onchange = () => setPreset(Number(field('preset').value))
-    for (const key of ['pigment', 'airframe', 'wing', 'engine', 'number']) {
+    field('airframe').onchange = () => switchTo(Number(field('airframe').value))
+    for (const key of ['pigment', 'wing', 'engine', 'number']) {
       field(key).onchange = () => {
         setup[key] = Number(field(key).value)
         apply()
@@ -355,11 +399,20 @@ export function mountWorkshop(profile, onChange, preview = profile.paint) {
         apply()
       }
     })
+    query('#restoreSetup').title = 'Änderungen seit Öffnen der Werkstatt zurücknehmen'
+    query('#restoreSetup').onclick = () => {
+      Object.assign(setup, readWorkshop(initial))
+      profile.designs = designs.slice()
+      showSet(Math.max(0, Math.floor((setup.preset - 80) / 10)))
+      refresh()
+      if (onChange() === false) query('#workStatus').textContent = 'Nur für diese Sitzung'
+    }
     query('#stock').onclick = () => apply(!setup.enabled)
     query('#done').onclick = () => {
       editor.remove()
       garage.scrollTop = 0
-      button.focus({ preventScroll: true })
+      onClose?.()
+      garage.querySelector('#tune')?.focus({ preventScroll: true })
     }
     refresh()
     field('preset').focus({ preventScroll: true })

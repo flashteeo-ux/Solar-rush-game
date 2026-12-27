@@ -1,6 +1,7 @@
 import { build } from 'vite'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 const dir = 'test-results/airframes'
 await build({
@@ -19,7 +20,7 @@ import {readWorkshop,airframes,liveries} from './workshop.js'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 document.body.innerHTML=''
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1.6,.1,100)
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
 renderer.setSize(640,400)
 document.body.style.margin='0'
 document.body.append(renderer.domElement)
@@ -77,6 +78,22 @@ loadShip().then(src=>{
   document.body.replaceChildren(sheet)
   return renderer.getContext().getError()
  }
+ window.thumbnails=()=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=216*9
+  canvas.height=136*3
+  const ctx=canvas.getContext('2d')
+  const background=scene.background
+  scene.background=null
+  camera.position.set(7.7,6.6,6.55)
+  camera.lookAt(0,1,-.36)
+  for(let i=0;i<airframes.length;i++){
+    if(window.previewModel(i))throw Error('WebGL')
+    ctx.drawImage(renderer.domElement,48,22,552,348,(i%9)*216,Math.floor(i/9)*136,216,136)
+  }
+  scene.background=background
+  return canvas.toDataURL('image/webp',.90).split(',')[1]
+ }
  window.previewModel=id=>{
  const ship=ships[0]
  ship.paint(0,readWorkshop({enabled:true,airframe:id,preset:id>=17?id+63:[50,54,59,66,79][id]??(id*7)%80}))
@@ -112,6 +129,8 @@ try {
     assert.equal(await p.evaluate((i) => window.previewModel(i), i), 0)
     await p.screenshot({ path: dir + '/' + i + '.png' })
   }
+  const atlas = await p.evaluate(() => window.thumbnails())
+  await writeFile(dir + '/vehicles.webp', Buffer.from(atlas, 'base64'))
   assert.equal(await p.evaluate(() => window.gallery()), 0)
   await p.locator('canvas').screenshot({ path: dir + '/cars.png' })
   assert.deepEqual(errors, [])

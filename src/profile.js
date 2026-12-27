@@ -8,7 +8,7 @@ import { apexSave } from './apex.js'
 import { readSponsor } from './sponsor.js'
 import { readTwin } from './twin.js'
 import { readCareer } from './career.js'
-import { readWorkshop } from './workshop.js'
+import { readWorkshop, readCollection } from './workshop.js'
 import { readLearning } from './ai.js'
 import { pilots } from './cup.js'
 import { readSeason } from './cup.js'
@@ -100,6 +100,7 @@ export function validateProfile(saved) {
   if (lock(profile.logbook, profile.workshop.airframe)) profile.workshop.airframe = 0
   if (profile.workshop.pigment === 2 && profile.mastery[profile.workshop.airframe].length < 5)
     profile.workshop.pigment = 0
+  readCollection(profile, saved)
   return profile
 }
 

@@ -42,7 +42,11 @@ export async function createWorld(canvas) {
     late = 0,
     vectorFrames = 0,
     anchor = 0
-  let parked
+  let parked,
+    lastHeading,
+    lastGarage,
+    animated = false,
+    lastPreview = 0
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.16, 900)
   const ambience = surroundings(scene, camera)
@@ -119,9 +123,19 @@ export async function createWorld(canvas) {
     }
     // Don't queue identical expensive menu frames on software WebGL while
     // the player is trying to open an online lobby.
-    const still = software && menu === 1 && !garage && !race.online
-    if (still && parked === race) return
+    const still = software && menu === 1 && !race.online
+    if (
+      still &&
+      parked === race &&
+      garage === lastGarage &&
+      lastHeading === heading &&
+      (!garage || !animated || t - lastPreview < 0.25)
+    )
+      return
     parked = still ? race : null
+    lastHeading = heading
+    lastGarage = garage
+    lastPreview = t
     if (race.autoView && !race.photo) {
       const now = performance.now()
       if (previousPaint) late = Math.max(0, late + (now - previousPaint > 23 ? 1 : -0.25))
@@ -287,13 +301,17 @@ export async function createWorld(canvas) {
   }
   return {
     render,
+    software,
     setTrack,
     resize,
-    paint(index, workshop) {
+    paint(index, workshop, updateGrid = true) {
       parked = null
+      animated = workshop?.enabled && [1, 5].includes(workshop.pigment)
+      // Garage colour sliders update the hero, not the entire starting grid.
+      ships[0].paint(index, workshop)
+      if (!updateGrid) return
       lastTeam = false
       paintId = index
-      ships[0].paint(index, workshop)
       for (let i = 1; i < ships.length; i++) ships[i].paint((index + 1 + ((i - 1) % 5)) % 6)
     }
   }
