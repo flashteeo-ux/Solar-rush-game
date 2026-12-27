@@ -1,8 +1,18 @@
-# Solar Rush 10.0 · Horizon
+# Solar Rush 10.1 · Horizon
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.1.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+
+## Horizon 10.1
+
+[Öffentlich spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Tests und Messwerte](docs/update-101.md)
+
+- **Raketenrennen → Online mit Freunden → Teamkampf · 4 gegen 4** öffnet einen privaten Raum. Teile den Link oder Code und starte das Rennen. Freie Plätze übernehmen KI-Piloten. Die Teams werden beim Start festgelegt. Jeder Zielplatz bringt acht bis einen Punkt, jeder gegnerische Treffer zwei Punkte. Bei gleicher Zeit teilen sich die Piloten den Platz. Die globale Zeitrangliste bleibt getrennt.
+- Im Rennen siehst du dein Team links im Punktestand. Die Farbmarkierungen der Gleiter und das Radar zeigen Gold oder Cyan. **E** feuert auf Gegner, **Q** aktiviert den Schild. Auch Zuschauer sehen die Teamwertung.
+- **Einstellungen → FPS und Ping** schaltet die Leistungsanzeige ein. Auf breiten Bildschirmen zeigt sie auch die Rendertechnik und interne Auflösung. Die Automatik kann jetzt auch im klassischen Einzelrennen, Raketenrennen, Teamrennen, Battle Royale, Ausscheidungsrennen und Bossduell auf die sparsame 3D-Ansicht wechseln. Wähle Hoch oder Ultra für die Detailansicht.
+- **Ganzes Rennen ansehen** öffnet nach dem Zieleinlauf die Wiederholung mit Pause und Zeitleiste. Du kannst auch im Stand zu einem Überholmanöver oder Treffer springen.
+- Raketenschüsse und Schilde reagieren lokal sofort. WebSocket liefert vor der endgültigen Datenbankantwort eine vorläufige Flugbahn und den Schildstatus. Nur bestätigte Daten zählen für Treffer, Platzierungen und Fortschritt.
 
 ## Horizon 10.0
 
@@ -106,7 +116,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.1.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.1.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -176,7 +186,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.1.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

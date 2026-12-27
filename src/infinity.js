@@ -44,7 +44,8 @@ export function combatHud(g) {
     'scaleX(' + Math.max(0, 1 - c.cooldown / (g.online ? 1.5 : 1.25)) + ')'
   $('[data-hold=shield] i').style.transform =
     'scaleX(' + (c.shield > 0 ? c.shield / 1.2 : c.charge) + ')'
-  label('#lapInfo', !c.ammo ? 'Munition leer' : c.target ? 'Ziel · ' + c.target.name : 'Zielsuche')
+  if (!g.online?.squad)
+    label('#lapInfo', !c.ammo ? 'Munition leer' : c.target ? 'Ziel · ' + c.target.name : 'Zielsuche')
 }
 export function coach(g) {
   if (g.daily) return ''

@@ -48,8 +48,12 @@ try {
     if (!r.ok()) errors.push(r.status())
   })
   await page.addInitScript(() => {
-    localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 4, quality: 0, mute: true }))
+    localStorage.setItem(
+      'solar-rush-profile-1',
+      JSON.stringify({ index: 4, quality: 0, mute: true, telemetry: true })
+    )
     window.apexStats = {
+      early: [],
       rtt: [],
       sent: [],
       received: [],
@@ -67,7 +71,8 @@ try {
       if (!this.tracked) {
         this.tracked = true
         this.addEventListener('message', (e) => {
-          const { seq, status, serverMs, result } = JSON.parse(e.data)
+          const { seq, status, serverMs, result, preview } = JSON.parse(e.data)
+          if (preview && sentFrames.has(seq)) stats.early.push(performance.now() - sentFrames.get(seq))
           if (status === 200 && sentFrames.has(seq)) {
             const now = performance.now()
             stats.sockets++
@@ -127,7 +132,7 @@ try {
   })
   await page.goto(origin)
   console.log(await page.title())
-  if (live) assert.match(await page.title(), /Solar Rush 10[.]0/)
+  if (live) assert.match(await page.title(), /Solar Rush 10[.]1/)
   assert.match(await page.title(), /^Solar Rush /)
   const click = (sel) =>
     page
@@ -138,7 +143,7 @@ try {
   console.log('Menu ready')
   await click('[data-do=rocket]')
   await click('[data-do=rocketOnline]')
-  await click('[data-net=rocketPrivate]')
+  await click(process.env.SQUAD === '1' ? '[data-net=rocketSquad]' : '[data-net=rocketPrivate]')
   console.log('Opening rocket room')
   await page.waitForSelector('#pilots')
   const code = (await page.locator('#modalTitle').textContent()).split(' ')[1]
@@ -202,6 +207,17 @@ try {
     await page.keyboard.press('1')
     await page.waitForSelector('[data-hold=mod1].active', { timeout: 6000 })
     await wait(7300)
+    const meter = await page.locator('#telemetry').textContent()
+    console.log('Live meter', meter)
+    if (process.env.SQUAD === '1')
+      assert.match(
+        await page.locator('#lapInfo').textContent(),
+        /^(Gold|Cyan) [0-9]+ : [0-9]+ (Gold|Cyan)$/
+      )
+    const meterBox = await page.locator('#telemetry').boundingBox(),
+      arsenal = await page.locator('#arsenal').boundingBox()
+    assert(meterBox.y + meterBox.height < arsenal.y)
+    assert.match(meter, /FPS.*GL.*×.*ms/)
     if (process.env.CAPTURE) await page.screenshot({ path: cwd + '/flight.png' })
     await page.waitForSelector('#finishes .net-row:nth-child(8)')
     const frames = await page.evaluate(() => window.framesInRace)
@@ -231,6 +247,8 @@ try {
       sendGap: gap(stats.sent),
       responseGap: gap(stats.received),
       rtt: median(stats.rtt),
+      previewMs: median(stats.early),
+      previews: stats.early.length,
       server: median(stats.server),
       outside: median(stats.outside),
       batched: stats.batched,
@@ -257,6 +275,13 @@ try {
   // The compact protocol omits rivals' cumulative counters.
   const final = await post(pilots[0], 'sync', { compact: 0 })
   assert.equal(final.players.filter((p) => p.finish).length, 8)
+  if (process.env.SQUAD === '1') {
+    assert.equal(final.squad, true)
+    assert.equal(final.players.filter((r) => r.team === 1).length, 4)
+    assert.equal(final.players.filter((r) => r.team === 0).length, 4)
+    assert.ok(final.totals[0] + final.totals[1] >= 36)
+    console.log('Final Gold / Cyan', final.totals)
+  }
   const bots = final.players.filter((p) => p.bot)
   assert.equal(bots.length, 7 - guests)
   console.log(

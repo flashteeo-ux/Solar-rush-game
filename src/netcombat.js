@@ -37,6 +37,7 @@ export function reconcile(g, data, me, packet) {
   const c = g.combat
   if (!me.arsenal) return
   const a = me.arsenal
+  if (me.tick >= c.preview?.tick) c.preview = null
   // Restore server physics and replay only inputs the server hasn't processed.
   // In particular a late missile can invalidate a predicted finish.
   const oldS = g.player.s + (c.offsetS || 0),
@@ -83,20 +84,32 @@ export function onlineEffects(g, dt) {
   const c = g.combat,
     t = g.time * 120,
     room = g.online
+  const live = c.preview && t - c.preview.tick < 90 ? c.preview : null
+  const pendingShot = c.pendingShot && (!live || c.pendingShot.start > live.tick) ? c.pendingShot : null
+  const pendingShield = c.pendingShield && (!live || c.pendingShield > live.tick) ? c.pendingShield : 0
+  if (live) c.ammo = Math.max(0, live.ammo - Number(!!pendingShot))
   const byId = c.pilots
   byId.clear()
   for (const r of g.enemies) if (!r.out) byId.set(r.id, r)
   byId.set(room.id, g.player)
-  c.cooldown = Math.max(0, ((c.pendingShot ? c.pendingShot.start + 180 : c.ready || 0) - t) / 120)
+  c.cooldown = Math.max(
+    0,
+    ((pendingShot ? pendingShot.start + 180 : (live?.ready ?? c.ready ?? 0)) - t) / 120
+  )
   c.shield = g.player.shield = Math.max(
     0,
-    ((c.pendingShield ? c.pendingShield + 144 : c.shieldEnd) - t) / 120
+    ((pendingShield ? pendingShield + 144 : (live?.shieldEnd ?? c.shieldEnd)) - t) / 120
   )
-  c.charge = clamp(1 - ((c.pendingShield ? c.pendingShield + 744 : c.recharge || 0) - t) / 600, 0, 1)
+  c.charge = clamp(
+    1 - ((pendingShield ? pendingShield + 744 : (live?.recharge ?? c.recharge ?? 0)) - t) / 600,
+    0,
+    1
+  )
   c.target = null
   let best = Infinity
   for (const r of g.enemies) {
     const gap = r.s - g.player.s
+    if (room.squad && r.team === g.player.team) continue
     if (r.cloak || r.out || !r.target || r.finish || gap < -4 || gap > 240) continue
     const cost = Math.abs(gap) + Math.abs(r.x - g.player.x) * 2
     if (cost < best) {
@@ -110,8 +123,8 @@ export function onlineEffects(g, dt) {
     const owner = byId.get(r.id)
     if (!owner || (!r.arsenal && owner !== g.player)) continue
     if (owner !== g.player) owner.shield = Math.max(0, (r.arsenal.shieldEnd - t) / 120)
-    const shots = r.arsenal?.shots || []
-    const pending = owner === g.player && c.pendingShot
+    const shots = owner === g.player && live ? live.shots : r.arsenal?.shots || []
+    const pending = owner === g.player && pendingShot
     for (let i = 0; i < shots.length + (pending ? 1 : 0); i++) {
       const q = shots[i] || pending
       const target = byId.get(q.target)

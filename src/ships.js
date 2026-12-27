@@ -1,3 +1,4 @@
+import { packedHull } from './formation.js'
 import { decodeLook } from './finish-code.js'
 import { altitude } from './storm.js'
 import { enamel } from './cinema.js'
@@ -175,6 +176,15 @@ export function makeShips(scene, source) {
       map.needsUpdate = true
     }
     const stockModel = index ? [4, 0, 0, 0, 1, 2, 3][index % 7] : 0
+    const packed = index ? packedHull(model) : null
+    const banner = index
+      ? new T.Mesh(new T.BoxGeometry(1.14, 0.12, 0.16), new T.MeshBasicMaterial())
+      : null
+    if (banner) {
+      banner.position.set(0, 1.57, 1.1)
+      banner.visible = false
+      model.add(banner)
+    }
     const originals = new Map()
     let effect = null
     function skin(next) {
@@ -203,12 +213,14 @@ export function makeShips(scene, source) {
 
       if (!index || id === airframe) return
       skin(null)
+      packed?.reset()
       airframe = id
       for (const piece of factory) piece.visible = !airframe
       equip({ airframe })
     }
     function paint(i, workshop) {
       skin(null)
+      packed?.reset()
       previousLook = null
       const custom = workshop?.enabled ? workshop : null
       wing = custom?.wing || 0
@@ -241,6 +253,11 @@ export function makeShips(scene, source) {
     paint(index % paints.length)
     function position(r, course, t, menu, heading, garage, distance = 0) {
       const { x, y, z, dx, flightPitch, air, jump } = course(r.s)
+      if (banner) {
+        banner.visible = r.team !== undefined && !r.cloak
+        if (banner.visible) banner.material.color.set(r.team ? 0x50f9ff : 0xffbd50)
+        if (!effect && !r.phase && !r.cloak) packed.update(t, pigment)
+      }
       coating(t, pigment, damage)
       skin(r.cloak ? veil : r.phase ? phaseSkin : null)
       const angle = Math.atan(dx)
@@ -297,6 +314,8 @@ export function makeShips(scene, source) {
     function kit(id) {
       if (airframe) id = 0
       if (active === id) return
+      skin(null)
+      packed?.reset()
       active = id
       setKit(id)
       if (!index) model.traverse((o) => o.layers.enable(1))

@@ -79,6 +79,7 @@ export function validateProfile(saved) {
       ? { day: saved.daily.day, run: validatedRun(saved.daily.run) }
       : null,
     index: saved.index === undefined ? 4 : inRange(saved.index, tracks.length - 1) ? saved.index : 0,
+    telemetry: saved.telemetry === true,
     quality: inRange(saved.quality, 3) ? saved.quality : 0,
     sound: true,
     music: true,

@@ -95,7 +95,8 @@ try {
       .evaluate((b) => b.click())
   await press(a, 'rocket')
   await press(a, 'rocketOnline')
-  await click(a, 'rocketPrivate')
+  const teams = process.env.SQUAD === '1'
+  await click(a, teams ? 'rocketSquad' : 'rocketPrivate')
   await a.waitForSelector('#pilots')
   const code = (await a.locator('#modalTitle').textContent()).split(' ')[1]
   console.log('Private lobby')
@@ -164,6 +165,12 @@ try {
   const order = await results(a)
   assert.equal((order.match(/KI · /g) || []).length, 8 - clients.length)
   for (const p of guests) assert.equal(await results(p), order)
+  if (teams) {
+    const scores = await Promise.all(clients.map((p) => p.locator('#cupStandings').textContent()))
+    assert.equal(new Set(scores).size, 1)
+    assert.match(scores[0], /Sieg für|Remis/)
+    console.log('Teams agree:', scores[0])
+  }
   if (eight) console.log('Eight matching finish tables', order)
   for (const p of [a, b]) console.log(await p.locator('#combatScore').textContent())
   assert.match(
@@ -177,7 +184,15 @@ try {
       assert.equal(await viewer.locator('#net .net-row').count(), 8)
       await press(a, 'reel')
       await a.waitForSelector('#reelExit', { timeout: 3000 })
-      await a.waitForTimeout(450)
+      await a.click('[data-do=pauseReel]')
+      await a.locator('#review input').fill('14000')
+      await a.waitForFunction(() =>
+        document.querySelector('#review output').textContent.startsWith('14,0')
+      )
+      await a.waitForTimeout(200)
+      assert.equal(await a.locator('#review input').inputValue(), '14000')
+      await a.click('[data-do=pauseReel]')
+      await a.waitForFunction(() => Number(document.querySelector('#review input').value) > 14020)
       await a.click('#reelExit', { timeout: 3000 })
       assert.equal(await results(a), order)
     }

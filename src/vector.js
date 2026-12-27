@@ -31,7 +31,19 @@ export function vectorWorld(renderer, ships) {
       uniforms: { ...uniforms, top: { value: new T.Vector3() }, sun: { value: new T.Vector3() } },
       vertexShader: `varying vec3 ray;void main(){ray=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,1.,1.);}`,
       fragmentShader: `varying vec3 ray;uniform vec3 haze,top,sun;
- void main(){vec3 d=normalize(ray);float r=distance(d,vec3(.33,.18,-.93));vec3 sky=mix(haze,top,smoothstep(.0,.56,d.y));sky+=sun*(.015/(.03+r*r*2.)+1.-smoothstep(.066,.071,r));gl_FragColor=vec4(sky,1.);}`
+ void main(){
+   vec3 d=normalize(ray);
+   float r=distance(d,vec3(.33,.18,-.93));
+   vec3 sky=mix(haze,top,smoothstep(.0,.56,d.y));
+   float w=d.x*8.+d.z*4.;
+   float high=.119+.14*abs(fract(w*.22)-.5)+.07*abs(fract(w*.79)-.5);
+   float ridge=1.-smoothstep(high-.006,high+.006,d.y);
+   float valley=1.-smoothstep(.03,.04,d.y-.09*abs(fract(w*.38)-.5));
+   sky+=sun*(.015/(.03+r*r*2.)+1.-smoothstep(.066,.071,r));
+   sky=mix(sky,mix(haze,top,.24),ridge*.87);
+   sky=mix(sky,mix(haze,top,.52),valley*.75);
+   gl_FragColor=vec4(sky,1.);
+ }`
     })
   )
   sky.renderOrder = 1
@@ -90,7 +102,7 @@ export function vectorWorld(renderer, ships) {
         back = d * c + u * s
       return [x + u * c - d * s, y + lift * cos - back * sin, z + lift * sin + back * cos]
     }
-    const close = i === 0 || r.s - g.player.s < 75
+    // Keep wings and cockpit geometry stable across the visible field.
     const ship = ships[i],
       model = r.airframe ?? ship.airframe
     const [paint, body, accent, glow] = ship.finish.map(rgb)
@@ -123,7 +135,7 @@ export function vectorWorld(renderer, ships) {
         tip = side(span, high, 2.45)
       tri(nose, edge, hood, body, sign > 0 ? 0.84 : 1)
       tri(edge, tail, hood, body, sign > 0 ? 0.87 : 0.98)
-      if (close) {
+      {
         const fair = side(0.57, 0.53, 1.24)
         tri(hood, side(0.43, 0.61, -0.89), fair, 0x152238)
         tri(hood, tail, fair, 0x303754)
@@ -174,22 +186,20 @@ export function vectorWorld(renderer, ships) {
       for (let j = 0; j < 8; j++) {
         const point = (j, radius, d) =>
           exhaust(radius * Math.cos(j * 0.785398), radius * 0.79 * Math.sin(j * 0.785398), d)
-        if (close)
-          quad(
-            point(j, 0.66, -1.66),
-            point(j + 1, 0.66, -1.66),
-            point(j + 1, 0.62, 0),
-            point(j, 0.62, 0),
-            j < 4 ? 0x505570 : 0x25283d
-          )
-        if (close)
-          quad(
-            point(j, 0.67, -0.22),
-            point(j + 1, 0.67, -0.22),
-            point(j + 1, 0.66, -0.08),
-            point(j, 0.66, -0.08),
-            ship.nozzle === 1 ? glow : accent
-          )
+        quad(
+          point(j, 0.66, -1.66),
+          point(j + 1, 0.66, -1.66),
+          point(j + 1, 0.62, 0),
+          point(j, 0.62, 0),
+          j < 4 ? 0x505570 : 0x25283d
+        )
+        quad(
+          point(j, 0.67, -0.22),
+          point(j + 1, 0.67, -0.22),
+          point(j + 1, 0.66, -0.08),
+          point(j, 0.66, -0.08),
+          ship.nozzle === 1 ? glow : accent
+        )
         quad(
           point(j, 0.62, 0),
           point(j + 1, 0.62, 0),
@@ -214,6 +224,14 @@ export function vectorWorld(renderer, ships) {
         side(0, -0.02, 2.79),
         accent
       )
+      if (r.team !== undefined)
+        quad(
+          side(0, 1.42, 1),
+          side(0.72, 1.42, 1),
+          side(0.72, 1.26, 1),
+          side(0, 1.26, 1),
+          r.team ? 0x50f9ff : 0xffbd50
+        )
       if (r.shield || g.combat?.target === r)
         quad(
           side(2.9, 1.6, 2.9),
@@ -248,6 +266,10 @@ export function vectorWorld(renderer, ships) {
       for (const dir of [-1, 1]) {
         ribbon(dir * 10.8, 0, dir * 10.8, 0.85, 0x171934)
         ribbon(dir * 10.8, 0.85, dir * 11.1, 0.85, led)
+        if (m - p.s < 90) {
+          ribbon(dir * 9.2, 0.018, dir * 9.75, 0.018, 0x1a2031)
+          ribbon(dir * 9.8, 0.03, dir * 9.9, 0.03, 0xfff6dc)
+        }
         ribbon(dir * 9.85, 0.02, dir * 10.65, 0.02, m % 20 === 0 ? 0xffebba : led)
         if (m % 15 !== 0) ribbon(dir * 3.25, 0.035, dir * 3.36, 0.035, 0xa2a6b9)
         if (!a.stunt) {

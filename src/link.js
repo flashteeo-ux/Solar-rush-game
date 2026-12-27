@@ -1,6 +1,6 @@
 // Open during countdown. Never wait for a handshake on the simulation path.
 // A missing reply returns its overlapping, idempotent batch to HTTP.
-export function raceLink() {
+export function raceLink(onPreview) {
   let ws,
     serial = 0
   let retryAt = 0,
@@ -34,16 +34,20 @@ export function raceLink() {
         try {
           const frame = JSON.parse(e.data)
           const item = pending.get(frame.seq)
+          if (item && frame.preview) {
+            onPreview?.(frame.preview)
+            return
+          }
           if (item) {
             pending.delete(frame.seq)
             item.done(frame)
           }
         } catch {
-          close()
+          fail()
         }
       }
     } catch {
-      close()
+      fail()
     }
   }
   function fail() {

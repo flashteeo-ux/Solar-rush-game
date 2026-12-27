@@ -122,18 +122,18 @@ export async function createWorld(canvas) {
     const still = software && menu === 1 && !garage && !race.online
     if (still && parked === race) return
     parked = still ? race : null
-    if (race.online && race.autoView) {
+    if (race.autoView && !race.photo) {
       const now = performance.now()
       if (previousPaint) late = Math.max(0, late + (now - previousPaint > 23 ? 1 : -0.25))
       previousPaint = now
       // Stay on the economical view for the remainder of this race only.
-      if (software || late >= 10) {
+      if (race.vector || software || late >= 10) {
         race.vector = true
         if (quality > 0.67) resize(0.64)
         if (!anchor) anchor = now
         if (++vectorFrames >= 40) {
           const avg = (now - anchor) / vectorFrames
-          if (avg > 18.2 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
+          if (avg > 17.6 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
           vectorFrames = 0
           anchor = now
         }
@@ -225,13 +225,13 @@ export async function createWorld(canvas) {
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
     if (race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
     camera.updateProjectionMatrix()
-    if (race.vector && race.online && !race.photo) {
+    if (race.vector && !race.photo) {
       vector ??= vectorWorld(renderer, ships)
-      canvas.dataset.renderer = 'Vector GL'
+      if (canvas.dataset.renderer !== 'Vector GL') canvas.dataset.renderer = 'Vector GL'
       vector(race, p, course, camera, t)
       return
     }
-    canvas.dataset.renderer = 'Detail GL'
+    if (canvas.dataset.renderer !== 'Detail GL') canvas.dataset.renderer = 'Detail GL'
     sky.update(
       camera,
       menu,
@@ -252,7 +252,7 @@ export async function createWorld(canvas) {
       e.s < p.s + 300 &&
       !(race.online && Math.abs(e.s - p.s) < 5 && Math.abs(e.x - p.x) < 4)
     if (race.rule === 'team' || race.rule === 'squad' || race.pursuit) {
-      if (lastTeam !== race.enemies)
+      if (!race.clip && lastTeam !== race.enemies)
         race.enemies.forEach((e, i) =>
           ships[i + 1]?.paint(race.pursuit ? (i === 0 ? 4 : 0) : e.team === 0 ? 1 : 2)
         )

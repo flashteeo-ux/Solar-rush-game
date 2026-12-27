@@ -56,17 +56,35 @@ async function api(payload, link) {
   if (result.start) result.at = sent + (performance.now() - sent) / 2 + result.start - result.now
   return result
 }
+const teamName = (t) => (t ? 'Cyan' : 'Gold')
+function scoreText(room) {
+  const [a, b] = room.totals
+  return (
+    'Gold ' +
+    a +
+    ' · Cyan ' +
+    b +
+    (room.players.some((r) => !r.finish && !r.stale)
+      ? ' · Zwischenstand'
+      : a === b
+        ? ' · Remis'
+        : ' · Sieg für ' + teamName(b > a))
+  )
+}
 function scoreRows(rows, id) {
   let place = 1
   return rows
     .map((r, i) => {
       if (i && rows[i - 1].ms !== r.ms) place = i + 1
-      return `<div class="net-row ${r.id === id ? 'mine' : ''}"><i>${place}</i><strong>${callsign(r.id)}${r.id === id ? ' · Du' : ''}</strong><span>${hulls[r.kit]}</span><b>${ms(r.ms)}</b></div>`
+      return `<div class="net-row ${r.id === id ? 'mine' : ''}"><i>${place}</i><strong>${r.team === undefined ? '' : teamName(r.team) + ' · '}${callsign(r.id)}${r.id === id ? ' · Du' : ''}</strong><span>${hulls[r.kit]}</span><b>${ms(r.ms)}</b></div>`
     })
     .join('')
 }
 export function onlineHub(profile, launch, stop) {
-  const link = raceLink()
+  const link = raceLink((p) => {
+    if (game?.combat && !finished && p.tick > ack && p.tick > (game.combat.preview?.tick || 0))
+      game.combat.preview = p
+  })
   let invitation = new URL(location.href).searchParams.get('room')
   let serial = 0,
     timer,
@@ -152,6 +170,8 @@ export function onlineHub(profile, launch, stop) {
  <p><b>E · Rakete</b> trifft den nächsten Gleiter vor oder neben dir. Turbofelder liefern Munition.</p>
  <p><b>Q · Schild</b> schützt 1,2 Sekunden. Bei Alarm kurz vor dem Einschlag ausweichen oder den Schild zünden. Auf dem Handy die Symbole antippen.</p>
  ${action('rocketPrivate', 'Privater Raum für Freunde', true)}
+ ${action('rocketSquad', 'Teamkampf · 4 gegen 4')}
+ <p>Privates Teamrennen mit KI. Die Plätze bringen 8 bis 1 Punkt, jeder Treffer zwei. Verbündete bleiben verschont.</p>
  ${action('rocketOpen', 'Offener Raketenraum')}
  ${action('menu', 'Online-Menü')}
  `,
@@ -247,7 +267,11 @@ export function onlineHub(profile, launch, stop) {
     <p>${room.host ? 'Teile den Code mit bis zu sieben weiteren Piloten.' : 'Der Gastgeber startet das Rennen.'} ${room.rockets ? 'Raketenrennen · E feuert, Q schützt. Keine Ranglistenpunkte.' : 'Das Rennen läuft ohne Kontakt und ohne Pause.'}</p>
     ${room.host ? '<label class="net-fill"><input type="checkbox" id="fillBots" checked> Freie Plätze mit KI auffüllen <b id="botCount"></b></label>' + action('go', 'Rennen starten', true) : ''}
     ${action('refresh', 'Raum verlassen')}`,
-      room.rockets ? 'Raketenrennen · Spezialmodus' : 'Startaufstellung'
+      room.squad
+        ? 'Gold gegen Cyan · 4 gegen 4'
+        : room.rockets
+          ? 'Raketenrennen · Spezialmodus'
+          : 'Startaufstellung'
     )
   }
 
@@ -260,9 +284,17 @@ export function onlineHub(profile, launch, stop) {
       if (room.spectator) return spectate()
       link.connect()
       game = launch(room)
+      game.player.team = room.players.find((p) => p.id === room.id)?.team
       game.enemies = room.players
         .filter((p) => p.id !== room.id)
-        .map((r) => ({ ...game.player, ...r.p, id: r.id, name: callsign(r.id), kit: r.kit }))
+        .map((r) => ({
+          ...game.player,
+          ...r.p,
+          team: r.team,
+          id: r.id,
+          name: callsign(r.id),
+          kit: r.kit
+        }))
       game.field = [game.player, ...game.enemies]
       sync()
       return
@@ -278,6 +310,7 @@ export function onlineHub(profile, launch, stop) {
           '<div class="net-row ' +
           (r.id === room.id ? 'mine' : '') +
           '"><strong>' +
+          (room.squad ? 'Team ' + teamName(r.team) + ' · ' : '') +
           callsign(r.id) +
           (r.id === room.id ? ' · Du' : '') +
           '</strong><b>' +
@@ -287,6 +320,10 @@ export function onlineHub(profile, launch, stop) {
       .join('')
     if (room.host && !room.quick) {
       const fill = $('#fillBots')
+      if (room.squad) {
+        fill.checked = true
+        fill.disabled = true
+      }
       if (room.clan) {
         fill.checked = false
         fill.disabled = true
@@ -347,6 +384,7 @@ export function onlineHub(profile, launch, stop) {
         if (serial !== generation) return
         lastGood = performance.now()
         room.players = data.players
+        room.totals = data.totals
         const followed = room.players.find((p) => p.id === target.id)
         if (!followed || followed.stale || followed.finish) {
           const next = room.players.find((p) => !p.stale && !p.finish && p.p && !p.p.cloak)
@@ -364,6 +402,7 @@ export function onlineHub(profile, launch, stop) {
         }
         for (const [i, r] of game.field.entries()) {
           const row = room.players.find((p) => p.id === (i ? r.id : target.id))
+          r.team = row?.team
           r.out = !row || row.stale
           if (row?.p) {
             r.target = row.p
@@ -375,7 +414,7 @@ export function onlineHub(profile, launch, stop) {
           finished = true
           stop(true)
           panel(
-            'Endstand',
+            room.squad ? scoreText(room) : 'Endstand',
             scoreRows(
               room.players
                 .filter((p) => p.finish)
@@ -450,7 +489,7 @@ export function onlineHub(profile, launch, stop) {
     if (pending === 'sync' && op === 'go') serial++
     else if (pending) return
     const series = op === 'series' || op === 'rocketSeries'
-    const rockets = ['rocketPrivate', 'rocketOpen', 'rocketSeries'].includes(op)
+    const rockets = ['rocketPrivate', 'rocketOpen', 'rocketSeries', 'rocketSquad'].includes(op)
     const byCode = /^[A-Z2-9]{6}$/.test(op)
     const code = byCode
       ? op
@@ -467,6 +506,7 @@ export function onlineHub(profile, launch, stop) {
     try {
       const data = await api({
         rockets,
+        squad: op === 'rocketSquad',
         clanRace: op === 'clanRoom',
         club: op === 'clanRoom' || op === 'join' || byCode ? clubKey() : undefined,
         fill: op === 'go' ? $('#fillBots').checked : undefined,
@@ -566,6 +606,17 @@ export function onlineHub(profile, launch, stop) {
         tracks[v].name + (room.rockets ? ' · Raketenrennen' : ' · Online')
       )
     }
+    if (room.squad) {
+      $('#cupStandings').textContent = scoreText(room)
+      const team = game.player.team
+      if (!game.teamSettled && room.players.every((p) => p.finish || p.stale)) {
+        game.teamSettled = true
+        if (room.totals[team] > room.totals[1 - team]) {
+          profile.logbook.wins++
+          save(profile)
+        }
+      }
+    }
     $('#finishes').innerHTML = scoreRows(rows, room.id)
     if (room.rockets) {
       const own = room.players.find((p) => p.id === room.id)?.arsenal
@@ -612,6 +663,7 @@ export function onlineHub(profile, launch, stop) {
         {
           code: room.code,
           op: inputs.length ? 'drive' : 'sync',
+          preview: room.rockets ? 1 : undefined,
           compact: 2,
           look: ack === 0 ? encodeLook(profile, paints) : undefined,
           airframe: ack === 0 ? (profile.workshop.enabled ? profile.workshop.airframe : 0) : undefined,
@@ -645,6 +697,7 @@ export function onlineHub(profile, launch, stop) {
       if (!finished) scheduleDrive()
       return
     }
+    room.totals = data.totals
     ack = me.tick
     lastGood = performance.now()
     // Even a newer own acknowledgement may contain an older rival snapshot.

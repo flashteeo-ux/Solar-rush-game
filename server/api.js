@@ -1,11 +1,12 @@
+import { sides, teamTotals } from './squads.js'
 import { validLook } from '../src/finish-code.js'
 import { modules } from '../src/modules.js'
 import { packId, fillGrid } from './bots.js'
 import { packMarks, restoreMarks } from '../src/netstate.js'
 import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
-// rooms.listed: 0 private, 1 open, 2/5/6 skill queues, 3/4 rockets, 7 clan.
-const armedRoom = (room) => room.listed === 3 || room.listed === 4
+// rooms.listed: 0 private, 1 open, 2/5/6 skill queues, 3/4 rockets, 7 clan, 8 private rocket teams.
+const armedRoom = (room) => room.listed === 3 || room.listed === 4 || room.listed === 8
 import { models } from '../src/airframes.js'
 import { Race, STEP } from '../src/race.js'
 import { tracks, makeCourse } from '../src/course.js'
@@ -101,23 +102,39 @@ function advance(room, me, b, now, others) {
 // A WebSocket is bound to one room and one pilot. Between snapshots we can
 // calculate the next input batch locally, then write and refresh all eight
 // positions in ONE transaction. The CAS validates the complete predecessor,
-// including the arsenal. No predicted state is ever returned to a client.
+// including the arsenal. Only the final database response can acknowledge inputs.
 // HTTP fallback and out-of-order writes simply return the winning DB state.
 const gridSQL = `SELECT code,host,listed,track,start,id,kit,stamp,tick,finish,sim
     FROM rooms JOIN racers ON code=room WHERE code=? AND expires>? ORDER BY id`
-async function socketBatch(cache, db, b, id, now, query) {
+// Early visual feedback only. Never send scores, damage or a finish here.
+function previewWeapons(report, change) {
+  const a = change?.state.arsenal
+  if (!report || !a || change.finish) return
+  const { shieldEnd, ready, recharge, ammo } = a
+  report({
+    tick: change.tick,
+    shieldEnd,
+    ready,
+    recharge,
+    ammo,
+    shots: a.shots.filter((s) => s.end > change.tick)
+  })
+}
+async function socketBatch(cache, db, b, id, now, query, report) {
   if (!cache.rows || cache.id !== id || cache.code !== b.code || now - cache.read > 425) return null
   const me = cache.tail
   const room = cache.rows[0]
-  if (me.finish || b.from > me.tick || now < room.start || now - me.stamp > 1000) return null
-  const change = advance(room, { ...me }, b, now, opponents(cache.rows, id, now))
+  if (!me.stamp || me.finish || b.from > me.tick || now < room.start || now - me.stamp > 1000)
+    return null
+  const change = advance(room, { ...me }, b, now, opponents(cache.rows, id, now, room.listed === 8))
   if (!change) return null
+  previewWeapons(report, change)
   const next = { ...me, stamp: now, tick: change.tick, finish: change.finish, sim: change.sim }
   cache.tail = next
   try {
     const [write, grid] = await db.batch([
       query(
-        `UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0 AND sim IS ?
+        `UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0 AND stamp>0 AND sim IS ?
  AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=? AND expires>?)`,
         now,
         next.tick,
@@ -141,7 +158,12 @@ async function socketBatch(cache, db, b, id, now, query) {
   }
 }
 function rememberGrid(cache, rows, id, code, now) {
-  if (!rows.length || !armedRoom(rows[0]) || rows.some((r) => r.id === packId) || cache.read > now)
+  if (
+    !rows.length ||
+    !armedRoom(rows[0]) ||
+    rows.some((r) => r.id === packId || r.bot) ||
+    cache.read > now
+  )
     return
   const current = rows.find((r) => r.id === id)
   if (!current) return
@@ -153,7 +175,7 @@ function rememberGrid(cache, rows, id, code, now) {
   cache.read = now
 }
 
-export async function raceApi(db, b, now = Date.now(), socketCache = null) {
+export async function raceApi(db, b, now = Date.now(), socketCache = null, report = null) {
   check(b && typeof b === 'object')
   const { op, track, kit } = b
   let code = b.code
@@ -258,6 +280,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   if (['create', 'trial', 'join', 'quick'].includes(op)) check([0, 1, 2].includes(kit))
   if (op === 'create' || op === 'trial') {
     const rockets = op === 'create' && b.rockets === true
+    const squad = rockets && b.squad === true && !b.listed && !b.series
     const clan = op === 'create' && b.clanRace === true && !b.listed && !rockets && !b.series
     const series = op === 'create' && b.series === true && !b.listed
     const active = await one('SELECT COUNT(*) n FROM rooms WHERE host=? AND expires>?', id, now)
@@ -271,7 +294,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
         c,
         id,
         track,
-        clan ? 7 : (rockets ? 3 : 0) + Number(!start && !!b.listed),
+        squad ? 8 : clan ? 7 : (rockets ? 3 : 0) + Number(!start && !!b.listed),
         start,
         now + 300000
       ),
@@ -282,6 +305,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
     return {
       id,
       rockets,
+      squad,
       clan,
       leg: series ? 1 : undefined,
       code: c,
@@ -289,7 +313,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
       start,
       host: true,
       now,
-      players: [{ id, kit, tick: 0, finish: 0 }]
+      players: [{ id, kit, tick: 0, finish: 0, team: squad ? 0 : undefined }]
     }
   }
   if (op === 'quick') {
@@ -359,7 +383,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   // One consistent room read per drive, including all targets. If a
   // concurrent retry wins the conditional write, re-read the committed state.
   const fast =
-    op === 'drive' && socketCache ? await socketBatch(socketCache, db, b, id, now, query) : null
+    op === 'drive' && socketCache ? await socketBatch(socketCache, db, b, id, now, query, report) : null
   let grid = fast
   if (op === 'drive' && !grid) grid = await many(gridSQL, code, now)
   if (fast) check(fast.length, 'Raum geschlossen oder abgelaufen.', 404)
@@ -367,6 +391,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
   const host = room.host === id
   const quick = [2, 5, 6].includes(room.listed)
+  const squad = room.listed === 8
   const clan = room.listed === 7
   if (op === 'watch') check(room.start > 0, 'Rennen noch nicht gestartet.', 409)
   const series =
@@ -444,7 +469,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
         id,
         code,
         room.track,
-        armedRoom(room) ? 3 : 0,
+        squad ? 8 : armedRoom(room) ? 3 : 0,
         now + 300000,
         code,
         id,
@@ -499,7 +524,9 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
     ])
     check(inserted.meta.changes === 1, 'Raum voll, schon gestartet oder du bist bereits dabei.', 409)
   } else if (op === 'leave') {
-    if (host && !room.start) await query('DELETE FROM rooms WHERE code=? AND start=0', code).run()
+    if (squad && room.start)
+      await query('UPDATE racers SET stamp=0 WHERE room=? AND id=? AND finish=0', code, id).run()
+    else if (host && !room.start) await query('DELETE FROM rooms WHERE code=? AND start=0', code).run()
     else await query('DELETE FROM racers WHERE room=? AND id=? AND finish=0', code, id).run()
     return { left: true }
   } else if (op === 'go') {
@@ -517,7 +544,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
       )
     check(host && !room.start && !quick, 'Nur der Gastgeber kann starten.')
     const next = now + 5000
-    const fill = !clan && b.fill !== false
+    const fill = squad || (!clan && b.fill !== false)
     const updated = await db.batch([
       query(
         'DELETE FROM racers WHERE room=? AND stamp<? AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=0)',
@@ -561,15 +588,18 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   } else if (op === 'drive') {
     const me = grid.find((r) => r.id === id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
+    if (squad) check(me.stamp !== 0, 'Rennen verlassen.', 403)
     if (room.start && now >= room.start && grid.some((r) => r.id === packId))
       grid = await fillGrid(grid, room, now, armedRoom(room), query, db)
-    const others = armedRoom(room) ? opponents(grid, id, now) : null
+    const others = armedRoom(room) ? opponents(grid, id, now, squad) : null
     const change = advance(room, me, b, now, others)
+    previewWeapons(report, change)
     if (change) {
       const { tick, finish, sim } = change
       const batch = [
         query(
-          'UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0',
+          'UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0' +
+            (squad ? ' AND stamp>0' : ''),
           now,
           tick,
           sim,
@@ -651,6 +681,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   const rockets = armedRoom(room)
   if (room.start && rows.some((r) => r.id === packId))
     rows = await fillGrid(rows, room, now, rockets, query, db)
+  const teams = squad ? sides(rows) : null
   const lean = b.compact === 2 || op === 'watch'
   const compact = rockets && (lean || b.compact === 1)
   let snapshot
@@ -702,12 +733,13 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
         p = { s, x, v, vx, roll, impact, boost, finish, cloak, phase, airframe, look }
       }
       return {
+        team: teams?.get(row.id),
         id: row.id,
         bot: row.bot || undefined,
         kit,
         tick,
         finish,
-        stale: !finish && now - stamp > 10000,
+        stale: !finish && ((squad && stamp === 0) || now - stamp > 10000),
         p,
         arsenal: a
       }
@@ -715,6 +747,8 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null) {
   return {
     id,
     rockets,
+    squad,
+    totals: squad ? teamTotals(rows) : undefined,
     snapshot,
     batched: socketCache ? !!fast : undefined,
     code,

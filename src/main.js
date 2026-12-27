@@ -6,7 +6,8 @@ import { freeFlight, compass } from './free.js'
 import { capture, playback } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
 import './storm.css'
-let reelStart = null
+let reelStart = null,
+  stoppedAt = null
 import { available, stages, total, target, finishFlux } from './flux.js'
 import { fluxMenu, fluxFinish, fluxHud } from './flux-view.js'
 import { openClub } from './club.js'
@@ -81,8 +82,6 @@ function launchOnline(room) {
   game.online = room
   game.spectator = room.spectator
   game.armed = !!room.rockets
-  game.autoView = profile.quality === 0
-  game.vector = profile.quality === 2
   game.chassis = profile.chassis
   game.wide = profile.wide
   audio.setTrack(game.track.theme, game.track.world)
@@ -102,7 +101,8 @@ let time = 0,
   turbo = 0,
   rotation = 0,
   preview = profile.paint
-let lastHud = 0,
+let lastInput = 0,
+  lastHud = 0,
   lastFrame = 0,
   carry = 0,
   lastPaint = 0,
@@ -187,6 +187,7 @@ function setMode(next) {
   lastPaint = 0
 }
 function home() {
+  game.autoView = game.vector = false
   overlay = ''
   closeDialog()
   rotation = 0
@@ -229,6 +230,7 @@ function start(skip = false) {
   rotation = 0
   turbo = 0
   game.reset()
+  configureView()
   $('#hud').classList.toggle(
     'simple',
     !(
@@ -312,6 +314,7 @@ function start(skip = false) {
       'Flux · ' + target(game.fluxStage) + ' Ringe · 3 in Folge für Extraschub'
   if (game.rule === 'squad') controls.notice.textContent = 'Team Gold · E Rakete · Q Schild'
   if (game.rule === 'extreme') controls.notice.textContent = 'Gold + Turbo · Überfliege Hindernisse'
+  if (game.online?.squad) controls.notice.textContent = 'Gold gegen Cyan · 4 gegen 4'
   if (game.free) controls.notice.textContent = 'Lenken · Turbo steigt · Bremse sinkt'
   controls.notice.className = 'goal'
   controls.count.textContent = ''
@@ -595,6 +598,49 @@ function garage(paint) {
     paint
   )
 }
+function configureView() {
+  const supported =
+    !!game.online ||
+    (!game.solo &&
+      !game.free &&
+      !game.apex &&
+      !game.flux &&
+      !game.twin &&
+      !game.chase &&
+      !game.custom &&
+      ['classic', 'squad', 'royale', 'elimination', 'boss', 'team'].includes(game.rule))
+  game.autoView = supported && profile.quality === 0
+  game.vector = supported && profile.quality === 2
+  meterStart = framesShown = 0
+  $('#telemetry').hidden = !profile.telemetry
+}
+let meterStart = 0,
+  framesShown = 0
+function meter(now) {
+  if (!profile.telemetry || mode !== 'race') {
+    meterStart = 0
+    return
+  }
+  if (!meterStart) {
+    meterStart = now
+    framesShown = 0
+    return
+  }
+  framesShown++
+  if (now - meterStart < 600) return
+  const canvas = $('#game')
+  const fps = Math.round((1000 * framesShown) / (now - meterStart))
+  $('#telemetry').textContent = [
+    fps + ' FPS',
+    innerWidth > 680 ? canvas.dataset.renderer : '',
+    innerWidth > 680 ? canvas.width + '×' + canvas.height : '',
+    game.online && game.ping ? game.ping + ' ms' : ''
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  framesShown = 0
+  meterStart = now
+}
 function changeResolution() {
   scale = profile.quality === 3 ? 1.24 : profile.quality === 2 ? 0.64 : 1
   slow = fastTime = 0
@@ -641,7 +687,16 @@ function action(name, id) {
     return abilities(slot)
   }
   if (reelStart !== null) {
+    if (name === 'pauseReel') {
+      if (stoppedAt === null) stoppedAt = performance.now() - reelStart
+      else {
+        reelStart = performance.now() - stoppedAt
+        stoppedAt = null
+      }
+      $('#review button').textContent = stoppedAt === null ? 'Pause' : 'Weiter'
+    }
     if (['back', 'exitReel'].includes(name)) {
+      $('#review').remove()
       reelStart = null
       $('#reelExit').remove()
       $('#modal').hidden = false
@@ -811,12 +866,19 @@ function action(name, id) {
     return
   }
   if (name === 'reel' && mode === 'finish' && game.reel?.length) {
-    reelStart = lastFrame
+    stoppedAt = null
+    reelStart = performance.now()
     $('#modal').hidden = true
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>'
+      '<div id="review"><button data-do="pauseReel">Pause</button><input type="range" min="0" step="1" value="0" aria-label="Zeit im Rennen"><output></output></div><button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>'
     )
+    const seek = $('#review input')
+    seek.max = Math.floor((game.reel.at(-1).time - game.reel[0].time) * 1000)
+    seek.oninput = () => {
+      if (stoppedAt !== null) stoppedAt = +seek.value
+      else reelStart = performance.now() - Number(seek.value)
+    }
     $('#reelExit').focus()
     return
   }
@@ -839,7 +901,7 @@ function action(name, id) {
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 10.0 · Saison'
+      'Solar Rush 10.1 · Saison'
     )
     return
   }
@@ -1016,10 +1078,13 @@ function action(name, id) {
       profile.solo = !profile.solo
       selectTrack(profile.index)
     }
+    if (name === 'telemetry') profile.telemetry = !profile.telemetry
     if (name === 'quality') {
       profile.quality = [1, 3, 0, 2][profile.quality]
       changeResolution()
+      if (mode === 'pause') configureView()
     }
+    $('#telemetry').hidden = !profile.telemetry
     save(profile)
     settings()
     $('[data-do=' + name + ']')?.focus({ preventScroll: true })
@@ -1180,7 +1245,15 @@ function hud() {
       ? rival.name + ' im Ziel'
       : rival.name + ' · ' + (gap > 0 ? '+' : '') + gap + ' m'
   }
-  if (game.online)
+  if (game.online?.squad) {
+    const side = game.player.team || 0
+    $('#lapInfo').textContent =
+      (side ? 'Cyan ' : 'Gold ') +
+      game.online.totals[side] +
+      ' : ' +
+      game.online.totals[1 - side] +
+      (side ? ' Gold' : ' Cyan')
+  } else if (game.online)
     $('#lapInfo').textContent = game.spectator
       ? 'Zuschauer · ' + game.track.name
       : (game.transport || 'Online') +
@@ -1198,7 +1271,7 @@ function hud() {
     for (const [i, pilot] of game.field.entries()) {
       const dot = $('#radar').children[i]
       dot.style.visibility = i && pilot.cloak ? 'hidden' : ''
-      if ((game.rule === 'team' || game.rule === 'squad') && i > 0)
+      if ((game.rule === 'team' || game.rule === 'squad' || game.online?.squad) && i > 0)
         dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
@@ -1243,7 +1316,14 @@ function hud() {
 function frame(now, simulationOnly = false) {
   now = Math.max(lastFrame, now)
   if (reelStart !== null) {
-    const clip = playback(game, (now - reelStart) / 1000)
+    const elapsed = stoppedAt ?? Math.max(0, now - reelStart)
+    const clip = playback(game, elapsed / 1000)
+    if (clip) {
+      const seek = $('#review input')
+      seek.value = elapsed
+      const seconds = (ms) => (ms / 1000).toFixed(1).replace('.', ',')
+      $('#review output').textContent = seconds(elapsed) + ' / ' + seconds(seek.max) + ' s'
+    }
     if (clip) {
       world.render(clip, clip.time, 0, false, 0, clip.player.boost ? 1 : 0)
       requestAnimationFrame(frame)
@@ -1252,6 +1332,9 @@ function frame(now, simulationOnly = false) {
     action('exitReel')
   }
   const cmd = input.read()
+  const triggered = (cmd.fire ? 1 : 0) | (cmd.shield ? 2 : 0) | (cmd.module ? 4 : 0)
+  if (triggered & ~lastInput) lastHud = -Infinity
+  lastInput = triggered
   if (cmd.module) cmd.module = profile.loadout[cmd.module - 1]
   const dt = lastFrame ? clamp((now - lastFrame) * 0.001, 0, 0.18) : 0
   lastFrame = now
@@ -1320,6 +1403,7 @@ function frame(now, simulationOnly = false) {
     }
   }
   if (simulationOnly) return
+  meter(now)
   // The clock still uses simulation time. Group DOM updates between paints.
   if (driving() && (!game.vector || now - lastHud >= 62)) {
     hud()

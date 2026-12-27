@@ -1,7 +1,7 @@
-Solar Rush 10.0 · Horizon
+Solar Rush 10.1 · Horizon
 
 Einzelspieler direkt im Browser
-Öffne Solar-Rush-10.html mit WebGL 2. Dafür brauchst du kein Internet.
+Öffne Solar-Rush-10.1.html mit WebGL 2. Dafür brauchst du kein Internet.
 
 Komplettes Spiel mit lokalem Server
 Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows
@@ -16,6 +16,8 @@ Die Verbindung nutzt unverschlüsseltes HTTP. Keine Ports ins Internet freigeben
 Öffnet alle dieselbe angezeigte Netzwerkadresse. Ein Spieler erstellt einen
 Raum unter Online. Die anderen treten mit dem sechsstelligen Raumcode bei.
 Für Raketen wählt Raketenrennen > Online mit Freunden. E feuert, Q schützt.
+Im Teamkampf 4 gegen 4 werden freie Plätze mit KI aufgefüllt.
+Unter Einstellungen kannst du FPS und Ping einblenden.
 
 Fortschritt mitnehmen
 Apex Club > Spielstand als Datei > Exportieren bzw. Importieren.

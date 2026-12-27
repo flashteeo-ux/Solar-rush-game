@@ -42,8 +42,9 @@ export function logFinish(p, g, date = today()) {
   g.logged = true
   const b = (p.logbook = logbook(p.logbook, date))
   const id = p.workshop.enabled ? p.workshop.airframe : 0
-  const win =
-    g.rule === 'squad' || g.rule === 'team'
+  const win = g.online?.squad
+    ? false
+    : g.rule === 'squad' || g.rule === 'team'
       ? g.modeWon
       : (!g.solo || g.online?.players.length > 1) && g.position === 1
   const distance = Math.floor(Math.min(g.track.length, g.player.s))

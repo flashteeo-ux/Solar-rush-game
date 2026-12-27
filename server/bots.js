@@ -1,3 +1,4 @@
+import { sides } from './squads.js'
 import { Race, STEP, lanes } from '../src/race.js'
 import { drive } from '../src/ai.js'
 import { arsenal, fight } from './rockets.js'
@@ -53,7 +54,12 @@ function simulate(room, pack, people, now, end, armed) {
     active: !r.finish,
     tick: pack.tick
   }))
-  const foes = armed ? targets.map((t) => [...humans, ...targets.filter((o) => o !== t)]) : []
+  const teams = room.listed === 8 ? sides([...people, ...bots]) : null
+  const foes = armed
+    ? targets.map((t) =>
+        [...humans, ...targets].filter((o) => o !== t && (!teams || teams.get(o.id) !== teams.get(t.id)))
+      )
+    : []
   const wall = Math.floor((now - room.start) * 0.12)
   for (let tick = pack.tick + 1; tick <= end; tick++) {
     race.time = tick / 120

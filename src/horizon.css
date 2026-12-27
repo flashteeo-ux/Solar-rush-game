@@ -145,3 +145,56 @@
     text-shadow: 0 2px 6px #08091f;
   }
 }
+body:not([data-mode='race']) #telemetry {
+  display: none;
+}
+#telemetry {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  top: calc(var(--pad) + clamp(68px, 12vmin, 164px));
+  left: var(--pad);
+  padding: 4px 6px;
+  color: #bbffff;
+  background: #091223e8;
+  border-radius: 5px;
+  white-space: nowrap;
+  font: 600 clamp(9px, 1.3vw, 12px) monospace;
+}
+#review {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  bottom: max(5%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 600px);
+  padding: 8px 12px;
+  background: #0d142bee;
+  border: 1px solid #63def371;
+  border-radius: 10px;
+  color: white;
+  font: 600 12px monospace;
+}
+#review input {
+  width: 100%;
+  min-width: 36px;
+  height: 32px;
+  accent-color: var(--ice);
+  cursor: pointer;
+  touch-action: none;
+}
+#review button {
+  min-width: 64px;
+  background: var(--ice);
+  border-radius: 5px;
+  padding: 10px 6px;
+  color: #10122a;
+  font-weight: 700;
+}
+#review output {
+  white-space: nowrap;
+}

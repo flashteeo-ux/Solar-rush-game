@@ -36,7 +36,13 @@ export function bindRaceSocket(socket, db) {
     let result,
       status = 200
     try {
-      result = await raceApi(db, body, started, cache)
+      const report =
+        body.preview === 1
+          ? (preview) => {
+              if (socket.readyState === 1) socket.send(JSON.stringify({ seq, preview }))
+            }
+          : null
+      result = await raceApi(db, body, started, cache, report)
     } catch (e) {
       status = e.status || 503
       result = { error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.' }

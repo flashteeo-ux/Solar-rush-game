@@ -29,9 +29,10 @@ function opponentState(r) {
   recent.set(r.id, { sim: r.sim, state })
   return state
 }
-export function opponents(rows, id, now) {
+export function opponents(rows, id, now, squad = false) {
+  const own = squad ? rows.findIndex((r) => r.id === id) % 2 : -1
   return rows
-    .filter((r) => r.id !== id && (r.sim || r.bot))
+    .filter((r, i) => i % 2 !== own && r.id !== id && (r.sim || r.bot))
     .map((r) => {
       const state = r.state ?? (r.state = opponentState(r))
       return {
