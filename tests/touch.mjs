@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
 import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 const browser = await chromium.launch({
   executablePath:
@@ -29,6 +30,10 @@ const snap = async (name) => {
 const state = async (mode) =>
   page.locator('body[data-mode="' + mode + '"]').waitFor({ state: 'attached' })
 try {
+  if (!process.env.URL)
+    await page.route('**/*', (r) =>
+      r.fulfill({ path: resolve(process.env.BUILD || 'dist', 'index.html'), contentType: 'text/html' })
+    )
   await page.goto(process.env.URL || 'http://127.0.0.1:4173/')
   await state('menu')
   await snap('mobile')
@@ -41,6 +46,7 @@ try {
   await tap('back')
   await tap('start')
   await state('race')
+  await page.waitForSelector('#lineGuide:visible')
   await snap('mobileRace')
   const touches = await page.evaluate(() =>
     ['right', 'boost'].map((k, id) => {
@@ -50,6 +56,12 @@ try {
   )
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches })
   assert.equal(await page.locator('.held').count(), 2)
+  const left = await page.locator('[data-hold=left]').boundingBox()
+  touches[0].x = left.x + left.width / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches })
+  await page.waitForSelector('[data-hold=left].held')
+  assert.equal(await page.locator('[data-hold=boost].held').count(), 1)
+  assert.equal(await page.locator('[data-hold=right].held').count(), 0)
   await page.waitForTimeout(320)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.equal(await page.locator('.held').count(), 0)
@@ -62,7 +74,19 @@ try {
   await snap('landscape')
   await tap('start')
   await state('race')
+  await page.waitForSelector('#lineGuide:visible')
   await snap('landscapeRace')
+  await tap('pause')
+  await tap('settings')
+  await tap('guidance')
+  assert.equal(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('solar-rush-profile-1')).guidance),
+    false
+  )
+  await tap('back')
+  await tap('resume')
+  await state('race')
+  await page.waitForSelector('#lineGuide[hidden]', { state: 'attached' })
   assert.deepEqual(errors, [])
   console.log('Two-finger touch, pause, track switch, landscape and portrait passed.')
 } finally {

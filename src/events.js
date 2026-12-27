@@ -120,7 +120,7 @@ export function modeScreen(profile) {
         .join('') +
       '</div><p>Im Teamrennen, Eliminator und Duell verdienst du Turbo durch kontrollierte Drifts.</p>',
     true,
-    '10.3 · ' + tracks[profile.index].name
+    '10.4 · ' + tracks[profile.index].name
   )
   const tabsUI = document.querySelectorAll('.modeTabs button')
   for (const el of tabsUI)

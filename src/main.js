@@ -46,6 +46,8 @@ import './season.css'
 import './infinity.css'
 import './launch.css'
 import './horizon.css'
+import { paintGuide } from './guide.js'
+import './guide.css'
 import { initCombat, tickCombat } from './combat.js'
 import { combatHud, combatBrief, skills } from './infinity.js'
 import { Race, STEP, clamp } from './race.js'
@@ -335,6 +337,7 @@ function pause(automatic = false) {
       closeDialog()
       return
     }
+    input.reset()
     overlay = 'retire'
     dialog(
       'Aussteigen?',
@@ -944,7 +947,7 @@ function action(name, id) {
     <button class="strip primary" data-do="stormStart">Start · ${tracks[profile.index].name}</button>
     <button class="strip" data-do="atlas">Strecke wählen</button>`,
       true,
-      'Solar Rush 10.3 · Saison'
+      'Solar Rush 10.4 · Saison'
     )
     return
   }
@@ -1121,6 +1124,7 @@ function action(name, id) {
       profile.solo = !profile.solo
       selectTrack(profile.index)
     }
+    if (name === 'guidance') profile.guidance = !profile.guidance
     if (name === 'telemetry') profile.telemetry = !profile.telemetry
     if (name === 'quality') {
       profile.quality = [1, 3, 0, 2][profile.quality]
@@ -1247,9 +1251,10 @@ function bind() {
   document.addEventListener('visibilitychange', () => {
     lastFrame = 0
     if (document.hidden) {
+      input.reset()
       pause(true)
       audio.ctx?.suspend().catch(() => {})
-    }
+    } else if (audio.ctx && !profile.mute) audio.unlock()
   })
   addEventListener('pagehide', (e) => {
     if (!e.persisted) audio.dispose()
@@ -1264,8 +1269,15 @@ function bind() {
 }
 function hud() {
   const pilotState = game.player
+  paintGuide(controls.guide, game, profile.guidance && mode === 'race' && game.time >= 0.65)
+  const syncing = !!(
+    game.online &&
+    !game.spectator &&
+    (game.reconnecting || (game.lastSync && performance.now() - game.lastSync > 1600))
+  )
+  controls.lap.classList.toggle('unstable', syncing)
   for (let i = 0; i < 3; i++) {
-    const b = $('#modules').children[i]
+    const b = controls.modules[i]
     const id = profile.loadout[i]
     if (b.dataset.power !== String(id)) {
       b.dataset.power = id
@@ -1322,8 +1334,8 @@ function hud() {
       ' : ' +
       game.online.totals[1 - side] +
       (side ? ' Gold' : ' Cyan')
-  } else if (game.online)
-    $('#lapInfo').textContent = game.spectator
+  } else if (game.online && (!game.armed || game.spectator))
+    controls.lap.textContent = game.spectator
       ? 'Zuschauer · ' + game.track.name
       : (game.transport || 'Online') +
         ' · ' +
@@ -1336,10 +1348,11 @@ function hud() {
     const dots = $('#radar').children
     for (let i = 0; i < dots.length; i++) dots[i].hidden = i >= game.field.length
   }
+  if (syncing) controls.lap.textContent = 'Verbinde erneut …'
   if (!game.solo || game.online)
     for (const [i, pilot] of game.field.entries()) {
-      const dot = $('#radar').children[i]
-      dot.style.visibility = i && pilot.cloak ? 'hidden' : ''
+      const dot = controls.dots[i]
+      dot.style.visibility = i && (pilot.cloak || pilot.out) ? 'hidden' : ''
       if ((game.rule === 'team' || game.rule === 'squad' || game.online?.squad) && i > 0)
         dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
@@ -1474,7 +1487,7 @@ function frame(now, simulationOnly = false) {
   if (simulationOnly) return
   meter(now)
   // The clock still uses simulation time. Group DOM updates between paints.
-  if (driving() && (!game.vector || now - lastHud >= 62)) {
+  if (driving() && now - lastHud >= (game.vector ? 45 : 30)) {
     hud()
     lastHud = now
   }
@@ -1497,6 +1510,10 @@ async function boot() {
     }[name]
     controls[name] = $(selector || '#' + name)
   }
+  controls.guide = $('#lineGuide')
+  controls.lap = $('#lapInfo')
+  controls.dots = $('#radar').children
+  controls.modules = $('#modules').children
   world = await createWorld($('#game'))
   bind()
   sound()

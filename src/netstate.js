@@ -48,6 +48,11 @@ export class DriveWindow {
       Math.min(650, this.rtt / this.capacity())
     )
   }
+  deadline() {
+    // Allow a generous first sample, then detect silent links sooner on
+    // steady low-latency networks. Leave extra time for jitter.
+    return this.samples < 6 ? 1300 : Math.min(2500, Math.max(520, 3 * this.rtt + 4 * this.spread))
+  }
   send(now) {
     this.sent = now
     this.inflight++

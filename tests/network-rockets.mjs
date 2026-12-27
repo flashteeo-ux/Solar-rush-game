@@ -50,6 +50,29 @@ try {
     await page.addInitScript(() =>
       localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 0, quality: 2, mute: true }))
     )
+    if (process.env.DROP_TEST && !process.env.URL && !code)
+      await page.addInitScript(() => {
+        const Original = WebSocket
+        const stats = (window.recovery = { connections: 0, sends: 0, http: 0, recovered: false })
+        window.WebSocket = class extends Original {
+          constructor(...args) {
+            super(...args)
+            const attempt = ++stats.connections
+            this.addEventListener('message', (e) => {
+              if (attempt > 1 && JSON.parse(e.data).status === 200) stats.recovered = true
+            })
+          }
+          send(payload) {
+            if (++stats.sends === 7) return this.close()
+            super.send(payload)
+          }
+        }
+        const request = window.fetch
+        window.fetch = (...args) => {
+          if (args[0] === '/api/race' && JSON.parse(args[1].body).op === 'drive') stats.http++
+          return request(...args)
+        }
+      })
     if (process.env.LAG_TEST && !process.env.URL)
       await page.addInitScript(() => {
         window.WebSocket = undefined
@@ -160,6 +183,11 @@ try {
       assert(stats.count >= 0 && stats.count <= 5)
       assert(stats.reordered > 0)
     }
+  }
+  if (process.env.DROP_TEST && !process.env.URL) {
+    const recovery = await a.evaluate(() => window.recovery)
+    console.log('Forced disconnect', recovery)
+    assert.ok(recovery.recovered && recovery.http > 0)
   }
   if (eight) assert.equal(streams.size, 8)
   const order = await results(a)

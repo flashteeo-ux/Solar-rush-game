@@ -8,7 +8,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%231a1523'/%3E%3Cpath d='M8 9h10l10 15-10 15H8l10-15zm14 0h10l10 15-10 15H22l10-15z' fill='%23ffdf18'/%3E%3C/svg%3E"
     />
-    <title>Solar Rush 10.3 · Horizon</title>
+    <title>Solar Rush 10.4 · Horizon</title>
   </head>
   <body>
     <canvas id="game" aria-label="Solar Rush, 3D-Rennstrecke"></canvas>
@@ -87,6 +87,9 @@
       <div id="timing">
         <div id="time"></div>
         <div id="progress"><i></i></div>
+        <div id="lineGuide" aria-hidden="true" hidden>
+          <div><i></i><i></i><i></i></div><b></b>
+        </div>
       </div>
       <button class="sq" id="pause" data-do="pause" aria-label="Pause">
         <span data-i="pause"></span>

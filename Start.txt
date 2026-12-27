@@ -1,12 +1,18 @@
-Solar Rush 10.3 · Horizon
+Solar Rush 10.4 · Horizon
 
 Hangar > Autos > Fahrzeug antippen > Rennen starten
 Alle 10 Autos sind frei. Wische durch die Modelle oder nutze die Pfeiltasten
 und Enter. Mit dem Stern speicherst du Favoriten. Die Werkstatt merkt sich
 deine Gestaltung separat für jedes Modell im lokalen Browserprofil.
 
+Spurvorschau unter der Rennzeit
+Das weiße Dreieck zeigt deine Position. Rot gestreifte Felder markieren Sperren,
+türkise Pfeile Turbo und goldene Pfeile Energierouten. Du kannst die Vorschau
+unter Einstellungen ausschalten. Auf dem Handy kannst du zwischen den beiden
+Lenktasten hin und her wischen und gleichzeitig mit dem zweiten Daumen boosten.
+
 Einzelspieler direkt im Browser
-Öffne Solar-Rush-10.3.html mit WebGL 2. Dafür brauchst du kein Internet.
+Öffne Solar-Rush-10.4.html mit WebGL 2. Dafür brauchst du kein Internet.
 
 Komplettes Spiel mit lokalem Server
 Entpacke alle Dateien. Mit installiertem Node.js 24 starte unter Windows

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { raceApi } from '../server/api.js'
 import { openDB } from '../server/sqlite.js'
-import { raceLink } from '../src/link.js'
+import { raceLink, superseded } from '../src/link.js'
 import { validateProfile } from '../src/profile.js'
 import { medalRun, podium } from '../src/masters.js'
 import { Race, STEP, lanes } from '../src/race.js'
@@ -112,7 +112,9 @@ test('Socket matches reordered replies and releases pending inputs for HTTP fall
     b = link.send({})
   ws.onmessage({ data: JSON.stringify({ seq: 2, status: 200 }) })
   assert.equal((await b).seq, 2)
+  const c = link.send({})
   ws.onerror()
-  assert.equal(await a, null)
+  assert.equal(await a, superseded)
+  assert.equal(await c, null)
   assert.equal(link.ready, false)
 })

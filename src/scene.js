@@ -78,6 +78,7 @@ export async function createWorld(canvas) {
     quality = 1
   function resize(scale = quality) {
     parked = null
+    late = previousPaint = anchor = vectorFrames = 0
     quality = scale
     const w = canvas.clientWidth || innerWidth,
       h = canvas.clientHeight || innerHeight
@@ -138,16 +139,22 @@ export async function createWorld(canvas) {
     lastPreview = t
     if (race.autoView && !race.photo) {
       const now = performance.now()
-      if (previousPaint) late = Math.max(0, late + (now - previousPaint > 23 ? 1 : -0.25))
+      // A pause, tab switch or one-off shader compile is not a slow device.
+      const elapsed = now - previousPaint
+      if (!previousPaint || elapsed > 300) {
+        late = vectorFrames = anchor = 0
+      } else late = Math.max(0, late + (elapsed > 23 ? 1 : -0.5))
       previousPaint = now
       // Stay on the economical view for the remainder of this race only.
-      if (race.vector || software || late >= 10) {
+      // Give adaptive resolution a chance before dropping scene detail.
+      if (race.vector || software || (late >= 12 && (quality <= 0.65 || elapsed > 75))) {
         race.vector = true
         if (quality > 0.67) resize(0.64)
         if (!anchor) anchor = now
-        if (++vectorFrames >= 40) {
+        else if (++vectorFrames >= 60) {
           const avg = (now - anchor) / vectorFrames
-          if (avg > 17.6 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
+          if (avg > 18.2 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
+          else if (avg < 16.95 && quality < 0.64 && late < 1) resize(Math.min(0.64, quality + 0.04))
           vectorFrames = 0
           anchor = now
         }

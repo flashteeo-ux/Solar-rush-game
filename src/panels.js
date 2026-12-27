@@ -78,6 +78,7 @@ export function settingsScreen(p, paused) {
       option('music', 'Musik', on(p.music && !p.mute)) +
       option('camera', 'Kamera', p.cockpit ? 'Cockpit' : p.wide ? 'Weit' : 'Nah') +
       option('quality', 'Grafik', ['Automatisch', 'Hoch', 'Performance', 'Ultra'][p.quality]) +
+      option('guidance', 'Spurvorschau', on(p.guidance)) +
       option('telemetry', 'FPS und Ping', on(p.telemetry)) +
       option('credits', 'Lizenzen', 'Ansehen') +
       action('back', 'Fertig', true)

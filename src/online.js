@@ -3,7 +3,7 @@ import { save } from './profile.js'
 import { encodeLook } from './finish-code.js'
 import { paints } from './ships.js'
 import { identity as clubKey } from './registration.js'
-import { raceLink } from './link.js'
+import { raceLink, superseded } from './link.js'
 import { invitePanel } from './club.js'
 import { DriveWindow, predictSeconds } from './netstate.js'
 import { previewCombat, reconcile, onlineEffects } from './netcombat.js'
@@ -37,9 +37,11 @@ function identity() {
   return key
 }
 
-async function api(payload, link) {
+async function api(payload, link, deadline) {
   const sent = performance.now()
-  const frame = link && payload.op === 'drive' ? await link.send({ ...payload, key: identity() }) : null
+  const frame =
+    link && payload.op === 'drive' ? await link.send({ ...payload, key: identity() }, deadline) : null
+  if (frame === superseded) return superseded
   if (frame) {
     if (frame.status !== 200) throw Object.assign(Error(frame.result.error), { status: frame.status })
     return frame.result
@@ -284,6 +286,7 @@ export function onlineHub(profile, launch, stop) {
       if (room.spectator) return spectate()
       link.connect()
       game = launch(room)
+      game.lastSync = lastGood
       game.player.team = room.players.find((p) => p.id === room.id)?.team
       game.enemies = room.players
         .filter((p) => p.id !== room.id)
@@ -670,8 +673,14 @@ export function onlineHub(profile, launch, stop) {
           from: ack,
           inputs
         },
-        channel
+        channel,
+        tracker.deadline()
       )
+      if (data === superseded) {
+        tracker.inflight--
+        if (generation === serial && !finished && !tracker.inflight) scheduleDrive()
+        return
+      }
     } catch (e) {
       if (generation !== serial) return
       tracker.inflight--
@@ -679,12 +688,17 @@ export function onlineHub(profile, launch, stop) {
       if ([403, 404, 410].includes(e.status) || performance.now() - lastGood > 10500) {
         clearTimeout(timer)
         if (finished) return
+        serial++
+        link.close()
         stop(true)
         panel(
           'Verbindung verloren',
           '<p>Das Rennen konnte nicht bestätigt werden.</p><button class="strip primary" data-do="home">Hauptmenü</button>'
         )
-      } else if (!tracker.inflight) later(sync, finished ? 1200 : 300)
+      } else if (!tracker.inflight) {
+        game.reconnecting = true
+        later(sync, finished ? 1200 : 300)
+      }
       return
     }
     if (generation !== serial) return
@@ -699,7 +713,8 @@ export function onlineHub(profile, launch, stop) {
     }
     room.totals = data.totals
     ack = me.tick
-    lastGood = performance.now()
+    game.reconnecting = false
+    lastGood = game.lastSync = performance.now()
     // Even a newer own acknowledgement may contain an older rival snapshot.
     const previous = room.players
     room.players = data.players.map((p, i) => {

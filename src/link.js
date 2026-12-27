@@ -1,33 +1,49 @@
-// Open during countdown. Never wait for a handshake on the simulation path.
-// A missing reply returns its overlapping, idempotent batch to HTTP.
+// Every drive batch starts at the last acknowledged tick. On a broken socket
+// only the newest overlapping batch needs HTTP. Explicit exits need no replay.
+export const superseded = Symbol('superseded')
 export function raceLink(onPreview) {
   let ws,
-    serial = 0
+    handshake,
+    serial = 0,
+    lastReply = 0
   let retryAt = 0,
     delay = 600,
     active = false
   const pending = new Map()
-  function close() {
-    active = false
+  function disconnect(retry) {
+    active = retry
+    clearTimeout(handshake)
     const prior = ws
     ws = null
     if (prior && prior.readyState < 2) prior.close()
-    for (const { done } of pending.values()) done(null)
+    for (const [seq, item] of pending) item.done(retry && seq === serial ? null : superseded)
     pending.clear()
   }
-  function connect() {
-    close()
-    active = true
-    if (!/^https?:$/.test(location.protocol) || !globalThis.WebSocket) return
+  function close() {
+    disconnect(false)
+    delay = 600
+  }
+  function fail() {
+    disconnect(true)
+    retryAt = performance.now() + delay
+    delay = Math.min(8000, delay * 2)
+  }
+  function open() {
+    if (!/^https?:$/.test(location.protocol) || !globalThis.WebSocket) {
+      active = false
+      return
+    }
     const url = new URL('/api/live', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     try {
       const socket = (ws = new WebSocket(url))
-      socket.onclose = socket.onerror = () => {
+      const lost = () => {
         if (ws === socket) fail()
       }
+      handshake = setTimeout(lost, 4200)
+      socket.onclose = socket.onerror = lost
       socket.onopen = () => {
-        delay = 600
+        if (ws === socket) clearTimeout(handshake)
       }
       socket.onmessage = (e) => {
         if (ws !== socket) return
@@ -39,6 +55,9 @@ export function raceLink(onPreview) {
             return
           }
           if (item) {
+            clearTimeout(handshake)
+            delay = 600
+            lastReply = Math.max(lastReply, frame.seq)
             pending.delete(frame.seq)
             item.done(frame)
           }
@@ -50,18 +69,23 @@ export function raceLink(onPreview) {
       fail()
     }
   }
-  function fail() {
+  function connect() {
     close()
     active = true
-    retryAt = performance.now() + delay
-    delay = Math.min(8000, delay * 2)
+    open()
   }
-  function send(body) {
-    if (active && !ws && performance.now() >= retryAt) connect()
+  function send(body, deadline = 1300) {
+    if (active && !ws && performance.now() >= retryAt) open()
     if (ws?.readyState !== 1 || ws.bufferedAmount > 32768) return null
     return new Promise((resolve) => {
       const seq = ++serial
-      const timeout = setTimeout(fail, 1300)
+      const timeout = setTimeout(() => {
+        // A lost old reply should not take down a healthy connection.
+        if (seq < lastReply) {
+          pending.delete(seq)
+          resolve(superseded)
+        } else fail()
+      }, deadline)
       pending.set(seq, {
         done: (frame) => {
           clearTimeout(timeout)

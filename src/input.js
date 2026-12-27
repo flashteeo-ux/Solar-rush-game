@@ -54,13 +54,36 @@ export function setupInput(action, isDriving) {
   document.addEventListener('focusout', clearFocus)
   document.addEventListener('pointerdown', clearFocus)
   window.addEventListener('keydown', (e) => {
-    if (!isDriving() || !keys[e.code] || e.metaKey || e.ctrlKey || e.altKey) return
+    if (
+      !isDriving() ||
+      e.target.closest?.('[role=dialog]') ||
+      !keys[e.code] ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey
+    )
+      return
     e.preventDefault()
     if (!e.repeat) taps.add(keys[e.code])
     pressed.add(e.code)
   })
   window.addEventListener('keyup', (e) => pressed.delete(e.code))
 
+  // Retarget a captured touch inside the same pair only. The other thumb
+  // can keep boosting, and sliding across weapons never fires a shot.
+  function slide(e) {
+    const button = pointers.get(e.pointerId)
+    if (!button || e.pointerType !== 'touch' || !button.closest('#driving')) return
+    const other = button.nextElementSibling || button.previousElementSibling
+    if (!other?.dataset.hold) return
+    const a = button.getBoundingClientRect()
+    const b = other.getBoundingClientRect()
+    const boundary = (a.left + a.right + b.left + b.right) / 4
+    if (b.left > a.left ? e.clientX <= boundary + 3 : e.clientX >= boundary - 3) return
+    release(e)
+    pointers.set(e.pointerId, other)
+    other.classList.add('held')
+  }
   function release(e) {
     const button = pointers.get(e.pointerId)
     if (!button) return
@@ -79,6 +102,7 @@ export function setupInput(action, isDriving) {
       pointers.set(e.pointerId, button)
       button.classList.add('held')
     })
+    button.addEventListener('pointermove', slide)
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       button.addEventListener(event, release)
     }
@@ -135,7 +159,7 @@ export function setupInput(action, isDriving) {
   }
 
   function read() {
-    const driving = isDriving()
+    const driving = isDriving() && document.getElementById('modal').hidden
     const input = { steer: 0, boost: false, brake: false }
     if (canPoll && !document.hidden) pollPad(input, driving)
     if (!driving) return input
@@ -143,11 +167,13 @@ export function setupInput(action, isDriving) {
     for (const key of pressed) held[keys[key]] = true
     for (const button of pointers.values()) held[button.dataset.hold] = true
     if (held.left || held.right) input.steer = Number(held.right) - Number(held.left)
+    else if (taps.has('left') || taps.has('right'))
+      input.steer = Number(taps.has('right')) - Number(taps.has('left'))
     for (let i = 1; i <= 3; i++) if (taps.has('mod' + i)) input.module = i
     if (held.fire || taps.has('fire')) input.fire = true
     if (held.shield || taps.has('shield')) input.shield = true
-    if (held.boost) input.boost = true
-    if (held.brake) input.brake = true
+    if (held.boost || (!held.brake && taps.has('boost'))) input.boost = true
+    if (held.brake || (!held.boost && taps.has('brake'))) input.brake = true
     return input
   }
   return { read, reset, consume: () => taps.clear() }

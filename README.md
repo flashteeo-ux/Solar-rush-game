@@ -1,8 +1,26 @@
-# Solar Rush 10.3 · Horizon
+# Solar Rush 10.4 · Horizon
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
-[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.3.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+[Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
+
+## Horizon 10.4 · Spurvorschau und stabilere Online-Rennen
+
+[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Mobile Rennansicht](docs/guide-104.png)
+
+Unter der Zeit erscheint vor der nächsten Sperre oder dem nächsten Turbofeld die **Spurvorschau**. Das weiße Dreieck zeigt deine Position. Gestreifte Felder markieren Sperren, türkise Pfeile zeigen Turbo und goldene Pfeile zeigen die Energieroute im Sturm- oder Extremrennen. Die Meterzahl gibt die verbleibende Strecke an. Die Anzeige lässt sich auch in der Pause unter **Einstellungen → Spurvorschau** ausschalten. Sie lenkt und bremst nie für dich.
+
+- **Touch** · Ziehe einen Daumen zwischen den Lenktasten hin und her und halte mit dem anderen den Turbo. Du kannst auch direkt zwischen Turbo und Bremse wechseln. Kurze Tastendrücke bleiben bis zum nächsten Simulationsschritt erhalten.
+- **Grafik** · Die automatische Stufe verkleinert bei anhaltender Last zuerst die Auflösung. Im Performance-Modus sind Licht an den Streckenrändern, Fahrzeugschatten, Triebwerke und die Ziellinie besser erkennbar. Raketen folgen auch im Looping der lokalen Streckenausrichtung.
+- **Verbindung** · Bricht ein WebSocket ab, wechselt das Spiel auf HTTP und versucht im laufenden Rennen einen Neuaufbau. Überlappende Eingabepakete werden beim Wechsel zusammengefasst. Bei längerer Funkstille erscheint ein Hinweis. Das Rennen läuft weiter.
+
+### Tests für 10.4
+
+Nach `npm ci` und `npm run build` prüfen `npm test` und `npm run test:touch` unter anderem alle Strecken, kurze Eingaben, zwei gleichzeitige Berührungen und die gespeicherte Anzeigeoption.
+
+- `DROP_TEST=1 npm run test:eight` testet acht lokale Browser-Spieler und einen Zuschauer ohne 3D-Rendering. Der Gastgeber verliert absichtlich seine WebSocket-Verbindung. Der Test prüft den Wechsel auf HTTP, die Rückkehr zu WebSockets und identische Ergebnisse.
+- `LAG_TEST=1 npm run test:network-logic` verzögert HTTP-Antworten um 340 oder 850 ms und vertauscht dadurch ihre Reihenfolge.
+- `npm run test:flight-online` startet lokal einen Browser mit 3D-Grafik und sieben unabhängige HTTP-Piloten. Ein Lauf mit Software-WebGL im Modus Vector GL erreichte im Mittel 55,1 FPS und im Browser 17 ms mediane Paketlaufzeit bei einem medianen Abstand von 50 ms zwischen bestätigten Simulationsständen. Die interne Auflösung lag am Ende bei 384 × 216 Pixeln. Diese Messung gilt für den lokalen Test und erlaubt keine Vorhersage für die öffentliche Internetverbindung.
 
 ## Horizon 10.3 · Dein Hangar
 
@@ -143,7 +161,7 @@ Im Hauptmenü zeigt **Erster Rennlauf** die Steuerung für Tastatur oder Touch. 
 
 ## Spielen ohne Internet
 
-Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.3.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.3.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
+Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) vollständig. Für die Einzelspieler-Modi genügt **Solar-Rush-10.4.html**. Für den kompletten Club und Rennen im Heimnetz brauchst du Node.js 24. Der enthaltene Server benötigt keine weiteren Installationen.
 
 | Modus | Start |
 | --- | --- |
@@ -213,7 +231,7 @@ Wähle **Raketenrennen → Gegen KI starten** auf Velocity Bay. Starte mit drei 
 
 ## Losfliegen
 
-Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.3.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
+Öffne für den Einzelspieler **dist/index.html** im Projekt oder **Solar-Rush-10.4.html** aus der entpackten Spiel-ZIP mit einem aktuellen Browser mit WebGL 2. Die Offline-Datei enthält das komplette Einzelspiel mit Musik, Schriften und Gleitern. Falls der Browser lokale Dateien blockiert, verwende die Serverversion. Bei niedriger Bildrate hilft **Einstellungen → Auflösung → Reduziert**.
 
 Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur und nimm die beiden Turbofelder im Looping mit. Der Gleiter beschleunigt automatisch und folgt den Rampen. In der Luft kannst du seitlich lenken. Die Wände kosten Tempo. Hinter einem KI-Gleiter lädt der Windschatten deinen Turbo auf.
 

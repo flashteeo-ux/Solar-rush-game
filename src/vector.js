@@ -168,14 +168,37 @@ export function vectorWorld(renderer, ships) {
     const nose = v(0, 0, -(design?.[1] || 3.8)),
       hood = v(0, 0.91, 0.6),
       tail = v(0, 0.21, 2.74)
-    if (!a.jump && !altitude(r))
-      quad(
-        road(a, r.x - 2, 0.09),
-        road(a, r.x, 0.08).map((n, i) => n + (i === 2 ? -3 : 0)),
-        road(a, r.x + 2, 0.09),
-        [x, y + 0.075, z + 3.5],
-        0x131329
-      )
+    // Contact shading in road coordinates, including inverted arcs. Fade
+    // out to the asphalt at the perimeter instead of a hard diamond.
+    if (!a.jump && !altitude(r)) {
+      const center = road(a, r.x, 0.1)
+      const front = course(r.s + 3.55),
+        rear = course(r.s - 3.55)
+      const ring = [
+        road(front, r.x - 1.7, 0.09),
+        road(front, r.x + 1.7, 0.09),
+        road(a, r.x + 3.3, 0.1),
+        road(rear, r.x + 2, 0.09),
+        road(rear, r.x - 2, 0.09),
+        road(a, r.x - 3.3, 0.1)
+      ]
+      for (let j = 0; j < ring.length; j++) {
+        vertex(center, 0x080915, 1)
+        vertex(ring[j], 0x35374e, 1)
+        vertex(ring[(j + 1) % ring.length], 0x35374e, 1)
+      }
+      if (r.boost || i === 0) {
+        const trail = course(r.s - (r.boost ? 7 : 4.4))
+        for (const dir of [-1, 1]) {
+          vertex(road(a, r.x + dir * 0.78, 0.14), 0x17182e, 1)
+          vertex(road(rear, r.x + dir * 1.15, 0.15), glow, r.boost ? 0.76 : 0.37)
+          vertex(road(rear, r.x + dir * 2.2, 0.15), 0x37384c, 1)
+          vertex(road(rear, r.x + dir * 2.2, 0.15), 0x37384c, 1)
+          vertex(road(rear, r.x + dir * 1.15, 0.15), glow, r.boost ? 0.76 : 0.37)
+          vertex(road(trail, r.x + dir * 1.24, 0.14), 0x37384c, 1)
+        }
+      }
+    }
     for (const sign of [-1, 1]) {
       const side = (u, h, d) => v(u * sign, h, d),
         edge = side(1.67, 0.08, 1.7),
@@ -368,8 +391,21 @@ export function vectorWorld(renderer, ships) {
       function ribbon(x, y, u, v, color) {
         quad(road(a, x, y), road(a, u, v), road(b, u, v), road(b, x, y), color)
       }
-      ribbon(-11, 0, 11, 0, m % 20 === 0 ? 0x35364a : 0x393b50)
+      // Interpolated edge lighting in the existing mesh, no extra draw pass.
+      const asphalt = m % 20 === 0 ? 0x303247 : 0x37394e
+      ribbon(-7.55, 0, 7.55, 0, asphalt)
       for (const dir of [-1, 1]) {
+        const inside = road(a, dir * 7.55),
+          outside = road(a, dir * 11)
+        const nextIn = road(b, dir * 7.55),
+          nextOut = road(b, dir * 11)
+        const power = 0.46 + w.wet * 0.32
+        vertex(inside, asphalt, 1)
+        vertex(outside, led, power)
+        vertex(nextOut, led, power)
+        vertex(inside, asphalt, 1)
+        vertex(nextOut, led, power)
+        vertex(nextIn, asphalt, 1)
         ribbon(dir * 10.8, 0, dir * 10.8, 0.85, 0x171934)
         ribbon(dir * 10.8, 0.85, dir * 11.1, 0.85, led)
         if (m - p.s < 90) {
@@ -423,6 +459,30 @@ export function vectorWorld(renderer, ships) {
       m += step
       a = b
     }
+    const goal = g.track.length
+    if (goal - p.s < 280 && goal - p.s > -12) {
+      const gate = course(goal)
+      for (const side of [-1, 1]) {
+        box(gate.x + side * 10.65, gate.y, gate.z, 0.44, 8.7, 0.5, 0x17182e)
+        box(gate.x + side * 10.65, gate.y, gate.z + 0.51, 0.26, 8.7, 0.07, 0xffd628)
+      }
+      box(gate.x, gate.y + 8.64, gate.z, 11.1, 0.26, 0.55, 0xffdc33)
+      for (let j = 0; j < 2; j++) {
+        const a = course(goal - 1 + j),
+          b = course(goal + j)
+        for (let n = -10; n < 10; n++) {
+          const color = (n + j) % 2 ? 0xfffaee : 0x15132e
+          quad(road(a, n, 0.08), road(a, n + 1, 0.08), road(b, n + 1, 0.08), road(b, n, 0.08), color)
+          quad(
+            road(gate, n, 7 + j * 0.8),
+            road(gate, n + 1, 7 + j * 0.8),
+            road(gate, n + 1, 7.8 + j * 0.8),
+            road(gate, n, 7.8 + j * 0.8),
+            color
+          )
+        }
+      }
+    }
     for (const e of g.layout) {
       if (e.s < p.s - 12 || e.s > p.s + 250) continue
       const a = course(e.s)
@@ -474,10 +534,25 @@ export function vectorWorld(renderer, ships) {
     if (!g.cockpit) craft(g, p, 0, t, course)
     for (const q of g.combat?.shots || []) {
       if (q.s < p.s - 8 || q.s > p.s + 250) continue
+      // The missile follows the local track normal, even through a loop.
       const a = course(q.s),
-        h = a.y + a.air + 1.5 + 3 * Math.sin((Math.PI * q.remaining) / q.duration)
-      box(a.x + q.x, h, a.z, 0.2, 0.4, 0.8, 0xff8d22)
-      box(a.x + q.x, h + 0.08, a.z + 1.3, 0.12, 0.24, 0.65, 0xffed5e)
+        h = 1.42 + 3.25 * Math.sin(Math.min(1, q.remaining / q.duration) * 2.67)
+      const cs = Math.cos(a.flightPitch),
+        sn = Math.sin(a.flightPitch)
+      const point = (x, y, d) => [
+        a.x + q.x + x - d * a.dx,
+        a.y + a.air + (h + y) * cs - d * sn,
+        a.z + (h + y) * sn + d * cs
+      ]
+      const nose = point(0, 0, -1.6),
+        flame = point(0, 0, 3.9)
+      const ring = [point(-0.31, 0, 0.5), point(0, 0.31, 0.5), point(0.31, 0, 0.5), point(0, -0.31, 0.5)]
+      for (let j = 0; j < 4; j++) {
+        const left = ring[j],
+          right = ring[(j + 1) % 4]
+        tri(nose, left, right, j % 2 ? 0xff3d1c : 0xff9b2d)
+        tri(flame, left, right, j % 2 ? 0xffb12a : 0xfffa99)
+      }
     }
     for (const e of g.combat?.explosions || []) {
       if (e.s < p.s - 34 || e.s > p.s + 250) continue
@@ -487,8 +562,8 @@ export function vectorWorld(renderer, ships) {
         const d = (1 - u) * 0.8
         box(
           a.x + e.x + Math.sin(j * 13) * u * 5,
-          a.y + a.air + 1 + u * (j % 6),
-          a.z + Math.cos(j * 13) * u * 4,
+          a.y + a.air + Math.cos(a.flightPitch) * (1 + u * (j % 6)),
+          a.z + Math.sin(a.flightPitch) * (1 + u * (j % 6)) + Math.cos(j * 13) * u * 4,
           d,
           d * 2,
           d,
