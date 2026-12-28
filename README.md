@@ -10,6 +10,10 @@ Auch KI-Piloten nutzen den Drift-Boost zum Überholen. Sie warten die ersten 550
 
 Halte beim Lenken **Leertaste** oder auf dem Handy **Drift**. Die Prozentanzeige über dem Tacho und die Füllung der Touch-Taste zeigen die Ladung. Lenke rechtzeitig gegen, damit du weiterdriften kannst. Ohne manuellen Turbo lädt der Drift zusätzlich 20 Energieeinheiten pro Sekunde.
 
+Ein Ton signalisiert, dass der Schub bereit ist. Ein Doppelton meldet die volle Ladung. Nach dem Loslassen zeigt der Tacho die verbleibende Boost-Zeit. Auf dem Handy kannst du mit dem rechten Daumen direkt von Drift zur Bremse wechseln, um den Schub abzubrechen.
+
+Achte vor einem Spurwechsel auf die Seitenpfeile. Ein goldener Pfeil zeigt einen aufholenden Piloten, zwei rote Pfeile ein Fahrzeug direkt neben dir. Mit der Spurvorschau in den Einstellungen kannst du die Pfeile ausschalten.
+
 Lass ab 10 % los. Je länger du driftest, desto stärker und länger ist dein kostenloser Schub. Bei 100 % nach 1,5 Sekunden Rutschen hält er 1,6 Sekunden an. Bremsen und Kollisionen brechen ihn ab. Beim nächsten Drift kannst du nach Ende des Schubs wieder aufladen.
 
 ## Horizon 10.4 · Spurvorschau und stabilere Online-Rennen
@@ -222,7 +226,7 @@ Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Li
 [Im Browser spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/)
 
 1. Wähle die Strecke und öffne **Raketenrennen → Online mit Freunden → Privater Raum für Freunde**. Alternativ findest du den Spezialmodus unter **Online**.
-2. Teile über **Link kopieren** die Einladung. Der Link füllt den sechsstelligen Code aus. Deine Freunde drücken **Beitreten**. Jeder braucht ein eigenes Gerät oder Browserprofil. Wer den Link kennt, kann bis zum Start beitreten.
+2. Teile über **Link kopieren** die Einladung. Der Link öffnet direkt die Einladung mit dem sechsstelligen Code, ohne auf die Rangliste zu warten. Deine Freunde drücken **Beitreten**. Jeder braucht ein eigenes Gerät oder Browserprofil. Wer den Link kennt, kann bis zum Start beitreten.
 3. Der Gastgeber klickt auf **Rennen starten**. **Freie Plätze mit KI auffüllen** ist voreingestellt. Zu zweit startet ihr mit sechs KI-Gegnern, allein mit sieben. Über **Offener Raketenraum** können auch andere Spieler den Raum in der Liste finden.
 4. **E** feuert auf einen Gegner vor oder neben dir in bis zu 240 Metern Entfernung. Halten löst weitere Schüsse aus. **Q** aktiviert den Schild für 1,2 Sekunden. Die Rakete verfolgt dich bis 0,35 Sekunden vor dem Einschlag. Nutze dann einen schnellen Spurwechsel. Felder laden Munition nach.
 
@@ -246,7 +250,7 @@ Für einen ersten Looping wähle **Velocity Bay**. Halte in der Mitte die Spur u
 | Aktion | Tastatur | Gamepad |
 | --- | --- | --- |
 | Lenken | A und D oder ← und → | Linker Stick oder Steuerkreuz |
-| Drift | Leertaste halten und lenken, zum Stabilisieren loslassen | – |
+| Drift | Leertaste halten und lenken, zum Stabilisieren loslassen | Rechter Stick nach unten oder Steuerkreuz unten |
 | Turbo | Umschalttaste halten | A oder RT |
 | Bremsen | S oder ↓ | B oder LT |
 | Rakete und Schild | E und Q | X und Y oder RB und LB |

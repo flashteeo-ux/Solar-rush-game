@@ -3,6 +3,13 @@ import * as T from 'three'
 // One reusable particle pool, aligned with the surface normal through loops.
 export function driftFX(scene) {
   const count = 84 + 3 * 28
+  // Reuse six surface samples per trail instead of evaluating the whole
+  // course at every spark. Visible particles span at most five metres.
+  const surface = new Array(6)
+  const up = new Float32Array(6),
+    forward = new Float32Array(6)
+  const liftNoise = Float32Array.from({ length: count }, (_, i) => Math.sin(i * 37))
+  const spread = Float32Array.from({ length: count }, (_, i) => Math.sin(i * 14))
   const geometry = new T.BufferGeometry()
   const xyz = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
   const state = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
@@ -74,6 +81,12 @@ export function driftFX(scene) {
     xyz.needsUpdate = state.needsUpdate = true
     function trail(p, last, size) {
       const boost = p.driftTime > 0
+      // Interpolate normals, since pitch wraps from 2π to 0 at loop exits.
+      for (let m = 0; m <= 5; m++) {
+        surface[m] = course(p.s - 2.1 - m)
+        up[m] = Math.cos(surface[m].pitch)
+        forward[m] = Math.sin(surface[m].pitch)
+      }
       const start = used
       used += size
       for (let i = start; i < used; i++) {
@@ -81,11 +94,23 @@ export function driftFX(scene) {
           smoke = i - start < (size * 2) / 7
         const seed = (i * 0.61803399) % 1
         const age = ((last * (smoke ? 3.5 : 6) + seed) % 1) + (t - last) * (smoke ? 3.5 : 6)
-        const a = course(p.s - 2.1 - age * (smoke ? 5 : 4.2))
-        const lift =
-          0.32 + age * (smoke ? 1.26 : 2.1 + Math.sin(i * 37)) - age * age * (smoke ? 0 : 1.25)
-        const x = p.x + side * (1.55 + age * (1.45 + Math.sin(i * 14))) - p.vx * age * 0.054
-        xyz.setXYZ(i, a.x + x, a.y + lift * Math.cos(a.pitch), a.z + lift * Math.sin(a.pitch))
+        if (age >= 1) {
+          state.setXYZ(i, 0, 0, 0)
+          continue
+        }
+        const distance = age * (smoke ? 5 : 4.2)
+        const m = Math.floor(distance),
+          frac = distance - m
+        const a = surface[m],
+          b = surface[m + 1]
+        const lift = 0.32 + age * (smoke ? 1.26 : 2.1 + liftNoise[i]) - age * age * (smoke ? 0 : 1.25)
+        const x = p.x + side * (1.55 + age * (1.45 + spread[i])) - p.vx * age * 0.054
+        xyz.setXYZ(
+          i,
+          a.x + (b.x - a.x) * frac + x,
+          a.y + (b.y - a.y) * frac + lift * (up[m] + (up[m + 1] - up[m]) * frac),
+          a.z + (b.z - a.z) * frac + lift * (forward[m] + (forward[m + 1] - forward[m]) * frac)
+        )
         state.setXYZ(
           i,
           Math.max(0, 1 - age) * (smoke ? 0.39 : 1.6),

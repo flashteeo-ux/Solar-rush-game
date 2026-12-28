@@ -672,6 +672,12 @@ export class AudioEngine {
         sweep(out, air, t, 5600, 160, 0.5, 0.52, 0.003)
         sweep(out, air, t + 0.08, 720, 95, 0.95, 0.45)
         break
+      case 'slideReady':
+        bell([76], 0, 0.049, 0.13)
+        break
+      case 'slideFull':
+        bell([81, 88], 0.055, 0.068, 0.24)
+        break
       case 'drift':
         sweep(out, air, t, 4100, 950, 0.41, 0.21, 0.04)
         tone(out, t, 'triangle', 640, 0.22, 0.072, { end: 405, bend: 0.15 })

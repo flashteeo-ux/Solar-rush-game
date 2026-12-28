@@ -96,10 +96,6 @@
     display: none;
   }
 }
-#speed.bursting::after {
-  content: 'Drift-Boost';
-  color: var(--ice);
-}
 .touch #driving [data-hold='drift'] {
   font: italic 900 clamp(15px, 4vmin, 22px) var(--sport);
   color: #ffd383;
@@ -132,4 +128,72 @@
   .touch.armed #driving div {
     gap: 1vw;
   }
+}
+
+#slideMeter {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0.2em;
+  min-width: 7.2em;
+  font-size: clamp(13px, 2.1vmin, 22px);
+  white-space: nowrap;
+  text-align: center;
+  color: #f1eaf8;
+  padding: 0.32em 0.55em 0.48em;
+  transform: skewX(-10deg);
+  background: #191328ee;
+  box-shadow: inset 0 -0.21em #ffffff30;
+  font-variant-numeric: tabular-nums;
+}
+#slideMeter i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.21em;
+  background: currentColor;
+  transform-origin: left;
+}
+#slideMeter[data-stage='ready'] {
+  color: var(--gold);
+}
+#slideMeter[data-stage='full'] {
+  background: var(--gold);
+  color: var(--ink);
+  text-shadow: none;
+}
+#slideMeter[data-stage='burst'] {
+  color: var(--ice);
+}
+.touch #driving [data-hold='drift'].charged {
+  background: var(--gold);
+  color: var(--ink);
+}
+#flanks i {
+  position: absolute;
+  top: 49%;
+  left: max(2vw, env(safe-area-inset-left));
+  width: clamp(24px, 5vmin, 48px);
+  height: clamp(28px, 6vmin, 58px);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #120925);
+}
+#flanks i + i {
+  left: auto;
+  right: max(2vw, env(safe-area-inset-right));
+  transform: scaleX(-1);
+}
+#flanks .closing::before,
+#flanks .alongside::before,
+#flanks .alongside::after {
+  content: '';
+  position: absolute;
+  inset: 0 43% 0 0;
+  background: var(--gold);
+  clip-path: polygon(0 50%, 70% 0, 100% 0, 42% 50%, 100% 100%, 70% 100%);
+}
+#flanks .alongside::before,
+#flanks .alongside::after {
+  background: #ff644b;
+}
+#flanks .alongside::after {
+  transform: translateX(75%);
 }

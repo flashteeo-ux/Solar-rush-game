@@ -46,7 +46,7 @@ import './season.css'
 import './infinity.css'
 import './launch.css'
 import './horizon.css'
-import { paintGuide } from './guide.js'
+import { paintGuide, paintFlanks, paintSlide } from './guide.js'
 import './guide.css'
 import { initCombat, tickCombat } from './combat.js'
 import { combatHud, combatBrief, skills } from './infinity.js'
@@ -1280,6 +1280,7 @@ function hud() {
     !game.spectator &&
     (game.reconnecting || (game.lastSync && performance.now() - game.lastSync > 1600))
   )
+  paintFlanks(controls.flanks, game, profile.guidance && mode === 'race' && !syncing)
   controls.lap.classList.toggle('unstable', syncing)
   for (let i = 0; i < 3; i++) {
     const b = controls.modules[i]
@@ -1362,12 +1363,8 @@ function hud() {
         dot.style.background = pilot.team ? '#50f9ff' : '#ffbd50'
       dot.style.left = 100 * clamp(pilot.s / game.track.length, 0, 1) + '%'
     }
-  const speedBox = controls.speed.parentElement
-  speedBox.classList.toggle('drifting', !!r.drifting)
-  speedBox.classList.toggle('bursting', r.driftTime > 0)
-  const level = Math.round(100 * (r.driftCharge || 0))
-  speedBox.dataset.drift = 'Drift ' + level + ' %'
-  controls.drift.style.setProperty('--level', level + '%')
+  const cue = paintSlide(controls.meter, controls.drift, r)
+  if (cue && mode === 'race' && !game.spectator) audio.play(cue)
   controls.drift.hidden = !!game.free
   controls.speed.textContent = Math.round(r.v * 3.6)
   controls.hit.style.opacity = r.impact * 2
@@ -1504,7 +1501,10 @@ function frame(now, simulationOnly = false) {
     lastHud = now
   }
   // Keep controllers responsive on menus without redrawing a frozen scene.
-  if (game.photo || driving() || now - lastPaint > (frozen || overlay ? 450 : 32) || lastPaint === 0) {
+  if (
+    !(mode === 'menu' && overlay === 'online') &&
+    (game.photo || driving() || now - lastPaint > (frozen || overlay ? 450 : 32) || lastPaint === 0)
+  ) {
     world.render(game, time, menu, mode === 'garage', rotation, turbo)
     lastPaint = now
   }
@@ -1523,6 +1523,8 @@ async function boot() {
     controls[name] = $(selector || '#' + name)
   }
   controls.drift = $('[data-hold=drift]')
+  controls.meter = $('#slideMeter')
+  controls.flanks = $('#flanks')
   controls.guide = $('#lineGuide')
   controls.lap = $('#lapInfo')
   controls.dots = $('#radar').children
@@ -1533,10 +1535,13 @@ async function boot() {
   changeResolution()
   selectTrack(profile.index)
   home()
-  world.render(game, 0, 1)
+  // A room link opens straight onto the invitation. Defer the 3D menu
+  // shader compilation until the pilot actually visits the menu.
+  const invited = /^[A-Z2-9]{6}$/.test(new URL(location.href).searchParams.get('room') || '')
+  if (!invited) world.render(game, 0, 1)
   show('#loading', false)
   document.body.dataset.ready = 'true'
-  if (/^([A-Z2-9]{6})$/.test(new URL(location.href).searchParams.get('room') || '')) action('online')
+  if (invited) action('online')
   requestAnimationFrame(frame)
 }
 boot().catch((error) => {

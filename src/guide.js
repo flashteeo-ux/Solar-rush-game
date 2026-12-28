@@ -1,3 +1,4 @@
+import { minimumCharge, burstDuration } from './drift.js'
 import { lanes, clamp } from './race.js'
 import { fork, offset, altitude } from './storm.js'
 
@@ -45,4 +46,77 @@ export function paintGuide(element, game, enabled) {
   if (label.textContent !== distance) label.textContent = distance
   strip.style.setProperty('--pilot', Math.round(info.position) + '%')
   element.classList.toggle('hazard', info.danger)
+}
+
+// One bit pair per side. Warn early only when a rival is actually catching up.
+export function flankWarnings(game) {
+  const p = game.player
+  if (game.free || game.spectator || p.finish || p.cloak || altitude(p) > 2.55 || game.time < 1) return 0
+  let left = 0,
+    right = 0
+  for (const r of game.enemies) {
+    if (r.out || r.cloak || r.finish || altitude(r) > 2.55) continue
+    const dx = r.x - p.x,
+      gap = p.s - r.s
+    if (Math.abs(dx) < 1 || Math.abs(dx) > 8 || gap < -5 || gap > 26) continue
+    const warning = gap <= 7 ? 2 : r.v > p.v && gap - 7 <= (r.v - p.v) * 0.65 ? 1 : 0
+    if (dx < 0) left = Math.max(left, warning)
+    else right = Math.max(right, warning)
+  }
+  return left | (right << 2)
+}
+
+export function paintFlanks(element, game, enabled) {
+  const flags = enabled ? flankWarnings(game) : 0
+  if (element.dataset.flags === String(flags)) return
+  element.dataset.flags = flags
+  for (let i = 0; i < 2; i++)
+    element.children[i].className = ['', 'closing', 'alongside'][(flags >> (2 * i)) & 3]
+}
+
+export function slideStatus(p) {
+  if (p.driftTime > 0) {
+    const seconds = Math.ceil(p.driftTime * 10) / 10
+    return {
+      stage: 'burst',
+      label: 'Boost ' + seconds.toFixed(1).replace('.', ',') + ' s',
+      fill: Math.min(1, p.driftTime / burstDuration(p.driftPower || 1))
+    }
+  }
+  if (!p.drifting) return null
+  const charge = p.driftCharge || 0
+  const level = Math.floor(charge * 100 + 1e-7)
+  return {
+    stage: level === 100 ? 'full' : charge + 1e-9 >= minimumCharge ? 'ready' : 'charging',
+    label: level === 100 ? 'Max · Loslassen' : 'Drift ' + level + ' %',
+    fill: charge
+  }
+}
+
+export function paintSlide(meter, button, p) {
+  const box = meter.parentElement
+  const state = slideStatus(p)
+  const previous = meter.dataset.stage
+  if (!state && previous === 'idle') return
+  const stage = state?.stage || 'idle'
+  const burst = stage === 'burst'
+  if (stage !== previous) {
+    meter.dataset.stage = stage
+    meter.hidden = !state
+    box.classList.toggle('bursting', burst)
+    button.classList.toggle('charged', stage === 'full')
+  }
+  box.classList.toggle('drifting', !!p.drifting)
+  const charge = Math.floor((p.driftCharge || 0) * 100 + 1e-7)
+  const text = 'Drift ' + charge + ' %'
+  if (box.dataset.drift !== text) {
+    box.dataset.drift = text
+    button.style.setProperty('--level', charge + '%')
+  }
+  if (!state) return
+  const [label, bar] = meter.children
+  if (label.textContent !== state.label) label.textContent = state.label
+  bar.style.transform = 'scaleX(' + state.fill + ')'
+  if (stage === 'full' && previous !== 'full') return 'slideFull'
+  if (stage === 'ready' && previous !== 'ready' && previous !== 'full') return 'slideReady'
 }

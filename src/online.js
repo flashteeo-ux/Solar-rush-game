@@ -194,6 +194,21 @@ export function onlineHub(profile, launch, stop) {
       )
       return
     }
+    // An invite needs only its code. A slow leaderboard must never block entry.
+    if (invitation && /^[A-Z2-9]{6}$/.test(invitation)) {
+      panel(
+        'Einladung zum Rennen',
+        '<div class="net-pair"><input id="roomKey" aria-label="Raumcode" maxlength="6" autocapitalize="characters" autocomplete="off">' +
+          action('join', 'Beitreten', true) +
+          '</div>' +
+          action('watch', 'Zuschauen') +
+          action('refresh', 'Online-Menü'),
+        'World Series · Raumlink'
+      )
+      $('#roomKey').value = invitation
+      invitation = null
+      return
+    }
     panel('Online', '<p>Rangliste wird geladen …</p>')
     try {
       const b = await api({ op: 'board', track: v })
@@ -201,11 +216,6 @@ export function onlineHub(profile, launch, stop) {
       board = b
       if (rockets) return rocketMenu()
       menu()
-      if (invitation && /^[A-Z2-9]{6}$/.test(invitation)) {
-        $('#roomKey').value = invitation
-        $('#roomKey').focus()
-        invitation = null
-      }
     } catch (e) {
       if (serial !== generation) return
       panel(

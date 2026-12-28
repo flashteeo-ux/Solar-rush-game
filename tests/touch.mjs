@@ -62,6 +62,15 @@ try {
   await page.waitForSelector('[data-hold=left].held')
   assert.equal(await page.locator('[data-hold=boost].held').count(), 1)
   assert.equal(await page.locator('[data-hold=right].held').count(), 0)
+  for (const key of ['brake', 'drift', 'brake', 'boost']) {
+    const target = await page.locator('[data-hold=' + key + ']').boundingBox()
+    touches[1].x = target.x + target.width / 2
+    touches[1].y = target.y + target.height / 2
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches })
+    await page.waitForSelector('[data-hold=' + key + '].held', { timeout: 3000 })
+    assert.equal(await page.locator('[data-hold=left].held').count(), 1)
+    assert.equal(await page.locator('.held').count(), 2)
+  }
   await page.waitForTimeout(320)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.equal(await page.locator('.held').count(), 0)
@@ -90,6 +99,7 @@ try {
   )
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.waitForSelector('#speed.bursting', { timeout: 3000 })
+  await page.waitForSelector('#slideMeter[data-stage=burst]:visible', { timeout: 2000 })
   await page.screenshot({ path: output + '/released.png' })
   await tap('pause')
   await tap('settings')

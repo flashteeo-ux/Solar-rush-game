@@ -69,19 +69,17 @@ export function setupInput(action, isDriving) {
   })
   window.addEventListener('keyup', (e) => pressed.delete(e.code))
 
-  // Retarget a captured touch inside the same pair only. The other thumb
+  // Retarget a captured touch within the same control group. The other thumb
   // can keep boosting, and sliding across weapons never fires a shot.
   function slide(e) {
     const button = pointers.get(e.pointerId)
     if (!button || e.pointerType !== 'touch' || !button.closest('#driving')) return
-    if (button.dataset.hold === 'drift') return
-    const other = button.nextElementSibling || button.previousElementSibling
-    if (!other?.dataset.hold) return
-    const a = button.getBoundingClientRect()
-    const b = other.getBoundingClientRect()
-    const boundary = (a.left + a.right + b.left + b.right) / 4
-    if (b.left > a.left ? e.clientX <= boundary + 3 : e.clientX >= boundary - 3) return
+    // Capture keeps events on the original button. Use the actual hit target
+    // so crossing a gap doesn't brake, and a fast swipe can skip a button.
+    const other = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-hold]')
+    if (!other || other === button || other.parentElement !== button.parentElement) return
     release(e)
+    taps.delete(button.dataset.hold)
     pointers.set(e.pointerId, other)
     other.classList.add('held')
   }
@@ -141,6 +139,7 @@ export function setupInput(action, isDriving) {
       if (tapped(10)) taps.add('mod1')
       if (tapped(11)) taps.add('mod2')
       if (tapped(12)) taps.add('mod3')
+      if (down[13] || pad.axes[3] > 0.55) input.drift = true
       input.fire = !!(down[2] || down[5])
       input.shield = !!(down[3] || down[4])
       input.boost = !!(down[0] || down[7])

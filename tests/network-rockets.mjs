@@ -102,10 +102,20 @@ try {
           return render(cb)
         }
       })
+    const requests = []
+    const record = (request) => {
+      if (request.url().endsWith('/api/race')) requests.push(request.postDataJSON()?.op)
+    }
+    if (code) page.on('request', record)
     await page.goto(
       (process.env.URL || 'http://127.0.0.1:' + port + '/') + (code ? '?room=' + code : '')
     )
     await page.waitForSelector('#lobby:visible')
+    if (code) {
+      await page.waitForSelector('#roomKey')
+      page.off('request', record)
+      assert.ok(!requests.includes('board'), 'invite must open independently of the leaderboard')
+    }
 
     return page
   }
