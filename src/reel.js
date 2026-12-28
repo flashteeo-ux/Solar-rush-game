@@ -136,3 +136,34 @@ export function playback(g, elapsed) {
     )
   }
 }
+
+// Timeline positions are milliseconds in the recording. Re-anchor on each
+// speed, seek or pause change so the view never jumps to a different frame.
+export class ReviewClock {
+  constructor(duration, now) {
+    this.duration = duration
+    this.anchor = now
+    this.offset = 0
+    this.rate = 1
+    this.paused = false
+  }
+
+  position(now) {
+    return this.offset + (this.paused ? 0 : Math.max(0, now - this.anchor) * this.rate)
+  }
+
+  seek(ms, now) {
+    this.offset = Math.min(this.duration, Math.max(0, ms))
+    this.anchor = now
+  }
+
+  toggle(now) {
+    this.seek(this.position(now), now)
+    this.paused = !this.paused
+  }
+
+  cycle(now) {
+    this.seek(this.position(now), now)
+    this.rate = this.rate === 2 ? 0.25 : this.rate * 2
+  }
+}

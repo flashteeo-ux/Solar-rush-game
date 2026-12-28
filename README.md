@@ -4,6 +4,12 @@
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
+## Streckensuche und Training
+
+- In **Strecke wählen** findest du die 100 Kurse über Namen oder Nummer, zum Beispiel „Velocity“ oder „05“. Kombiniere die Suche mit Welt, Schwierigkeit und einem Kursfilter. Mit Enter wählst du den ersten Treffer.
+- Das Herz speichert eine Strecke in den lokalen **Favoriten**. Fahrzeugfavoriten bleiben getrennt. Auf jeder Karte steht die persönliche Bestzeit des gewählten Modus, sobald du eine Zeit gefahren bist.
+- Beim Zeitfahren mit Geist zeigt die Zahl unter „Geist“ deinen Abstand zur Bestzeit an der gleichen Stelle der Strecke. Minus bedeutet Vorsprung, Plus bedeutet Rückstand. Die Anzeige wird aus der Aufzeichnung interpoliert.
+
 ## Drift-Boost
 
 Auch KI-Piloten nutzen den Drift-Boost zum Überholen. Sie warten die ersten 550 Meter ab und prüfen vor dem Schub erneut, ob die Ausfahrt frei ist. Im Teamkampf planen sie Driftüberholmanöver nur gegen die Gegenseite. In Online-Räumen berechnet der Server die Drifts der KI.
@@ -68,7 +74,7 @@ Die Tests mit `npm test`, `node tests/workshop.mjs` und `node tests/airframes.mj
 - **Raketenrennen → Online mit Freunden → Teamkampf · 4 gegen 4** öffnet einen privaten Raum. Teile den Link oder Code und starte das Rennen. Freie Plätze übernehmen KI-Piloten. Die Teams werden beim Start festgelegt. Jeder Zielplatz bringt acht bis einen Punkt, jeder gegnerische Treffer zwei Punkte. Bei gleicher Zeit teilen sich die Piloten den Platz. Die globale Zeitrangliste bleibt getrennt.
 - Im Rennen siehst du dein Team links im Punktestand. Die Farbmarkierungen der Gleiter und das Radar zeigen Gold oder Cyan. **E** feuert auf Gegner, **Q** aktiviert den Schild. Auch Zuschauer sehen die Teamwertung.
 - **Einstellungen → FPS und Ping** schaltet die Leistungsanzeige ein. Auf breiten Bildschirmen zeigt sie auch die Rendertechnik und interne Auflösung. Die Automatik kann jetzt auch im klassischen Einzelrennen, Raketenrennen, Teamrennen, Battle Royale, Ausscheidungsrennen und Bossduell auf die sparsame 3D-Ansicht wechseln. Wähle Hoch oder Ultra für die Detailansicht.
-- **Ganzes Rennen ansehen** öffnet nach dem Zieleinlauf die Wiederholung mit Pause und Zeitleiste. Du kannst auch im Stand zu einem Überholmanöver oder Treffer springen.
+- **Ganzes Rennen ansehen** öffnet nach dem Zieleinlauf die Wiederholung mit Pause und Zeitleiste. Mit den Pfeiltasten oder den Schaltflächen springst du fünf Sekunden vor oder zurück. Leertaste pausiert und setzt die Wiedergabe fort. Die Tempotaste wechselt zwischen 1×, 2×, 0,25× und 0,5×. Beim Wechsel in einen anderen Tab pausiert die Wiedergabe.
 - Raketenschüsse und Schilde reagieren lokal sofort. WebSocket liefert vor der endgültigen Datenbankantwort eine vorläufige Flugbahn und den Schildstatus. Nur bestätigte Daten zählen für Treffer, Platzierungen und Fortschritt.
 
 ## Horizon 10.0
@@ -161,7 +167,7 @@ Die WebGL-Ansicht behält die Rümpfe und Anbauteile im gesamten sichtbaren Feld
 Wähle zuerst eine Strecke und öffne **Spielmodi → Sturmserie**. In der Einzelspieler-Serie beginnt jeden UTC-Monat eine neue Saison. Sechs Kapitel führen von Bronze bis Legende. Deine Rivalen wechseln mit dem Rang. Ab 20, 50, 90, 140 und 200 Punkten gibt es jeweils 150 Credits. Nur dein bestes Ergebnis je Strecke zählt. Der Saisonrang wird im Profil gespeichert und ist unabhängig von der Online-Rangliste.
 
 - Durchbrich mit aktivem Turbo drei Sperren. Einzelne Sperren schwingen seitwärts. An einer Gabelung der Fahrspuren liefert das blaue Feld Schub und das goldene 45 Energie. Die vier Turbo-Farben im Saisonmenü sind rein optisch.
-- Nach einem klassischen Rennen, Zeitfahren oder Sturmrennen kannst du die letzten acht Sekunden mit halber Geschwindigkeit aus drei Perspektiven abspielen. Escape beendet die Wiederholung. Die Aufzeichnung bleibt im Arbeitsspeicher.
+- Nach einem klassischen Rennen, Zeitfahren oder Sturmrennen kannst du die ganze Fahrt erneut ansehen. Escape beendet die Wiederholung. Die Aufzeichnung bleibt im Arbeitsspeicher.
 - Die Lenkung reagiert beim Gegenlenken und Loslassen schneller. Nässe, Reflexionen, Nebel und Niederschlag variieren je nach Strecke und Zeit. Die Kamera reagiert auf Tempo und Windschatten.
 - Im Multiplayer dürfen neue Raketen- und Schildbefehle einen zusätzlichen Sendeplatz nutzen. Bei gleichmäßig langen Antwortzeiten steigt das reguläre Limit von zwei auf drei parallele Anfragen. Bei starken Schwankungen sinkt es wieder. Positionskorrekturen berücksichtigen die letzte bekannte Geschwindigkeit. Für einen Versionswechsel vor dem gemeinsamen Rennen die Seite auf allen Geräten neu laden.
 

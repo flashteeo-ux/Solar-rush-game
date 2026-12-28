@@ -104,7 +104,7 @@
 @media (max-width: 760px), (max-height: 490px) {
   .touch #hints,
   .touch #radar,
-  .touch #hud.simple #lapInfo {
+  .touch #hud.simple #lapInfo:not(.pace) {
     display: none;
   }
   .touch #hud #speed strong {

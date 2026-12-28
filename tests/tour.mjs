@@ -118,6 +118,23 @@ try {
     await overlap('#launch', '#track')
     await click('atlas')
     await check('atlas' + height)
+    await page.fill('#trackSearch', 'bEyOnD')
+    assert.equal(await page.locator('.courseCard:visible').count(), 1)
+    await page.click('.favorite:visible')
+    await page.fill('#trackSearch', '')
+    await page.click('[data-filter=favorites]')
+    assert.equal(await page.locator('.courseCard:visible').getAttribute('data-id'), '99')
+    await page.selectOption('#levelFilter', '0')
+    await page.click('#resetTracks')
+    await page.fill('#trackSearch', '#05')
+    await page.press('#trackSearch', 'Enter')
+    assert.equal(await page.locator('#title').textContent(), 'Velocity Bay')
+    await click('atlas')
+    assert.equal(await page.locator('.favorite[aria-pressed=true]').count(), 1)
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('solar-rush-profile-1')).favoriteTracks),
+      [99]
+    )
     if (height === 320 || height === 568) {
       assert.deepEqual(errors, [])
       console.log('Passed start at', width, height)

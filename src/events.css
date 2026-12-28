@@ -1,24 +1,3 @@
-#worldFilter {
-  font: 700 16px var(--sport);
-  color: white;
-  background: #282638;
-  border: 1px solid #ffffff40;
-  padding: 7px 12px;
-  border-radius: 2px;
-  position: absolute;
-  right: 72px;
-  top: 36px;
-  max-width: 40%;
-}
-@media (max-width: 740px), (max-height: 500px) {
-  #worldFilter {
-    position: static;
-    margin-bottom: 6px;
-    max-width: 100%;
-    font-size: 15px;
-    padding: 4px 8px;
-  }
-}
 .eventList {
   display: grid;
   gap: 7px;

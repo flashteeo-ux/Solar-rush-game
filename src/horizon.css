@@ -198,3 +198,37 @@ body:not([data-mode='race']) #telemetry {
 #review output {
   white-space: nowrap;
 }
+#review {
+  width: min(94%, 780px);
+}
+#review button:not([data-do='pauseReel']) {
+  color: var(--ice);
+  background: #29344e;
+  min-width: 50px;
+  white-space: nowrap;
+}
+#review button:hover {
+  box-shadow: inset 0 0 0 1px white;
+}
+@media (max-width: 570px) {
+  #review {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 6px;
+  }
+  #review input {
+    grid-column: 1/4;
+    grid-row: 1;
+    margin: 0;
+  }
+  #review output {
+    grid-column: 4;
+    grid-row: 1;
+    font-size: 11px;
+    text-align: right;
+  }
+  #review button {
+    min-height: 42px;
+  }
+}

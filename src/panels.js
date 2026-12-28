@@ -1,3 +1,4 @@
+import { matchingTracks } from './atlas.js'
 import { podium } from './masters.js'
 import { analysisFor } from './sector.js'
 import { sponsorButton } from './sponsor.js'
@@ -8,7 +9,7 @@ import { modeResult } from './modes.js'
 import { table, cupLength } from './cup.js'
 import { icon } from './icons.js'
 import { help } from './help.js'
-import { formatTime, unlocked } from './profile.js'
+import { formatTime, unlocked, save, getRecord } from './profile.js'
 import { challengesFor } from './challenges.js'
 import { paints } from './ships.js'
 import { tracks, makeCourse, worlds } from './course.js'
@@ -323,7 +324,9 @@ function raceGoals(g) {
 
 // Project the centreline as a miniature plan. Mark the midpoints of each
 // airborne section in the same coordinate space as the 3D course.
+const previews = []
 function courseMap(i) {
+  if (previews[i]) return previews[i]
   const t = tracks[i]
   const course = makeCourse(i)
   const samples = Array.from({ length: 161 }, (_, j) => course((j * t.length) / 160).x)
@@ -339,11 +342,12 @@ function courseMap(i) {
         : `<path transform="translate(${x} ${y})" d="M-4 3 0-4 4 3Z"/>`
     })
     .join('')
-  return `<svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true" class="courseMap">
+  return (previews[i] =
+    `<svg viewBox="0 0 240 42" preserveAspectRatio="none" aria-hidden="true" class="courseMap">
     <polyline points="${points}" stroke-width="7" stroke="currentColor" opacity=".16" fill="none"/>
     <polyline points="${points}" stroke-width="2" stroke="currentColor" fill="none"/>
     <g fill="var(--ink)" stroke="white" stroke-width="2">${markers}</g>
-  </svg>`
+  </svg>`)
 }
 
 export function atlasScreen(p) {
@@ -351,7 +355,8 @@ export function atlasScreen(p) {
     ['all', 'Alle'],
     ['loop', 'Loopings'],
     ['jump', 'Sprünge'],
-    ['open', 'Offen']
+    ['open', 'Offen'],
+    ['favorites', 'Favoriten']
   ]
   const views = filters
     .map(([id, label], i) => `<button data-filter="${id}" aria-pressed="${!i}">${label}</button>`)
@@ -359,43 +364,95 @@ export function atlasScreen(p) {
   const choices = tracks
     .map(
       (t, i) => `
+    <div class="trackEntry">
     <button data-do="pick" data-id="${i}" class="courseCard theme${t.theme}" aria-pressed="${i === p.index}">
       <span class="courseHead"><i>${String(i + 1).padStart(2, '0')}</i><strong>${t.name}</strong>${i === p.index ? icon('check') : ''}</span>
       ${courseMap(i)}
       <span class="courseInfo">${worlds[t.world]} · ${t.level} · ${(t.length / 1000).toFixed(1).replace('.', ',')} km ${stunts(t)}</span>
+      ${getRecord(p, i) ? `<span class="atlasTime">${p.solo ? 'Solo' : 'Rennen'} · ${formatTime(getRecord(p, i).time)}</span>` : ''}
       ${goals(i, p.stars[i])}
-    </button>`
+    </button>
+    <button class="favorite" aria-label="Favorit · ${t.name}" aria-pressed="${p.favoriteTracks.includes(i)}">${icon('heart')}</button>
+    </div>`
     )
     .join('')
   dialog(
     'Strecke wählen',
-    `<select id="worldFilter" aria-label="Welt auswählen"><option value="-1">Alle Welten</option>${worlds.map((w, i) => '<option value="' + i + '">' + w + '</option>').join('')}</select><div class="filters" role="group" aria-label="Strecken filtern">${views}</div><div class="atlas">${choices}</div>
-    <p class="allStars" hidden>Keine passenden Kurse. Wähle einen anderen Filter.</p>`,
+    `<div class="trackTools">
+    <input type="search" id="trackSearch" aria-label="Strecke nach Name oder Nummer suchen" placeholder="Name oder Nummer" autocomplete="off">
+    <select id="worldFilter" aria-label="Welt auswählen"><option value="-1">Alle Welten</option>${worlds.map((w, i) => '<option value="' + i + '">' + w + '</option>').join('')}</select>
+    <select id="levelFilter" aria-label="Schwierigkeit"><option value="-1">Alle Stufen</option>${['Leicht', 'Mittel', 'Schwer', 'Profi'].map((l, i) => '<option value="' + i + '">' + l + '</option>').join('')}</select>
+    </div>
+    <div class="filters" role="group" aria-label="Strecken filtern">${views}</div>
+    <div class="atlas">${choices}</div>
+    <div class="allStars" hidden><p></p><button class="strip" id="resetTracks">Alle Strecken anzeigen</button></div>
+    <div class="trackCount" role="status"></div>`,
     true,
     tracks.length + ' Strecken · ' + starCount(p) + ' / ' + tracks.length * 3 + ' Sterne'
   )
   const atlas = contents.querySelector('.atlas')
   const tabs = contents.querySelectorAll('[data-filter]')
   const world = contents.querySelector('#worldFilter')
-  world.onchange = () => contents.querySelector('[data-filter][aria-pressed=true]').click()
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => {
-      for (const button of tabs) button.setAttribute('aria-pressed', String(button === tab))
-      const type = tab.dataset.filter
-      let visible = 0
-      for (const [i, card] of Array.from(atlas.children).entries()) {
-        card.hidden = !(
-          type === 'all' ||
-          (type === 'open' ? p.stars[i] !== 7 : tracks[i].stunts.some((s) => s.type === type))
-        )
-        if (Number(world.value) >= 0 && tracks[i].world !== Number(world.value)) card.hidden = true
-        if (!card.hidden) visible++
-      }
-      contents.querySelector('.allStars').hidden = visible !== 0
-      atlas.scrollTop = 0
+  const level = $('#levelFilter')
+  const search = $('#trackSearch')
+  const empty = $('.allStars')
+  const count = $('.trackCount')
+  let type = 'all'
+  const entries = [...atlas.children]
+  function filter(reset = true) {
+    const matches = matchingTracks(
+      { search: search.value, world: +world.value, difficulty: +level.value, type },
+      p
+    )
+    const visible = new Set(matches)
+    entries.forEach((card, i) => {
+      card.hidden = !visible.has(i)
     })
+    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.filter === type)))
+    empty.hidden = matches.length !== 0
+    empty.querySelector('p').textContent =
+      type === 'favorites' && !p.favoriteTracks.length
+        ? 'Markiere deine Lieblingsstrecken mit dem Herz.'
+        : 'Keine passende Strecke gefunden.'
+    count.textContent = matches.length + ' / ' + tracks.length + ' Strecken'
+    if (reset) atlas.scrollTop = 0
+    return matches
   }
-  const active = atlas.children[p.index]
+  for (const tab of tabs)
+    tab.onclick = () => {
+      type = tab.dataset.filter
+      filter()
+    }
+  world.onchange = level.onchange = search.oninput = () => filter()
+  $('#resetTracks').onclick = () => {
+    search.value = ''
+    world.value = level.value = '-1'
+    type = 'all'
+    filter()
+    tabs[0].focus()
+  }
+  search.onkeydown = (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return
+    e.preventDefault()
+    atlas.querySelector('.trackEntry:not([hidden]) .courseCard')?.click()
+  }
+  entries.forEach((entry, i) => {
+    const heart = entry.querySelector('.favorite')
+    heart.onclick = () => {
+      const added = !p.favoriteTracks.includes(i)
+      p.favoriteTracks = added ? [...p.favoriteTracks, i] : p.favoriteTracks.filter((id) => id !== i)
+      heart.setAttribute('aria-pressed', String(added))
+      const matches = filter(false)
+      if (!save(p)) count.textContent = 'Favoriten nur für diese Sitzung gespeichert'
+      if (entry.hidden) {
+        const next = matches.find((id) => id > i) ?? matches.at(-1)
+        const focus = entries[next]?.querySelector('.favorite') ?? $('#resetTracks')
+        focus.focus()
+      }
+    }
+  })
+  filter()
+  const active = entries[p.index].querySelector('.courseCard')
   active.focus({ preventScroll: true })
-  active.scrollIntoView({ block: 'nearest' })
+  active.scrollIntoView({ block: 'start' })
 }

@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test'
 import { strict as assert } from 'node:assert'
 import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 import { Race, STEP, lanes, clamp } from '../src/race.js'
 import { sampleReplay } from '../src/replay.js'
@@ -31,12 +32,21 @@ try {
     (data) => localStorage.setItem('solar-rush-profile-1', JSON.stringify(data)),
     { index: 1, quality: 2, solo: true, soloRecords: [null, run, null] }
   )
+  if (!process.env.URL)
+    await page.route('**/*', (route) =>
+      route.fulfill({
+        path: resolve(process.env.BUILD || 'dist', 'index.html'),
+        contentType: 'text/html'
+      })
+    )
   await page.goto(process.env.URL || 'http://127.0.0.1:4173/')
   await page.locator('body[data-mode="menu"]').waitFor({ state: 'attached' })
   assert.equal(await page.locator('#startLabel').textContent(), 'Zeitfahren')
   await page.keyboard.press('Enter')
   await page.locator('body[data-mode="race"]').waitFor({ state: 'attached' })
   assert.equal(await page.locator('#pos').textContent(), 'Geist')
+  await page.waitForSelector('#lapInfo.pace:visible')
+  assert.match(await page.locator('#lapInfo').textContent(), /^[±+−]\d+,\d{2} s$/)
   await page.waitForTimeout(1300)
   await page.screenshot({ path: output + '/ghost.png' })
   await page.keyboard.press('Escape')

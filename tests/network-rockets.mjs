@@ -242,6 +242,11 @@ try {
       await a.waitForFunction(() =>
         document.querySelector('#review output').textContent.startsWith('14,0')
       )
+      await a.click('[data-do=rateReel]')
+      assert.equal(await a.locator('[data-do=rateReel]').textContent(), '2×')
+      await a.keyboard.press('ArrowLeft')
+      await a.waitForFunction(() => document.querySelector('#review input').value === '9000')
+      await a.click('[data-do=jumpReel][data-id="5"]')
       await a.waitForTimeout(200)
       assert.equal(await a.locator('#review input').inputValue(), '14000')
       await a.click('[data-do=pauseReel]')

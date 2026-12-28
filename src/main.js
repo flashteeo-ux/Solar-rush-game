@@ -3,11 +3,10 @@ import { modules, descriptions } from './modules.js'
 import './modules.css'
 import { daily as dailyBonus, stats, logFinish } from './progress.js'
 import { freeFlight, compass } from './free.js'
-import { capture, playback } from './reel.js'
+import { capture, playback, ReviewClock } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
 import './storm.css'
-let reelStart = null,
-  stoppedAt = null
+let review = null
 import { available, stages, total, target, finishFlux } from './flux.js'
 import { fluxMenu, fluxFinish, fluxHud } from './flux-view.js'
 import { openClub } from './club.js'
@@ -39,7 +38,7 @@ import { complete, cupLength } from './cup.js'
 import { cupScreen, careerScreen } from './panels.js'
 import { dailyRace } from './daily.js'
 import { dailyScreen } from './panels.js'
-import { sampleReplay } from './replay.js'
+import { sampleReplay, ghostTime } from './replay.js'
 import './style.css'
 import './panels.css'
 import './season.css'
@@ -279,7 +278,10 @@ function start(skip = false) {
   game.airborne = false
   game.cockpit = profile.cockpit
   train(game, profile.learning)
-  game.ghost = game.solo ? referenceRun()?.replay : null
+  const reference = game.solo ? referenceRun() : null
+  game.ghost = reference?.replay ?? null
+  game.ghostFinish = reference?.time
+  controls.lap.classList.remove('pace', 'trailing')
   count = game.online ? (game.online.at - performance.now()) / 1000 : skip ? 1.45 : 3.15
   lastFrame = 0
   carry = 0
@@ -736,18 +738,20 @@ function action(name, id) {
     save(profile)
     return abilities(slot)
   }
-  if (reelStart !== null) {
+  if (review) {
+    const now = performance.now()
     if (name === 'pauseReel') {
-      if (stoppedAt === null) stoppedAt = performance.now() - reelStart
-      else {
-        reelStart = performance.now() - stoppedAt
-        stoppedAt = null
-      }
-      $('#review button').textContent = stoppedAt === null ? 'Pause' : 'Weiter'
+      review.toggle(now)
+      $('[data-do=pauseReel]').textContent = review.paused ? 'Weiter' : 'Pause'
     }
+    if (name === 'rateReel') {
+      review.cycle(now)
+      $('[data-do=rateReel]').textContent = String(review.rate).replace('.', ',') + '×'
+    }
+    if (name === 'jumpReel') review.seek(review.position(now) + id * 1000, now)
     if (['back', 'exitReel'].includes(name)) {
       $('#review').remove()
-      reelStart = null
+      review = null
       $('#reelExit').remove()
       $('#modal').hidden = false
       $('#modal [data-do=reel]').focus()
@@ -916,19 +920,23 @@ function action(name, id) {
     return
   }
   if (name === 'reel' && mode === 'finish' && game.reel?.length) {
-    stoppedAt = null
-    reelStart = performance.now()
     $('#modal').hidden = true
     document.body.insertAdjacentHTML(
       'beforeend',
-      '<div id="review"><button data-do="pauseReel">Pause</button><input type="range" min="0" step="1" value="0" aria-label="Zeit im Rennen"><output></output></div><button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>'
+      `<div id="review">
+      <button data-do="pauseReel">Pause</button>
+      <button data-do="jumpReel" data-id="-5" aria-label="5 Sekunden zurück">−5 s</button>
+      <input type="range" min="0" step="1" value="0" aria-label="Zeit im Rennen">
+      <button data-do="jumpReel" data-id="5" aria-label="5 Sekunden vor">+5 s</button>
+      <button data-do="rateReel" title="Wiedergabegeschwindigkeit">1×</button>
+      <output aria-live="off"></output></div>
+      <button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>`
     )
     const seek = $('#review input')
-    seek.max = Math.floor((game.reel.at(-1).time - game.reel[0].time) * 1000)
-    seek.oninput = () => {
-      if (stoppedAt !== null) stoppedAt = +seek.value
-      else reelStart = performance.now() - Number(seek.value)
-    }
+    const duration = Math.floor((game.reel.at(-1).time - game.reel[0].time) * 1000)
+    review = new ReviewClock(duration, performance.now())
+    seek.max = duration
+    seek.oninput = () => review.seek(Number(seek.value), performance.now())
     $('#reelExit').focus()
     return
   }
@@ -1176,6 +1184,16 @@ function action(name, id) {
   }
 }
 function keyboard(e) {
+  if (review && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (e.code === 'Escape') action('exitReel')
+    else if (e.code === 'Space') {
+      if (!e.repeat) action('pauseReel')
+    } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight')
+      action('jumpReel', e.code === 'ArrowLeft' ? -5 : 5)
+    else return
+    e.preventDefault()
+    return
+  }
   if (
     (['INPUT', 'SELECT'].includes(e.target.tagName) || e.target.closest?.('#workshop')) &&
     e.code !== 'Escape'
@@ -1256,6 +1274,7 @@ function bind() {
   document.addEventListener('visibilitychange', () => {
     lastFrame = 0
     if (document.hidden) {
+      if (review && !review.paused) action('pauseReel')
       input.reset()
       pause(true)
       audio.ctx?.suspend().catch(() => {})
@@ -1321,6 +1340,17 @@ function hud() {
   if (controls.pos.dataset.value !== pos) {
     controls.pos.innerHTML = pos
     controls.pos.dataset.value = pos
+  }
+  if (game.ghost && mode === 'race' && game.time > 0.65 && !game.online) {
+    const at = ghostTime(game.ghost, r.s, game.ghostFinish, game.track.length)
+    if (at !== null) {
+      const delta = Math.round((game.time - at) * 100) / 100
+      const label =
+        (delta > 0 ? '+' : delta < 0 ? '−' : '±') + Math.abs(delta).toFixed(2).replace('.', ',') + ' s'
+      if (controls.lap.textContent !== label) controls.lap.textContent = label
+      controls.lap.classList.add('pace')
+      controls.lap.classList.toggle('trailing', delta > 0)
+    }
   }
   if (game.free) $('#lapInfo').textContent = 'Nova City · ' + Math.round(game.y) + ' m Höhe'
   if (game.chase) $('#lapInfo').textContent = chaseStatus(game)
@@ -1406,8 +1436,8 @@ function hud() {
 
 function frame(now, simulationOnly = false) {
   now = Math.max(lastFrame, now)
-  if (reelStart !== null) {
-    const elapsed = stoppedAt ?? Math.max(0, now - reelStart)
+  if (review) {
+    const elapsed = review.position(now)
     const clip = playback(game, elapsed / 1000)
     if (clip) {
       const seek = $('#review input')

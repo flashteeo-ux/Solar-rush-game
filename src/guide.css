@@ -197,3 +197,17 @@
 #flanks .alongside::after {
   transform: translateX(75%);
 }
+
+#hud #lapInfo.pace {
+  display: block;
+  font: italic 800 clamp(14px, 2.7vmin, 32px)/1 var(--sport);
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+  padding: 0.32em 0.48em;
+  background: #100d22e8;
+  border-left: 3px solid currentColor;
+  top: calc(var(--pad) + clamp(36px, 6.9vmin, 95px));
+}
+#hud #lapInfo.trailing {
+  color: #ff9e79;
+}

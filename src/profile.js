@@ -1,3 +1,4 @@
+import { readFavoriteTracks } from './atlas.js'
 import { lock, logbook } from './progress.js'
 import { mastery } from './masters.js'
 import { readLoadout } from './modules.js'
@@ -58,6 +59,7 @@ export function validateProfile(saved) {
     loadout: readLoadout(saved.loadout),
     storm: season(saved.storm, tracks.length),
     trail: [1, 2, 3].includes(saved.trail) ? saved.trail : 0,
+    favoriteTracks: readFavoriteTracks(saved.favoriteTracks),
     lastTrack: inRange(saved.lastTrack, tracks.length - 1) ? saved.lastTrack : null,
     flux: readFlux(saved.flux),
     apex: apexSave(saved.apex),
