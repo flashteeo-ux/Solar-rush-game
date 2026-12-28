@@ -138,6 +138,10 @@ export function vectorWorld(renderer, ships, flight) {
     }
     return meshes.get(model)
   }
+  const nozzleRing = Array.from({ length: 9 }, (_, j) => [
+    Math.cos((j * Math.PI) / 4),
+    0.79 * Math.sin((j * Math.PI) / 4)
+  ])
   function craft(g, r, i, t, course) {
     const a = course(r.s),
       x = a.x + r.x,
@@ -333,32 +337,31 @@ export function vectorWorld(renderer, ships, flight) {
       }
       const exhaust = (u, h, d) => side(1.12 + u, h - 0.03, 2.77 + d)
       const length = (r.boost ? 3.7 : 0.85 + r.v / 145) * (1 + 0.06 * Math.sin(36 * t))
+      // Reuse each ring across adjacent faces. Keep the exact silhouette
+      // and the same number of segments at every distance.
+      const section = ([cs, sn]) => {
+        const point = (radius, d) => exhaust(radius * cs, radius * sn, d)
+        return [
+          point(0.66, -1.66),
+          point(0.62, 0),
+          point(0.67, -0.22),
+          point(0.66, -0.08),
+          point(0.51, 0.2),
+          point(0.48, 0.21),
+          point(0.34, 0.32)
+        ]
+      }
+      let prev = section(nozzleRing[0])
+      const flame = exhaust(0, 0, length),
+        core = exhaust(0, 0, length + 0.08)
       for (let j = 0; j < 8; j++) {
-        const point = (j, radius, d) =>
-          exhaust(radius * Math.cos(j * 0.785398), radius * 0.79 * Math.sin(j * 0.785398), d)
-        quad(
-          point(j, 0.66, -1.66),
-          point(j + 1, 0.66, -1.66),
-          point(j + 1, 0.62, 0),
-          point(j, 0.62, 0),
-          j < 4 ? 0x505570 : 0x25283d
-        )
-        quad(
-          point(j, 0.67, -0.22),
-          point(j + 1, 0.67, -0.22),
-          point(j + 1, 0.66, -0.08),
-          point(j, 0.66, -0.08),
-          ship.nozzle === 1 ? glow : accent
-        )
-        quad(
-          point(j, 0.62, 0),
-          point(j + 1, 0.62, 0),
-          point(j + 1, 0.51, 0.2),
-          point(j, 0.51, 0.2),
-          j % 2 ? 0x485273 : 0x1c2037
-        )
-        tri(point(j, 0.48, 0.21), point(j + 1, 0.48, 0.21), exhaust(0, 0, length), glow, 1.35)
-        tri(point(j, 0.34, 0.32), point(j + 1, 0.34, 0.32), exhaust(0, 0, length + 0.08), 0xe9ffff)
+        const next = section(nozzleRing[j + 1])
+        quad(prev[0], next[0], next[1], prev[1], j < 4 ? 0x505570 : 0x25283d)
+        quad(prev[2], next[2], next[3], prev[3], ship.nozzle === 1 ? glow : accent)
+        quad(prev[1], next[1], next[4], prev[4], j % 2 ? 0x485273 : 0x1c2037)
+        tri(prev[5], next[5], flame, glow, 1.35)
+        tri(prev[6], next[6], core, 0xe9ffff)
+        prev = next
       }
       quad(
         side(0, 0.23, 2.76),
@@ -435,8 +438,18 @@ export function vectorWorld(renderer, ships, flight) {
     for (let m = start; m < p.s + 290;) {
       const step = m - p.s > 90 && m % 10 === 0 ? 10 : 5,
         b = course(m + step)
+      const ac = Math.cos(a.pitch),
+        as = Math.sin(a.pitch),
+        bc = Math.cos(b.pitch),
+        bs = Math.sin(b.pitch)
       function ribbon(x, y, u, v, color) {
-        quad(road(a, x, y), road(a, u, v), road(b, u, v), road(b, x, y), color)
+        quad(
+          [a.x + x, a.y + y * ac, a.z + y * as],
+          [a.x + u, a.y + v * ac, a.z + v * as],
+          [b.x + u, b.y + v * bc, b.z + v * bs],
+          [b.x + x, b.y + y * bc, b.z + y * bs],
+          color
+        )
       }
       // Interpolated edge lighting in the existing mesh, no extra draw pass.
       const asphalt = m % 20 === 0 ? 0x303247 : 0x37394e
@@ -480,8 +493,20 @@ export function vectorWorld(renderer, ships, flight) {
           if (w.city) {
             box(x, a.y - 17, a.z, 7, h + 16, 8, shade)
             box(x, a.y + h - 1, a.z, 7.12, 0.38, 8.12, led)
-            for (let j = 0; j < 5; j++)
-              box(x - dir * 7, a.y + h - 4 - j * 4, a.z, 0.12, 0.46, 6, j % 2 ? lit : led)
+            // Window strips are flush against the facade. Avoid drawing
+            // the five faces of a box for each narrow band of light.
+            const wall = x - dir * 7.12
+            for (let j = 0; j < 5; j++) {
+              const y = a.y + h - 4 - j * 4
+              quad(
+                [wall, y, a.z - 6],
+                [wall, y, a.z + 6],
+                [wall, y + 0.46, a.z + 6],
+                [wall, y + 0.46, a.z - 6],
+                j % 2 ? lit : led,
+                0.75
+              )
+            }
           } else {
             const ridge = (u, y, d) => [x + dir * u, a.y + y, a.z + d]
             const top = ridge(14, h, -4),

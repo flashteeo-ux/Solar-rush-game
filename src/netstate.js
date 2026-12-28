@@ -27,6 +27,8 @@ export class DriveWindow {
   constructor() {
     this.inflight = 0
     this.sent = -Infinity
+    this.due = Infinity
+    this.slip = 0
     this.sequence = 0
     this.applied = 0
     this.rtt = 0
@@ -48,12 +50,27 @@ export class DriveWindow {
       Math.min(650, this.rtt / this.capacity())
     )
   }
+  // Leave an earlier timer in place when a reply or another steering edge
+  // arrives. Continually cancelling an overdue timer adds an extra frame.
+  plan(now, armed, socket, urgent) {
+    if (this.inflight >= this.capacity(urgent)) return null
+    const period = urgent ? 32 : this.period(armed, socket)
+    // Reclaim at most 6 ms lost to timer jitter on a healthy WebSocket.
+    // Never burst a backlog after a stall or speed up HTTP fallback.
+    const credit = socket && !urgent && this.slip < period ? Math.min(6, this.slip) : 0
+    const at = Math.max(now, this.sent + period - credit)
+    if (at >= this.due) return null
+    this.due = at
+    return at - now
+  }
   deadline() {
     // Allow a generous first sample, then detect silent links sooner on
     // steady low-latency networks. Leave extra time for jitter.
     return this.samples < 6 ? 1300 : Math.min(2500, Math.max(520, 3 * this.rtt + 4 * this.spread))
   }
   send(now) {
+    this.slip = Math.max(0, now - this.due)
+    this.due = Infinity
     this.sent = now
     this.inflight++
     return ++this.sequence

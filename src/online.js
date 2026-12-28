@@ -118,6 +118,7 @@ export function onlineHub(profile, launch, stop) {
     finished = false
   }
   function later(fn, delay) {
+    windowState.due = Infinity
     clearTimeout(timer)
     timer = setTimeout(fn, delay)
   }
@@ -678,17 +679,19 @@ export function onlineHub(profile, launch, stop) {
   function scheduleDrive(fast = false) {
     if (!game || finished) return
     if (fast) windowState.urgent = true
-    fast = !!windowState.urgent
-    if (windowState.inflight >= windowState.capacity(fast)) return
-    const elapsed = performance.now() - windowState.sent
-    const period = fast ? 32 : windowState.period(room.rockets, link.ready)
-    later(fast ? () => sync(true) : sync, Math.max(0, period - elapsed))
+    const delay = windowState.plan(performance.now(), room.rockets, link.ready, !!windowState.urgent)
+    if (delay === null) return
+    clearTimeout(timer)
+    timer = setTimeout(() => sync(!!windowState.urgent), delay)
   }
   async function sync(priority = false) {
     const generation = serial,
       channel = link,
       tracker = windowState
-    if (tracker.inflight >= tracker.capacity(priority)) return
+    if (tracker.inflight >= tracker.capacity(priority)) {
+      tracker.due = Infinity
+      return
+    }
     const sent = performance.now(),
       seq = tracker.send(sent)
     tracker.urgent = false
