@@ -1,3 +1,4 @@
+import { chargeSlide, releaseSlide, cancelSlide, burstSpeed } from './drift.js'
 import { tracks } from './course.js'
 
 export const rivalNames = [
@@ -109,6 +110,12 @@ export function grid(pilot) {
       name,
       style: styles[i % styles.length],
       rethink: 0,
+      drifting: false,
+      driftCharge: 0,
+      driftPower: 0,
+      driftLane: -1,
+      driftTime: 0,
+      driftReady: 0,
       followSpeed: Infinity,
       holdBoost: false,
       passingId: null,
@@ -191,7 +198,9 @@ function planPass(g, r, next, gap, lanes, elite) {
   // Stay alongside until the rear of the ship clears the opponent. A
   // required gate or a new obstruction takes precedence over finishing a pass.
   const alongside =
-    r.passingId === null ? null : g.field.find((car) => (car.personality ?? -1) === r.passingId)
+    r.passingId === null
+      ? null
+      : g.field.find((car) => (car.personality ?? car.id ?? -1) === r.passingId)
   if (
     !dodge &&
     alongside &&
@@ -255,14 +264,92 @@ function planPass(g, r, next, gap, lanes, elite) {
   if (target === null) return
   r.followSpeed = Infinity
   r.holdBoost = false
+  r.passAlly = r.team !== undefined && r.team === leader?.team
   r.passLane = target
-  r.passingId = dodge ? null : (leader.personality ?? -1)
+  r.passingId = dodge ? null : (leader.personality ?? leader.id ?? -1)
   r.passDeadline = g.time + 1.12 + risk * 0.35
   r.passUntil = g.time + (dodge ? 0.43 : 0.39 + 0.1 * risk)
   if (dodge) r.evadeUntil = 0
   if (!dodge && r.energy > r.style.reserve && gap > 136) r.slingshotUntil = g.time + 0.64
 }
 
+// Charge only on an actual lane change. Recheck the projected passing lane
+// before spending the charge, because the original gap may already be gone.
+function tacticalSlide(g, r, line, target, next, gap, passing, dt, lanes) {
+  const error = target - r.x
+  const blocked =
+    r.holdBoost ||
+    r.impact ||
+    r.evadeUntil > g.time ||
+    (next?.walls.length &&
+      gap < Math.max(60, r.v * 0.8) &&
+      next.walls.some((l) => l === line || Math.abs(lanes[l] - r.x) < 3.65))
+  if (blocked) {
+    if (r.drifting || r.driftTime) cancelSlide(r)
+    return
+  }
+  if (r.driftTime > 0) return
+  if (!r.drifting) {
+    if (
+      (r.team !== undefined && !passing) ||
+      r.index === 0 ||
+      r.v < 65 ||
+      g.flux ||
+      r.driftReady > g.time ||
+      Math.abs(error) < 4.3 ||
+      gap < 90 ||
+      r.immune ||
+      (passing && (r.passingId === null || r.passAlly))
+    )
+      return
+    if (
+      !passing &&
+      !g.field.some(
+        (o) =>
+          o !== r &&
+          (r.team === undefined || r.team !== o.team) &&
+          !o.finish &&
+          !o.cloak &&
+          o.s > r.s &&
+          o.s - r.s < 32 &&
+          Math.abs(o.x - target) > 4.8
+      )
+    )
+      return
+    r.driftLane = line
+    r.drifting = true
+  }
+  if (
+    line !== r.driftLane ||
+    Math.abs(r.x) > 8.15 ||
+    g.track.stunts?.some((a) => a.type !== 'loop' && r.s > a.s && r.s < a.s + a.length)
+  ) {
+    cancelSlide(r)
+    return
+  }
+  if (Math.abs(error) > 1.1 + r.style.risk * 0.65 && error * r.vx >= 0) {
+    if (Math.abs(r.vx) > 1) chargeSlide(r, dt)
+    return
+  }
+  r.drifting = false
+  r.driftReady = g.time + 2.6 - r.style.risk
+  // Reject a faster car crossing in from behind as well as a slower leader.
+  for (const o of g.field) {
+    if (o === r || o.finish || o.cloak) continue
+    const ds = o.s - r.s
+    if (Math.abs(ds) > 50) continue
+    const future = ds + (o.v - r.v) * 0.45 - 4
+    if (
+      Math.min(ds, future) < 12 &&
+      Math.max(ds, future) > -7 &&
+      Math.abs(o.x + 0.22 * o.vx - target) < 4.9
+    ) {
+      cancelSlide(r)
+      return
+    }
+  }
+  releaseSlide(r)
+}
 export function drive(g, r, i, dt, lanes) {
   if (r.finish) {
     r.s += r.v * dt
@@ -369,7 +456,17 @@ export function drive(g, r, i, dt, lanes) {
   }
   if (g.flux) target = g.flux.line(g, r, next) ?? target
   const limit = rookie ? 13 + 3 * r.skill : elite ? 20 + 1.8 * r.skill : 17 + 3 * r.skill
-  r.vx += (clip((target - r.x) * 4.6, -limit, limit) - r.vx) * dt * (7 + 2 * r.skill)
+  // Leave the opening rocket exchange clear of aggressive drift passes.
+  if (!launch && r.s >= 550 && (r.drifting || r.driftTime || Math.abs(target - r.x) >= 4.3))
+    tacticalSlide(g, r, line, target, next, gap, passing, dt, lanes)
+  const burst = r.driftTime > 0
+  if (burst) r.driftTime = Math.max(0, r.driftTime - dt)
+  const lateral = r.drifting ? limit * 1.26 : limit
+  r.vx +=
+    (clip((target - r.x) * 4.6, -lateral, lateral) - r.vx) *
+    dt *
+    (7 + 2 * r.skill) *
+    (r.drifting ? 0.82 : 1)
   if (next?.pad && gap <= 9 && !r.crossing && Math.abs(r.x - lanes[next.lane]) < 2.85) {
     r.crossing = true
     r.padTimer = Math.max(r.padTimer, 0.86)
@@ -393,6 +490,8 @@ export function drive(g, r, i, dt, lanes) {
       (gap > 115 && r.energy > 58) ||
       (next?.pad && next.lane === r.lane && gap > 28 && gap < 90 && r.energy > 63))
   const push =
+    !burst &&
+    !(r.drifting && r.driftCharge > 0) &&
     (surge ||
       urge ||
       attack ||
@@ -403,8 +502,8 @@ export function drive(g, r, i, dt, lanes) {
     !r.holdBoost &&
     r.padTimer <= 0 &&
     r.energy > (r.boost ? 0.02 : 5)
-  r.energy = clip(r.energy + dt * (push ? -30 : 3), 0, 100)
-  r.boost = (r.padTimer > 0 || push) && !r.impact
+  r.energy = clip(r.energy + dt * (push ? -30 : r.drifting && Math.abs(r.vx) > 1 ? 23 : 3), 0, 100)
+  r.boost = (burst || r.padTimer > 0 || push) && !r.impact
   const top = rookie
     ? 64 + 12 * r.skill + g.difficulty
     : elite
@@ -414,9 +513,10 @@ export function drive(g, r, i, dt, lanes) {
         : 78 + 8 * r.skill + g.difficulty + 2 * Math.sin(0.009 * r.s + i * 4)
   const turbo = rookie ? 104 + 10 * r.skill : elite ? 124 + 2 * r.skill : launch || r.boss ? 129 : 124
   const response = r.boost ? 3.75 : r.v > top ? 1.65 : 1.22
-  const desired = Math.min(r.boost ? turbo : top, r.followSpeed)
+  const desired = Math.min(burst ? burstSpeed(r, turbo) : r.boost ? turbo : top, r.followSpeed)
   r.v += (desired - r.v) * dt * (r.followSpeed < r.v ? 3.5 : response)
   g.move(r, dt)
+  if (r.drifting) r.roll += dt * clip(-r.vx * 0.13, -1.5, 1.5)
   r.x = clip(r.x, -8.4, 8.4)
   if (!next) return
   if (
@@ -425,6 +525,7 @@ export function drive(g, r, i, dt, lanes) {
     Math.abs(next.s - r.s) < 3.7 &&
     next.walls.some((lane) => lane !== next.hitLane && Math.abs(r.x - lanes[lane]) < 3.65)
   ) {
+    cancelSlide(r)
     r.v *= 0.4
     r.boost = false
     r.impact = 0.38

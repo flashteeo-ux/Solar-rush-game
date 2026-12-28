@@ -1,3 +1,4 @@
+import { cancelSlide } from './drift.js'
 // Offline arcade combat. Track coordinates keep missiles on the same ribbon as
 // the racers, including upside down sections. Everything runs on race ticks.
 const maxAmmo = 4
@@ -174,6 +175,7 @@ function impact(g, shot) {
   p.immune = 0.85
   p.boost = false
   p.padTimer = 0
+  cancelSlide(p)
   p.v *= local ? (g.chassis === 2 ? 0.73 : 0.62) : 0.44
   if (local) {
     c.received++

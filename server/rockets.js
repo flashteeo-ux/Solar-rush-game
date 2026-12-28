@@ -1,3 +1,4 @@
+import { cancelSlide } from '../src/drift.js'
 // All times use the shared 120 Hz race clock. Each pilot owns one versioned
 // snapshot. Shots are immutable and consumed by the defender's simulation.
 export function arsenal() {
@@ -83,6 +84,7 @@ export function fight(g, id, tick, wall, cmd, others, threats = others) {
         p.v *= g.chassis === 2 ? 0.66 : 0.55
         p.impact = 0.43
         p.padTimer = 0
+        cancelSlide(p)
         p.boost = false
       }
       c.events.push({ key: shot.key, owner: r.id, kind, s: p.s, x, tick })

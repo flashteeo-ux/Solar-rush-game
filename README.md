@@ -6,6 +6,8 @@
 
 ## Drift-Boost
 
+Auch KI-Piloten nutzen den Drift-Boost zum Überholen. Sie warten die ersten 550 Meter ab und prüfen vor dem Schub erneut, ob die Ausfahrt frei ist. Im Teamkampf planen sie Driftüberholmanöver nur gegen die Gegenseite. In Online-Räumen berechnet der Server die Drifts der KI.
+
 Halte beim Lenken **Leertaste** oder auf dem Handy **Drift**. Die Prozentanzeige über dem Tacho und die Füllung der Touch-Taste zeigen die Ladung. Lenke rechtzeitig gegen, damit du weiterdriften kannst. Ohne manuellen Turbo lädt der Drift zusätzlich 20 Energieeinheiten pro Sekunde.
 
 Lass ab 10 % los. Je länger du driftest, desto stärker und länger ist dein kostenloser Schub. Bei 100 % nach 1,5 Sekunden Rutschen hält er 1,6 Sekunden an. Bremsen und Kollisionen brechen ihn ab. Beim nächsten Drift kannst du nach Ende des Schubs wieder aufladen.

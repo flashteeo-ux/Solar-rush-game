@@ -777,7 +777,8 @@ export function onlineHub(profile, launch, stop) {
       r.phase = Math.max(0, (p.phase || 0) - lag * 120)
       r.airframe = p.airframe
       r.look = p.look
-      for (const k of ['roll', 'drifting', 'boost', 'impact', 'v', 'vx', 'finish']) r[k] = p[k]
+      for (const k of ['roll', 'drifting', 'driftTime', 'boost', 'impact', 'v', 'vx', 'finish'])
+        r[k] = p[k]
     }
     if (room.rockets) onlineEffects(game, dt)
     game.position = 1 + game.enemies.filter((r) => !r.out && r.s > game.player.s).length

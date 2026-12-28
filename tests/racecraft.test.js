@@ -113,3 +113,38 @@ test('A pass stays open beside the rival and ends when the rear clears', () => {
   assert.equal(r.passingId, null)
   assert(r.passUntil < g.time)
 })
+
+test('A driver with no turbo charges on the open side and passes a moving leader', () => {
+  const { g, r, traffic } = scenario()
+  r.energy = 0
+  g.player.s = r.s + 11
+  g.player.v = 78
+  traffic.s = 900
+  let sliding = false,
+    burst = false,
+    passed = false
+  for (let i = 0; i < 160; i++) {
+    g.time += STEP
+    g.player.s += g.player.v * STEP
+    drive(g, r, 0, STEP, lanes)
+    if (r.drifting) sliding = true
+    if (r.driftTime > 0 && r.boost && sliding) burst = true
+    if (r.s > g.player.s && burst && Math.abs(r.x - g.player.x) > 4.85) passed = true
+  }
+  assert.ok(sliding)
+  assert.ok(burst)
+  assert.ok(passed)
+})
+test('A wall or a new car on the exit cancels a charged pass', () => {
+  for (const wall of [true, false]) {
+    const { g, r, traffic } = scenario()
+    drive(g, r, 0, STEP, lanes)
+    assert.ok(r.drifting)
+    r.x = lanes[2]
+    r.driftCharge = 0.55
+    if (wall) g.layout[1] = { s: r.s + 34, lane: 1, walls: [2] }
+    else Object.assign(traffic, { x: r.x, s: r.s + 4 })
+    drive(g, r, 0, STEP, lanes)
+    assert.ok(!r.driftTime && !r.drifting && !r.driftCharge)
+  }
+})

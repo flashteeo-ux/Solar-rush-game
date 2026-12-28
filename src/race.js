@@ -1,3 +1,4 @@
+import { chargeSlide, releaseSlide, cancelSlide, burstSpeed } from './drift.js'
 import { tickModule } from './modules.js'
 import { offset, fork, launchArc, altitude } from './storm.js'
 import { resetFlux, tickFlux } from './flux.js'
@@ -179,16 +180,9 @@ export class Race {
     this.draft = draft ? Math.min(1, this.draft + dt * 3) : Math.max(0, this.draft - dt * 4)
     // Store drift state on the pilot so the server can resume at any input boundary.
     const oldBoost = r.boost
-    if (brake || r.impact > 0) r.driftCharge = r.driftTime = r.driftPower = 0
-    if (!drift && r.driftCharge) {
-      const power = r.driftCharge
-      if (power + 1e-9 >= 0.1 && !r.driftTime) {
-        r.driftTime = 0.28 + power * 1.32
-        r.driftPower = power
-        this.emit('driftBoost', Math.round(power * 100))
-      }
-      r.driftCharge = 0
-    }
+    if (brake || r.impact > 0) cancelSlide(r)
+    if (!drift && r.driftCharge && releaseSlide(r))
+      this.emit('driftBoost', Math.round(r.driftPower * 100))
     const burst = r.driftTime > 0
     if (burst) r.driftTime = Math.max(0, r.driftTime - dt)
     const manual =
@@ -214,7 +208,7 @@ export class Race {
     const target = brake
       ? 40
       : burst
-        ? hull.turbo + 18 * r.driftPower
+        ? burstSpeed(r, hull.turbo)
         : r.boost
           ? hull.turbo
           : hull.cruise + 4 * this.draft
@@ -239,7 +233,7 @@ export class Race {
     r.drifting =
       drift && !brake && !airborne && !r.impact && (Math.abs(axis) > 0.08 || Math.abs(r.vx) > 1)
     if (r.drifting && !burst && Math.abs(r.vx) > 1) {
-      r.driftCharge = Math.min(1, (r.driftCharge || 0) + dt / 1.5)
+      chargeSlide(r, dt)
       if (!manual) this.energy = Math.min(100, this.energy + dt * 20)
     } else if (r.driftCharge && (!r.drifting || airborne)) r.driftCharge = 0
     const sliding = r.drifting && axis * r.vx >= 0

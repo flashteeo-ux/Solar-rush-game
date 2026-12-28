@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // One reusable particle pool, aligned with the surface normal through loops.
 export function driftFX(scene) {
-  const count = 84
+  const count = 84 + 3 * 28
   const geometry = new T.BufferGeometry()
   const xyz = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
   const state = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
@@ -50,26 +50,49 @@ export function driftFX(scene) {
     previous = race
     const active = p.drifting && !menu && !p.finish
     if (active) last = t
-    points.visible = !menu && last >= 0 && t - last < 0.29
-    if (!points.visible) return
+    let used = 0
+    if (!menu && last >= 0 && t - last < 0.29) trail(p, last, 84)
+    // Batch nearby visible rivals in the same draw as the local pilot.
+    if (!menu)
+      for (const other of race.enemies) {
+        if (used + 28 > count) break
+        if (
+          !other.drifting ||
+          other.cloak ||
+          other.out ||
+          other.finish ||
+          other.s < p.s - 3 ||
+          other.s > p.s + 75
+        )
+          continue
+        trail(other, t, 28)
+      }
+    points.visible = used > 0
+    if (!used) return
+    geometry.setDrawRange(0, used)
     material.uniforms.height.value = renderer.domElement.height
-    const boost = p.driftTime > 0
-    for (let i = 0; i < count; i++) {
-      const side = i % 2 ? 1 : -1,
-        smoke = i < 24
-      const seed = (i * 0.61803399) % 1
-      const age = ((last * (smoke ? 3.5 : 6) + seed) % 1) + (t - last) * (smoke ? 3.5 : 6)
-      const a = course(p.s - 2.1 - age * (smoke ? 5 : 4.2))
-      const lift = 0.32 + age * (smoke ? 1.26 : 2.1 + Math.sin(i * 37)) - age * age * (smoke ? 0 : 1.25)
-      const x = p.x + side * (1.55 + age * (1.45 + Math.sin(i * 14))) - p.vx * age * 0.054
-      xyz.setXYZ(i, a.x + x, a.y + lift * Math.cos(a.pitch), a.z + lift * Math.sin(a.pitch))
-      state.setXYZ(
-        i,
-        Math.max(0, 1 - age) * (smoke ? 0.39 : 1.6),
-        smoke ? 0.55 + age * 1.75 : 0.14 + (boost ? 0.22 : 0.1) * (1 + seed),
-        smoke ? 0 : side
-      )
-    }
     xyz.needsUpdate = state.needsUpdate = true
+    function trail(p, last, size) {
+      const boost = p.driftTime > 0
+      const start = used
+      used += size
+      for (let i = start; i < used; i++) {
+        const side = i % 2 ? 1 : -1,
+          smoke = i - start < (size * 2) / 7
+        const seed = (i * 0.61803399) % 1
+        const age = ((last * (smoke ? 3.5 : 6) + seed) % 1) + (t - last) * (smoke ? 3.5 : 6)
+        const a = course(p.s - 2.1 - age * (smoke ? 5 : 4.2))
+        const lift =
+          0.32 + age * (smoke ? 1.26 : 2.1 + Math.sin(i * 37)) - age * age * (smoke ? 0 : 1.25)
+        const x = p.x + side * (1.55 + age * (1.45 + Math.sin(i * 14))) - p.vx * age * 0.054
+        xyz.setXYZ(i, a.x + x, a.y + lift * Math.cos(a.pitch), a.z + lift * Math.sin(a.pitch))
+        state.setXYZ(
+          i,
+          Math.max(0, 1 - age) * (smoke ? 0.39 : 1.6),
+          smoke ? 0.55 + age * 1.75 : 0.14 + (boost ? 0.22 : 0.1) * (1 + seed),
+          smoke ? 0 : side
+        )
+      }
+    }
   }
 }

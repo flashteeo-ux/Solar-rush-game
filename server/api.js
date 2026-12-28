@@ -730,8 +730,38 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
       // Own rocket physics is already included in snapshot.
       if (lean && mine && rockets) p = undefined
       if ((compact || lean) && p && !mine) {
-        const { s, x, v, vx, roll, impact, boost, drifting, finish, cloak, phase, airframe, look } = p
-        p = { s, x, v, vx, roll, impact, boost, drifting, finish, cloak, phase, airframe, look }
+        const {
+          s,
+          x,
+          v,
+          vx,
+          roll,
+          impact,
+          boost,
+          drifting,
+          driftTime,
+          finish,
+          cloak,
+          phase,
+          airframe,
+          look
+        } = p
+        p = {
+          s,
+          x,
+          v,
+          vx,
+          roll,
+          impact,
+          boost,
+          drifting,
+          driftTime,
+          finish,
+          cloak,
+          phase,
+          airframe,
+          look
+        }
       }
       return {
         team: teams?.get(row.id),

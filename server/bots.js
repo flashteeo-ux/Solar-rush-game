@@ -8,8 +8,11 @@ import { arsenal, fight } from './rockets.js'
 export const packId = '~field'
 const roster = [1, 4, 7, 2, 9, 11, 5]
 function stateFor(r) {
-  const { s, x, v, vx, roll, boost, impact, finish, shield } = r
-  return { player: { s, x, v, vx, roll, boost, impact, finish, shield }, arsenal: r.arsenal }
+  const { s, x, v, vx, roll, boost, drifting, driftTime, impact, finish, shield } = r
+  return {
+    player: { s, x, v, vx, roll, boost, drifting, driftTime, impact, finish, shield },
+    arsenal: r.arsenal
+  }
 }
 function simulate(room, pack, people, now, end, armed) {
   const race = new Race(room.track)
@@ -41,7 +44,7 @@ function simulate(room, pack, people, now, end, armed) {
       return {
         id: p.id,
         tick: p.tick,
-        player: state.player,
+        player: { ...state.player, id: p.id },
         arsenal: state.arsenal,
         active: !p.finish && now - p.stamp < 1800
       }
@@ -55,6 +58,7 @@ function simulate(room, pack, people, now, end, armed) {
     tick: pack.tick
   }))
   const teams = room.listed === 8 ? sides([...people, ...bots]) : null
+  if (teams) for (const pilot of race.field) pilot.team = teams.get(pilot.id)
   const foes = armed
     ? targets.map((t) =>
         [...humans, ...targets].filter((o) => o !== t && (!teams || teams.get(o.id) !== teams.get(t.id)))

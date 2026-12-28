@@ -10,14 +10,18 @@ function fixture(t) {
   return (key, op, now, params = {}) =>
     raceApi(db, { kit: 0, track: 4, key: key.repeat(64), op, compact: 0, ...params }, now)
 }
-for (const rockets of [false, true])
+for (const [rockets, squad] of [
+  [false, false],
+  [true, false],
+  [true, true]
+])
   test(
     'Shared server AI completes ' +
-      (rockets ? 'rocket' : 'classic') +
+      (squad ? '4v4' : rockets ? 'rocket' : 'classic') +
       ' race without AI leaderboard entries',
     async (t) => {
       const send = fixture(t)
-      const { code } = await send('a', 'create', 1000, { rockets, listed: rockets })
+      const { code } = await send('a', 'create', 1000, { rockets, squad, listed: rockets })
       const lobby = await send('b', 'join', 1100, { code })
       assert.equal(lobby.players.length, 2)
       const grid = await send('a', 'go', 1200, { code })
@@ -27,6 +31,8 @@ for (const rockets of [false, true])
       assert.equal(new Set(grid.players.map((p) => p.id)).size, 8)
       assert.deepEqual((await send('b', 'sync', 1300, { code })).players, grid.players)
       await assert.rejects(send('c', 'join', 1400, { code }))
+      const sliding = new Set(),
+        boosted = new Set()
       let from = [0, 0],
         last
       for (let t = 1; t <= 360; t++) {
@@ -45,11 +51,14 @@ for (const rockets of [false, true])
         assert.deepEqual(bots(results[0]), bots(results[1]))
         last = results[0]
         for (const b of bots(last)) {
+          if (b.p.drifting) sliding.add(b.id)
+          if (b.p.driftTime > 0 && b.p.boost && sliding.has(b.id)) boosted.add(b.id)
           assert.match(callsign(b.id), /^KI · /)
           assert(Number.isFinite(b.p.s + b.p.v + b.p.x) && !b.stale)
         }
         if (last.players.every((p) => p.finish)) break
       }
+      assert.ok(boosted.size > 0, 'server bots charge and release a drift boost')
       assert(last.players.every((p) => p.finish))
       const final = await send('b', 'sync', start + 91000, { code })
       assert.deepEqual(final.players, last.players)
