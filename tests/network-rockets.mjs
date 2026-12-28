@@ -154,25 +154,45 @@ try {
   )
   console.log('Race started', clients.length)
   if (eight) {
+    // Observe the short burst before releasing the keys. Waiting for several
+    // Playwright round trips can miss the entire 430 ms animation under load.
+    await a.evaluate(() => {
+      const meter = document.querySelector('#speed')
+      const observer = new MutationObserver(() => {
+        if (!meter.classList.contains('bursting')) return
+        window.driftBurstSeen = true
+        observer.disconnect()
+      })
+      observer.observe(meter, { attributes: true, attributeFilter: ['class'] })
+    })
     await a.keyboard.down('Space')
     await a.keyboard.down('ArrowRight')
-    await a.waitForSelector('#speed.drifting', { timeout: 4000 })
     await a.waitForFunction(
-      () => parseInt(document.querySelector('#speed').dataset.drift.split(' ')[1]) >= 11,
+      () => {
+        const meter = document.querySelector('#speed')
+        return meter.classList.contains('drifting') && parseInt(meter.dataset.drift.split(' ')[1]) >= 11
+      },
       null,
       { timeout: 4000 }
     )
     await a.keyboard.up('Space')
     await a.keyboard.up('ArrowRight')
     await a.waitForSelector('#speed.drifting', { state: 'detached', timeout: 4000 })
-    await a.waitForSelector('#speed.bursting', { timeout: 3000 })
+    await a.waitForFunction(() => window.driftBurstSeen, null, { timeout: 3000 })
     console.log('Drift charge and release boost OK')
   }
   if (viewer) {
     await click(viewer, 'watch')
     await viewer.waitForSelector('body.watching[data-mode=race]', { state: 'attached', timeout: 12000 })
     assert.equal(await viewer.locator('#radar i').count(), 8)
-    console.log('Ninth client is watching')
+    const watched = viewer.locator('#follow strong')
+    const before = await watched.textContent()
+    assert.ok(before)
+    await viewer.locator('#follow button').last().click({ timeout: 4000 })
+    assert.notEqual(await watched.textContent(), before)
+    await viewer.keyboard.press('ArrowLeft')
+    assert.equal(await watched.textContent(), before)
+    console.log('Ninth client is watching and switching pilots')
   }
   if (eight) {
     await Promise.all(

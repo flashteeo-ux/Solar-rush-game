@@ -4,6 +4,23 @@
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
+## Sektortraining und Wiederholungen
+
+1. Wähle eine Strecke und öffne **Spielmodi → Sektortraining**. Auf **Velocity Bay** findest du im ersten Viertel einen Looping und im dritten einen Sprung. Jeder der 400 Abschnitte beginnt mit 324 km/h und 65 % Turbo.
+2. Folge der grünen Linie zu freien Spuren und Turbofeldern. Sie lässt sich vor dem Start und in der Pause abschalten. Die Lenkung bleibt bei dir.
+3. Wiederhole den Abschnitt gegen deinen schnellsten Geist dieser Sitzung. Die Trainingsbestzeiten bleiben im lokalen Profil gespeichert. XP, normale Rekorde und die Onlinewertung bleiben unberührt.
+4. Wenn du in einem klassischen Rennen oder Zeitfahren mehr als fünf Millisekunden auf einen deiner besten Sektoren verloren hast, führt die Ergebnisansicht direkt zum Abschnitt mit dem größten Rückstand.
+
+Für jeden Abschnitt gibt es **Bronze, Silber und Gold**. Die Zielzeiten stammen aus 1.200 Referenzfahrten. Für Gold zählt die langsamste fehlerfreie Referenz der drei Fahrzeugklassen mit zwei Prozent Spielraum, auf die nächste Zehntelsekunde aufgerundet. Silber erlaubt zehn Prozent mehr Zeit als Gold, Bronze 25 Prozent. Mit `node tests/pace.mjs` kannst du die Vorgaben nachprüfen.
+
+Unter **Ganzes Rennen ansehen → Momente** springst du kurz vor einen Drift-Boost, eine Kollision, eine Zwischenzeit oder das Ziel. Mit **C** oder der Kamerataste wechselst du zwischen Nahansicht, Weitwinkel und Cockpit. Auch ein pausiertes Bild lässt sich so aus einer anderen Perspektive betrachten. Deine Rennkamera bleibt erhalten.
+
+Im **Zuschauermodus** wechselst du mit **← / →** oder den Pfeilen neben dem Pilotennamen zwischen aktiven Piloten. Getarnte Piloten überspringt die Auswahl. Der Wechsel wird lokal aus den laufenden Renndaten berechnet.
+
+Unter **Einstellungen → Ruhige Kamera** kannst du Erschütterungen, seitliches Kippen, Geschwindigkeitsschlieren und den Turbo-Zoom abschalten. Die Kamera folgt weiterhin den Loopings. Die Voreinstellung berücksichtigt die Bewegungspräferenz des Geräts.
+
+Zum Testen nach `npm run build` prüft `npm run test:practice` das Training, die Wiederholung und den Wechsel zurück zum normalen Rennen in Chromium. `QUALITY=1 npm run test:practice` prüft die hohe Grafikstufe. `npm run test:eight` nutzt acht Rennclients und einen Zuschauer auf einem lokalen Server ohne 3D-Ausgabe.
+
 ## Streckensuche und Training
 
 - In **Strecke wählen** findest du die 100 Kurse über Namen oder Nummer, zum Beispiel „Velocity“ oder „05“. Kombiniere die Suche mit Welt, Schwierigkeit und einem Kursfilter. Mit Enter wählst du den ersten Treffer.

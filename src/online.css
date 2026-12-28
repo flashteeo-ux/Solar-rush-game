@@ -166,3 +166,39 @@
 body.watching :is(#driving, #arsenal, #modules, #hints, #power, #notice) {
   display: none !important;
 }
+
+#follow {
+  display: none;
+}
+body.watching #follow {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: #121226ed;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  z-index: 5;
+  border-bottom: 2px solid var(--ice);
+}
+#follow strong {
+  font: 700 18px var(--sport);
+  min-width: 130px;
+  text-align: center;
+}
+#follow button {
+  font: 700 30px var(--sport);
+  color: var(--ice);
+  width: 48px;
+  height: 48px;
+  background: #29273e;
+}
+#follow button:disabled {
+  opacity: 0.4;
+}
+@media (max-width: 600px) {
+  body.watching #speed {
+    display: none;
+  }
+}

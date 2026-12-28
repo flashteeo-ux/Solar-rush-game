@@ -50,11 +50,26 @@ export function pauseScreen(g) {
     'Pause',
     action('resume', 'Weiter', true, 'play') +
       action('restart', 'Neu starten', false, 'redo') +
+      (g.practice
+        ? '<button class="option" data-do="showLine" aria-pressed="' +
+          g.showLine +
+          '"><span>Trainingslinie</span><b>' +
+          (g.showLine ? 'An' : 'Aus') +
+          '</b></button>'
+        : '') +
       action('photo', 'Fotomodus', false, 'expand') +
       action('controls', 'Steuerung', false, 'game') +
       action('settings', 'Einstellungen', false, 'menu') +
       action('home', 'Hauptmenü') +
-      (g.daily ? '' : goals(g.variant, 0, 'Streckenziele', false)),
+      (g.practice
+        ? '<p>Training · Sektor ' +
+          g.practice.sector +
+          ' · ' +
+          Math.ceil(g.practice.end - g.player.s) +
+          ' m bis zum Ziel</p>'
+        : g.daily
+          ? ''
+          : goals(g.variant, 0, 'Streckenziele', false)),
     true,
     g.track.name
   )
@@ -78,6 +93,7 @@ export function settingsScreen(p, paused) {
       (globalThis.speechSynthesis ? option('commentator', 'Kommentator', on(p.commentator)) : '') +
       option('music', 'Musik', on(p.music && !p.mute)) +
       option('camera', 'Kamera', p.cockpit ? 'Cockpit' : p.wide ? 'Weit' : 'Nah') +
+      option('calm', 'Ruhige Kamera', on(p.calm)) +
       option('quality', 'Grafik', ['Automatisch', 'Hoch', 'Performance', 'Ultra'][p.quality]) +
       option('guidance', 'Spurvorschau', on(p.guidance)) +
       option('telemetry', 'FPS und Ping', on(p.telemetry)) +
@@ -128,6 +144,7 @@ export function finishScreen(g, result) {
     </div>
     ${sectors(g, result)}
     ${analysis ? `<p class="fxAnalysis">Ideale Zeit · <b>${formatTime(analysis.ideal)}</b> · ${analysis.loss > 0.005 ? 'Sektor ' + analysis.sector + ' · ' + analysis.loss.toFixed(2).replace('.', ',') + ' s Potenzial' : 'Vier Bestsektoren'}</p>` : ''}
+    ${analysis && analysis.loss > 0.005 ? `<button class="strip" data-do="runSector" data-id="${analysis.sector}">Sektor ${analysis.sector} trainieren</button>` : ''}
     ${result.cr ? '<p class="salvo">+' + result.cr + ' CR · Kontostand ' + result.profile.sponsor.credits + ' CR</p>' : ''}
     ${coach(g)}
     ${g.daily ? '<p>Gold 22 s · Silber 25 s · Bronze 29 s</p>' : raceGoals(g)}</div>

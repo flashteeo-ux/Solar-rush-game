@@ -16,6 +16,7 @@
     "test:browser": "node tests/browser.mjs",
     "test:network": "node tests/network.mjs",
     "test:touch": "node tests/touch.mjs",
+    "test:practice": "node tests/practice-browser.mjs",
     "test:ghost": "node tests/ghost-browser.mjs",
     "test:visual": "node tests/look.mjs",
     "test:tour": "node tests/tour.mjs",

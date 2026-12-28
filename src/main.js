@@ -1,12 +1,13 @@
+import { PracticeRace, scoreTraining } from './practice.js'
+import { practiceMenu, practiceResult } from './practice-ui.js'
 import { medalRun, commentary } from './masters.js'
 import { modules, descriptions } from './modules.js'
 import './modules.css'
 import { daily as dailyBonus, stats, logFinish } from './progress.js'
 import { freeFlight, compass } from './free.js'
-import { capture, playback, ReviewClock } from './reel.js'
+import { capture, playback, ReviewClock, markHighlight } from './reel.js'
 import { season, standing, chapters, prize, rivals } from './storm.js'
 import './storm.css'
-let review = null
 import { available, stages, total, target, finishFlux } from './flux.js'
 import { fluxMenu, fluxFinish, fluxHud } from './flux-view.js'
 import { openClub } from './club.js'
@@ -70,6 +71,8 @@ import {
 const $ = (s) => document.querySelector(s)
 const $$ = (s) => document.querySelectorAll(s)
 const show = (id, visible) => ($(id).hidden = !visible)
+let review = null
+const trainingGhosts = new Map()
 const profile = loadProfile()
 const audio = new AudioEngine()
 const online = onlineHub(profile, launchOnline, (lost) => {
@@ -160,7 +163,7 @@ function showTrack() {
 }
 function selectTrack(n) {
   const index = (n + tracks.length) % tracks.length
-  const rebuild = game?.flux || game?.custom || game?.daily || game?.variant !== index
+  const rebuild = game?.practice || game?.flux || game?.custom || game?.daily || game?.variant !== index
   profile.index = index
   game = new Race(index, event, profile.solo)
   game.chassis = profile.chassis
@@ -202,6 +205,7 @@ function home() {
   changeResolution()
   if (
     game.free ||
+    game.practice ||
     game.flux ||
     game.apex ||
     game.chase ||
@@ -219,6 +223,7 @@ function home() {
   setMode('menu')
 }
 function referenceRun() {
+  if (game.practice) return game.practice.ghost
   if (game.free) return null
   if (game.twin) return game.twin
   if (game.chase) return null
@@ -252,6 +257,7 @@ function start(skip = false) {
   )
   if (
     !game.daily &&
+    !game.practice &&
     !game.custom &&
     !game.chase &&
     !game.free &&
@@ -265,6 +271,7 @@ function start(skip = false) {
   game.fullReel = true
   game.sampleGap = 1 / 15
   game.reel = game.free || game.spectator || game.endless ? null : []
+  game.highlights = []
   game.nextShot = 0
   game.player.trail = profile.trail
   dressRivals(game, profile.workshop)
@@ -276,6 +283,7 @@ function start(skip = false) {
   $('#arsenal').hidden = !game.armed
   document.body.classList.toggle('armed', !!game.armed)
   game.airborne = false
+  game.calm = profile.calm
   game.cockpit = profile.cockpit
   train(game, profile.learning)
   const reference = game.solo ? referenceRun() : null
@@ -325,6 +333,7 @@ function start(skip = false) {
   if (game.rule === 'extreme') controls.notice.textContent = 'Gold + Turbo · Überfliege Hindernisse'
   if (game.online?.squad) controls.notice.textContent = 'Gold gegen Cyan · 4 gegen 4'
   if (game.free) controls.notice.textContent = 'Lenken · Turbo steigt · Bremse sinkt'
+  if (game.practice) controls.notice.textContent = 'Training · Sektor ' + game.practice.sector
   controls.notice.className = 'goal'
   controls.count.textContent = ''
   noticeUntil = time + count
@@ -366,6 +375,7 @@ function message(text, cls = '', duration = 0.95) {
   noticeUntil = time + duration
 }
 function event(name, value) {
+  if (!(game.online?.rockets && name === 'finish' && !value)) markHighlight(game, name, value)
   handleEvent(name, value)
   if (
     ['finish', 'caught', 'knockout'].includes(name) &&
@@ -384,6 +394,14 @@ function event(name, value) {
   }
 }
 function handleEvent(name, value) {
+  if (game.practice && name === 'finish') {
+    const result = scoreTraining(game, profile.training)
+    trainingGhosts.set(game.practice.key, game.practice.ghost)
+    setMode('finish')
+    audio.play(result.best ? 'best' : 'finish')
+    practiceResult(game, result, save(profile), dialog)
+    return
+  }
   if (game.online?.rockets && name === 'finish' && !value) return
   if (name === 'finish' && !game.online) {
     game.levelReward = logFinish(profile, game)
@@ -653,11 +671,9 @@ function garage(paint, category, swatch = false) {
 function configureView() {
   const supported =
     !!game.online ||
-    (!game.solo &&
-      !game.free &&
+    (!game.free &&
       !game.apex &&
       !game.flux &&
-      !game.twin &&
       !game.chase &&
       !game.custom &&
       ['classic', 'squad', 'royale', 'elimination', 'boss', 'team'].includes(game.rule))
@@ -721,7 +737,9 @@ function abilities(slot = 0) {
   )
   document.querySelectorAll('[data-do=slot]')[slot].focus()
 }
+const views = ['Nah', 'Weit', 'Cockpit']
 function action(name, id) {
+  if (name === 'follow' && game.spectator) return game.follow?.(id)
   if (name === 'stats' || name === 'claim') {
     overlay = 'stats'
     if (name === 'claim' && dailyBonus(profile)) save(profile)
@@ -740,6 +758,10 @@ function action(name, id) {
   }
   if (review) {
     const now = performance.now()
+    if (name === 'viewReel') {
+      review.view = (review.view + 1) % 3
+      $('[data-do=viewReel]').textContent = views[review.view]
+    }
     if (name === 'pauseReel') {
       review.toggle(now)
       $('[data-do=pauseReel]').textContent = review.paused ? 'Weiter' : 'Pause'
@@ -750,6 +772,7 @@ function action(name, id) {
     }
     if (name === 'jumpReel') review.seek(review.position(now) + id * 1000, now)
     if (['back', 'exitReel'].includes(name)) {
+      $('#reelTools').remove()
       $('#review').remove()
       review = null
       $('#reelExit').remove()
@@ -768,6 +791,33 @@ function action(name, id) {
       overlay = ''
       pauseScreen(game)
     })
+    return
+  }
+  if (name === 'practice') {
+    if (mode === 'finish') home()
+    overlay = 'practice'
+    practiceMenu(profile, dialog)
+    return
+  }
+  if (name === 'showLine' && (overlay === 'practice' || mode === 'pause')) {
+    profile.showLine = !profile.showLine
+    save(profile)
+    if (mode === 'pause') {
+      game.showLine = profile.showLine
+      pauseScreen(game)
+    } else practiceMenu(profile, dialog)
+    $('[data-do=showLine]').focus()
+    return
+  }
+  if (name === 'runSector') {
+    const track = game.variant
+    game = new PracticeRace(track, id, event)
+    game.practice.ghost = trainingGhosts.get(game.practice.key)
+    game.showLine = profile.showLine
+    game.chassis = profile.chassis
+    game.wide = profile.wide
+    world.setTrack(game)
+    start(true)
     return
   }
   if (name === 'twin') {
@@ -930,11 +980,32 @@ function action(name, id) {
       <button data-do="jumpReel" data-id="5" aria-label="5 Sekunden vor">+5 s</button>
       <button data-do="rateReel" title="Wiedergabegeschwindigkeit">1×</button>
       <output aria-live="off"></output></div>
-      <button id="reelExit" data-do="exitReel">Wiederholung beenden ×</button>`
+      <div id="reelTools"><select aria-label="Rennmomente"><option value="" disabled selected>Momente</option></select>
+        <button data-do="viewReel" title="Kamera wechseln (C)"></button></div>
+      <button id="reelExit" aria-label="Wiederholung beenden" data-do="exitReel">Wiederholung beenden ×</button>`
     )
     const seek = $('#review input')
     const duration = Math.floor((game.reel.at(-1).time - game.reel[0].time) * 1000)
     review = new ReviewClock(duration, performance.now())
+    review.view = game.cockpit ? 2 : game.wide ? 1 : 0
+    $('[data-do=viewReel]').textContent = views[review.view]
+    const list = $('#reelTools select')
+    list.add(new Option('Start', 0))
+    for (const { time, label } of game.highlights) {
+      const relative = time - game.reel[0].time
+      if (relative < 0) continue
+      list.add(
+        new Option(
+          relative.toFixed(1).replace('.', ',') + ' s · ' + label,
+          Math.max(0, Math.round(relative * 1000) - 1200)
+        )
+      )
+    }
+    list.onchange = () => {
+      review.seek(Number(list.value), performance.now())
+      list.selectedIndex = 0
+      seek.focus()
+    }
     seek.max = duration
     seek.oninput = () => review.seek(Number(seek.value), performance.now())
     $('#reelExit').focus()
@@ -1137,6 +1208,7 @@ function action(name, id) {
       profile.solo = !profile.solo
       selectTrack(profile.index)
     }
+    if (name === 'calm') game.calm = profile.calm = !profile.calm
     if (name === 'guidance') profile.guidance = !profile.guidance
     if (name === 'telemetry') profile.telemetry = !profile.telemetry
     if (name === 'quality') {
@@ -1185,7 +1257,10 @@ function action(name, id) {
 }
 function keyboard(e) {
   if (review && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    if (e.code === 'Escape') action('exitReel')
+    if (e.target.tagName === 'SELECT' && e.code !== 'Escape') return
+    if (e.code === 'KeyC') {
+      if (!e.repeat) action('viewReel')
+    } else if (e.code === 'Escape') action('exitReel')
     else if (e.code === 'Space') {
       if (!e.repeat) action('pauseReel')
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight')
@@ -1207,6 +1282,10 @@ function keyboard(e) {
   if (e.code === 'KeyF') name = 'fullscreen'
   if (e.code === 'Escape') name = 'back'
   if (!overlay) {
+    if (game.spectator && driving() && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault()
+      return action('follow', e.code === 'ArrowLeft' ? -1 : 1)
+    }
     if (e.code === 'KeyC' && driving()) name = 'camera'
     if (e.code === 'KeyP') name = driving() ? 'pause' : 'resume'
     if (e.code === 'KeyR' && (driving() || mode === 'pause' || mode === 'finish')) name = 'restart'
@@ -1320,29 +1399,35 @@ function hud() {
     b.classList.toggle('wait', !!pilotState.cooldown && !ticks)
   }
   const r = game.player
-  const pos = game.free
-    ? game.found.size + ' / 12'
-    : game.rule === 'stunt'
-      ? 'Stunt'
-      : game.chase
-        ? game.pursuit
-          ? 'Flucht'
-          : 'Staffel'
-        : game.twin
-          ? 'Zwilling'
-          : game.online?.players.length === 1
-            ? 'Ranglauf'
-            : game.solo && !game.online
-              ? game.ghost
-                ? 'Geist'
-                : 'Solo'
-              : game.position + '<i> / ' + (game.online?.players.length || game.field.length) + '</i>'
+  const pos = game.practice
+    ? 'S' + game.practice.sector
+    : game.free
+      ? game.found.size + ' / 12'
+      : game.rule === 'stunt'
+        ? 'Stunt'
+        : game.chase
+          ? game.pursuit
+            ? 'Flucht'
+            : 'Staffel'
+          : game.twin
+            ? 'Zwilling'
+            : game.online?.players.length === 1
+              ? 'Ranglauf'
+              : game.solo && !game.online
+                ? game.ghost
+                  ? 'Geist'
+                  : 'Solo'
+                : game.position + '<i> / ' + (game.online?.players.length || game.field.length) + '</i>'
   if (controls.pos.dataset.value !== pos) {
     controls.pos.innerHTML = pos
     controls.pos.dataset.value = pos
   }
+  if (game.practice && !game.ghost) {
+    controls.lap.classList.add('pace')
+    controls.lap.textContent = Math.max(0, Math.ceil(game.practice.end - r.s)) + ' m'
+  }
   if (game.ghost && mode === 'race' && game.time > 0.65 && !game.online) {
-    const at = ghostTime(game.ghost, r.s, game.ghostFinish, game.track.length)
+    const at = ghostTime(game.ghost, r.s, game.ghostFinish, game.practice?.end ?? game.track.length)
     if (at !== null) {
       const delta = Math.round((game.time - at) * 100) / 100
       const label =
@@ -1400,7 +1485,13 @@ function hud() {
   controls.hit.style.opacity = r.impact * 2
   controls.time.textContent = game.time ? formatTime(game.time) : '00:00,000'
   controls.progress.style.transform =
-    'scaleX(' + (game.free ? game.found.size / 12 : Math.min(r.s / game.track.length, 1)) + ')'
+    'scaleX(' +
+    (game.free
+      ? game.found.size / 12
+      : game.practice
+        ? clamp((r.s - game.practice.start) / game.practice.length, 0, 1)
+        : Math.min(r.s / game.track.length, 1)) +
+    ')'
   controls.energy.style.transform = 'scaleX(' + game.energy / 100 + ')'
   controls.power.classList.toggle('charging', r.boost)
   const numeral =
@@ -1438,14 +1529,29 @@ function frame(now, simulationOnly = false) {
   now = Math.max(lastFrame, now)
   if (review) {
     const elapsed = review.position(now)
+    const canvas = $('#game')
+    if (
+      review.paused &&
+      review.rendered === elapsed &&
+      review.lastView === review.view &&
+      review.width === canvas.width &&
+      review.height === canvas.height
+    ) {
+      requestAnimationFrame(frame)
+      return
+    }
     const clip = playback(game, elapsed / 1000)
     if (clip) {
       const seek = $('#review input')
       seek.value = elapsed
       const seconds = (ms) => (ms / 1000).toFixed(1).replace('.', ',')
       $('#review output').textContent = seconds(elapsed) + ' / ' + seconds(seek.max) + ' s'
-    }
-    if (clip) {
+      review.rendered = elapsed
+      review.lastView = review.view
+      review.width = canvas.width
+      review.height = canvas.height
+      clip.cockpit = review.view === 2
+      clip.wide = review.view === 1
       world.render(clip, clip.time, 0, false, 0, clip.player.boost ? 1 : 0)
       requestAnimationFrame(frame)
       return
@@ -1482,7 +1588,7 @@ function frame(now, simulationOnly = false) {
       game.time = Math.max(0, (performance.now() - game.online.at) / 1000)
     } else if (game.online) carry = clamp((performance.now() - game.online.at) / 1000 - game.time, 0, 5)
     while (carry >= STEP && mode === 'race' && !game.player.finish) {
-      if (!game.online && !game.free) observe(game, cmd)
+      if (!game.online && !game.free && !game.practice) observe(game, cmd)
       capture(game)
       game.step(STEP, game.online ? online.step(cmd) : cmd)
       if (game.armed && !game.online && mode === 'race') tickCombat(game, STEP, cmd)

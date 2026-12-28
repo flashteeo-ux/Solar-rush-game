@@ -70,6 +70,8 @@ export function capture(g) {
     : null
   g.reel.push({
     flux: g.flux ? { next: g.flux.you.next, chain: g.flux.you.chain, burst: g.flux.you.burst } : null,
+    energy: g.energy,
+    draft: g.draft,
     hits: g.hits,
     time: g.time,
     player: copy(g.player),
@@ -90,10 +92,12 @@ export function playback(g, elapsed) {
     else hi = mid
   }
   const b = frames[lo],
-    a = frames[Math.max(0, lo - 1)],
-    f = lo ? (t - a.time) / (b.time - a.time) : 0
+    a = b.time === t ? b : frames[Math.max(0, lo - 1)],
+    f = a !== b ? (t - a.time) / (b.time - a.time) : 0
   const blend = (p, q) => ({
     ...p,
+    v: q.v == null || p.v == null ? p.v : p.v + (q.v - p.v) * f,
+    vx: q.vx == null || p.vx == null ? p.vx : p.vx + (q.vx - p.vx) * f,
     s: p.s + (q.s - p.s) * f,
     x: p.x + (q.x - p.x) * f,
     roll: p.roll + (q.roll - p.roll) * f
@@ -123,6 +127,8 @@ export function playback(g, elapsed) {
     ...g,
     combat,
     flux: a.flux ? { ...g.flux, you: a.flux } : null,
+    energy: a.energy,
+    draft: a.draft,
     hits: a.hits,
     time: t,
     clip: true,
@@ -166,4 +172,36 @@ export class ReviewClock {
     this.seek(this.position(now), now)
     this.rate = this.rate === 2 ? 0.25 : this.rate * 2
   }
+}
+
+const cues = new Map(
+  Object.entries({
+    hit: 'Kollision',
+    breach: 'Durchbruch',
+    block: 'Abgewehrt',
+    dodge: 'Ausweichmanöver',
+    strike: 'Volltreffer',
+    missileHit: 'Raketentreffer',
+    pass: 'Überholt',
+    cut: 'Abkürzung',
+    pad: 'Turbofeld',
+    finish: 'Ziel',
+    knockout: 'Ausgeschieden',
+    caught: 'Eingeholt'
+  })
+)
+
+export function markHighlight(g, name, value) {
+  if (!g.reel || !g.highlights) return
+  const label =
+    name === 'driftBoost'
+      ? 'Drift-Boost · ' + value + ' %'
+      : name === 'split'
+        ? 'Sektor ' + (value + 1)
+        : cues.get(name)
+  if (!label) return
+  const last = g.highlights.at(-1)
+  if (last && last.label === label && g.time - last.time < 1) return
+  if (g.highlights.length >= 90 && !['split', 'finish', 'caught', 'knockout'].includes(name)) return
+  g.highlights.push({ time: g.time, label })
 }

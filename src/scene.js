@@ -1,3 +1,5 @@
+import { trainingLine } from './training-line.js'
+import { trainingGate } from './training-gate.js'
 import { district } from './district.js'
 import { surroundings } from './horizon.js'
 import { altitude } from './storm.js'
@@ -49,14 +51,18 @@ export async function createWorld(canvas) {
     animated = false,
     lastPreview = 0
   const scene = new T.Scene()
-  const spray = driftFX(scene)
+  // Share flight cues and their GPU resources when auto quality changes.
+  const flight = new T.Group()
+  scene.add(flight)
+  const gate = trainingGate(flight)
+  const spray = driftFX(flight)
   const camera = new T.PerspectiveCamera(48, 1, 0.16, 900)
   const ambience = surroundings(scene, camera)
   const sky = createSky(scene)
   const cockpit = canopy(camera)
   let lastTeam = false,
     paintId = 0
-  scene.add(camera)
+  flight.add(camera)
   const streaks = speedLines(camera)
   const sparks = createSparks(scene)
   let combatFX
@@ -74,9 +80,13 @@ export async function createWorld(canvas) {
   const wake = vortices(scene)
   const shadow = deckShadow(renderer, scene, sun, ships[0]),
     lightning = stormLight(scene)
-  const ghost = createGhost(scene, model)
+  const ghost = createGhost(flight, model)
   let course,
+    arches,
+    route,
     stage = [],
+    scenery = [],
+    staticTrack,
     quality = 1
   function resize(scale = quality) {
     parked = null
@@ -96,26 +106,37 @@ export async function createWorld(canvas) {
   addEventListener('resize', () => resize())
   function setTrack(race) {
     stage.forEach((part) => part.dispose())
-    const v = race.variant
-    const n = tracks[v].theme ?? v % 4
-    const path = flightPath(race.course, race.track)
-    course = path.course
-    sky.theme(n, v, { sun, hemi, fill, rim })
-    const land = n === 3 ? createCity(scene, path.ground, n, v) : createTerrain(scene, path.ground, n, v)
-    stage = [
-      road(scene, course, n === 3 ? 1 : n, v),
-      {
-        update(s, ...args) {
-          const { z, pitch } = course(s)
-          // Stream the section behind the loop too, visible at its summit.
-          land.update(-z - 128 * (1 - Math.cos(pitch)) - 55 * Math.abs(Math.sin(pitch)), ...args)
+    // Changing training sectors only swaps obstacles and the guide. Keep
+    // the GPU textures for the road, land and signs on the same base course.
+    const standard = race.track === tracks[race.variant] && !race.custom && !race.daily && !race.flux
+    if (!standard || staticTrack !== race.track) {
+      scenery.forEach((part) => part.dispose())
+      staticTrack = standard ? race.track : null
+      const v = race.variant
+      const n = tracks[v].theme ?? v % 4
+      const path = flightPath(race.course, race.track)
+      course = path.course
+      sky.theme(n, v, { sun, hemi, fill, rim })
+      const land =
+        n === 3 ? createCity(scene, path.ground, n, v) : createTerrain(scene, path.ground, n, v)
+      arches = gates(flight, race.track, course)
+      scenery = [
+        road(scene, course, n === 3 ? 1 : n, v),
+        {
+          update(s, ...args) {
+            const { z, pitch } = course(s)
+            // Stream the section behind the loop too, visible at its summit.
+            land.update(-z - 128 * (1 - Math.cos(pitch)) - 55 * Math.abs(Math.sin(pitch)), ...args)
+          },
+          dispose: land.dispose
         },
-        dispose: land.dispose
-      },
-      createSignage(scene, course, n, race.track.length, v),
-      obstacles(scene, race, course),
-      gates(scene, race.track, course)
-    ]
+        createSignage(scene, course, n, race.track.length, v),
+        arches
+      ]
+    }
+    stage = [obstacles(scene, race, course)]
+    route = race.practice ? trainingLine(flight, race, course) : null
+    if (route) stage.push(route)
     if (race.flux) stage.push(fluxRings(scene, course, race.flux.gates))
   }
   function render(race, t, menu, garage = false, heading = 0, boost = 0) {
@@ -150,13 +171,16 @@ export async function createWorld(canvas) {
       // Stay on the economical view for the remainder of this race only.
       // Give adaptive resolution a chance before dropping scene detail.
       if (race.vector || software || (late >= 12 && (quality <= 0.65 || elapsed > 75))) {
+        if (!race.vector && quality > 0.67) resize(0.64)
         race.vector = true
-        if (quality > 0.67) resize(0.64)
         if (!anchor) anchor = now
         else if (++vectorFrames >= 60) {
           const avg = (now - anchor) / vectorFrames
           if (avg > 18.2 && quality > 0.48) resize(Math.max(0.48, quality - 0.08))
-          else if (avg < 16.95 && quality < 0.64 && late < 1) resize(Math.min(0.64, quality + 0.04))
+          else if (avg < 16.95 && late < 1) {
+            const ceiling = software ? 0.64 : 1
+            if (quality < ceiling) resize(Math.min(ceiling, quality + 0.04))
+          }
           vectorFrames = 0
           anchor = now
         }
@@ -184,7 +208,10 @@ export async function createWorld(canvas) {
     const portrait = aspect < 0.98
     const tight = clamp(1.65 / aspect, 1, 1.43)
     const turn = Math.atan(dx)
-    const shake = p.impact * 0.39
+    const calm = !!race.calm
+    const shake = calm ? 0 : p.impact * 0.39
+    const thrust = calm ? 0 : boost
+    const slide = Math.min(1, Math.abs(p.vx) / 20) * (p.drifting ? 1 : 0)
     const wide = race.wide ? 1 : 0
     const crest = (1 - Math.cos(flightPitch)) * 0.5
     const cy = 4.38 + wide * 2.15 - 1.46 * crest
@@ -207,7 +234,7 @@ export async function createWorld(canvas) {
       : -0.054 * md
     const tilt = Math.sin(t * 0.45) * 0.008
     camera.fov = mix(
-      62 + zoom + boost * 8 + race.draft * 2 + Math.min(3, (race.slideTime || 0) * 8),
+      62 + zoom + thrust * 8 + (calm ? 0 : race.draft * 2 + slide * 2),
       portrait ? 56 : 49,
       menu
     )
@@ -235,30 +262,37 @@ export async function createWorld(canvas) {
       ) -
         intro * 0.145,
       mix(yaw, portrait ? (garage ? 0 : 0.025) : 0.248 / tight + tilt, menu) + intro * 0.27,
-      mix(p.roll * 0.21, 0, menu),
+      mix(calm ? 0 : p.roll * 0.21, 0, menu),
       'XYZ'
     )
     const inside = !!race.cockpit && !race.photo && menu === 0 && !garage
     if (inside) {
       camera.position.set(px + shake * Math.sin(t * 56) * 0.24, y + air + 2.14 * cp, z + 2.14 * sp)
-      camera.fov = 74 + zoom + boost * 6
-      camera.rotation.set(flightPitch - 0.059 + 0.116 * crest, yaw, p.roll * 0.44, 'XYZ')
+      camera.fov = 74 + zoom + thrust * 6
+      camera.rotation.set(flightPitch - 0.059 + 0.116 * crest, yaw, calm ? 0 : p.roll * 0.44, 'XYZ')
     }
-    if (!inside && !race.photo && !menu) {
+    if (!calm && !inside && !race.photo && !menu) {
       camera.fov += Math.min(1, p.v / 140) * 2.4 + race.draft * 1.8
       camera.rotation.y -= p.vx * 0.00125
     }
     cockpit(inside, race, boost)
     ships[0].group.visible = !inside
     race.photo?.compose(camera, { x: px, y: y + air, z, flightPitch, turn })
-    if (race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
+    if (!calm && race.flux) camera.fov += 4 * Math.min(1, race.flux.you.burst * 2)
     camera.updateProjectionMatrix()
+    streaks(t, calm || menu || race.photo ? 0 : Math.min(1, thrust + 0.6 * race.draft + slide * 0.36))
+    gate(race, course)
+    ghost(race, menu, course)
+    spray(race, p, course, renderer, menu)
     if (race.vector && !race.photo) {
-      vector ??= vectorWorld(renderer, ships)
+      arches.update(p.s)
+      route?.update(p.s, t, menu, race)
+      vector ??= vectorWorld(renderer, ships, flight)
       if (canvas.dataset.renderer !== 'Vector GL') canvas.dataset.renderer = 'Vector GL'
       vector(race, p, course, camera, t)
       return
     }
+    if (flight.parent !== scene) scene.add(flight)
     if (canvas.dataset.renderer !== 'Detail GL') canvas.dataset.renderer = 'Detail GL'
     sky.update(
       camera,
@@ -268,6 +302,7 @@ export async function createWorld(canvas) {
       lightning(race, t, menu)
     )
     ambience(race, p, course, t, quality >= 1, inside, menu)
+    scenery.forEach((part) => part.update(p.s, t, menu, race, quality))
     stage.forEach((part) => part.update(p.s, t, menu, race, quality))
     ships[0].kit(race.chassis || 0)
     ships[0].damage(race.hits || 0)
@@ -300,12 +335,9 @@ export async function createWorld(canvas) {
     }
     wake(race, p, course, menu, boost, height)
     shadow(p, quality, air, menu, !software || quality >= 1)
-    ghost(race, menu, course)
-    streaks(t, Math.min(1, boost + 0.6 * race.draft + Math.min(0.45, (race.slideTime || 0) * 2)))
     sparks(race, t, course)
     if (race.combat) combatFX ??= createCombatFX(scene, camera)
     combatFX?.(race, course, menu, quality)
-    spray(race, p, course, renderer, menu)
     renderer.render(scene, camera)
     race.photo?.capture(canvas)
   }

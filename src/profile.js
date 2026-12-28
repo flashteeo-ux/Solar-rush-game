@@ -1,3 +1,4 @@
+import { readTraining } from './practice.js'
 import { readFavoriteTracks } from './atlas.js'
 import { lock, logbook } from './progress.js'
 import { mastery } from './masters.js'
@@ -59,6 +60,8 @@ export function validateProfile(saved) {
     loadout: readLoadout(saved.loadout),
     storm: season(saved.storm, tracks.length),
     trail: [1, 2, 3].includes(saved.trail) ? saved.trail : 0,
+    training: readTraining(saved.training),
+    showLine: saved.showLine !== false,
     favoriteTracks: readFavoriteTracks(saved.favoriteTracks),
     lastTrack: inRange(saved.lastTrack, tracks.length - 1) ? saved.lastTrack : null,
     flux: readFlux(saved.flux),
@@ -75,6 +78,10 @@ export function validateProfile(saved) {
     mastery: mastery(saved.mastery),
     commentator: saved.commentator === true,
     workshop: readWorkshop(saved.workshop),
+    calm:
+      typeof saved.calm === 'boolean'
+        ? saved.calm
+        : !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     cockpit: saved.cockpit === true,
     learning: readLearning(saved.learning),
     daily: Number.isInteger(saved.daily?.day)
@@ -129,7 +136,12 @@ export function record(profile, race) {
     splits: race.splitTimes,
     replay: race.solo ? race.replay : null
   })
-  if (!inRange(v, tracks.length - 1) || !run || !inRange(race.position - 1, pilots.length - 1)) {
+  if (
+    race.practice ||
+    !inRange(v, tracks.length - 1) ||
+    !run ||
+    !inRange(race.position - 1, pilots.length - 1)
+  ) {
     return { previous, best: false, prize: false, saved: false }
   }
   const best = !previous || run.time < previous

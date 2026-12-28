@@ -38,7 +38,8 @@ function event(b) {
   return series[(Number(b.month.slice(5)) - 1) % 3]
 }
 export function logFinish(p, g, date = today()) {
-  if (g.logged || !g.player.finish || g.spectator || g.custom || g.free || g.caught) return ''
+  if (g.practice || g.logged || !g.player.finish || g.spectator || g.custom || g.free || g.caught)
+    return ''
   g.logged = true
   const b = (p.logbook = logbook(p.logbook, date))
   const id = p.workshop.enabled ? p.workshop.airframe : 0

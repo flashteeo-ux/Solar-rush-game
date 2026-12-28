@@ -384,12 +384,60 @@ export function onlineHub(profile, launch, stop) {
     document.body.classList.add('watching')
     game = launch(room)
     game.spectator = true
-    let target = room.players.find((p) => p.p && !p.stale && !p.finish && !p.p.cloak) || room.players[0]
-    room.id = target.id
+    const eligible = (p) => p?.p && !p.stale && !p.finish && !p.p.cloak
+    room.id = (room.players.find(eligible) || room.players[0]).id
     game.enemies = room.players
-      .filter((p) => p.id !== target.id)
+      .filter((p) => p.id !== room.id)
       .map((p) => ({ ...game.player, id: p.id, name: callsign(p.id), kit: p.kit }))
     game.field = [game.player, ...game.enemies]
+    const label = $('#follow strong')
+    const buttons = document.querySelectorAll('#follow button')
+    function focusPilot(next) {
+      // Swap the two identities in place. Snap their positions to the new
+      // packet so the camera never flies through the intervening traffic.
+      if (next && next.id !== room.id) {
+        const other = game.enemies.find((r) => r.id === next.id)
+        if (other) {
+          other.id = room.id
+          room.id = next.id
+        }
+      }
+      const own = room.players.find((p) => p.id === room.id)
+      const name = own ? callsign(own.id) : 'Zuschauer'
+      if (label.textContent !== name) label.textContent = name
+      const canSwitch = room.players.some((p) => p.id !== room.id && eligible(p))
+      for (const b of buttons) b.disabled = !canSwitch
+      if (own) {
+        game.chassis = own.kit
+        if (game.combat) game.combat.shieldEnd = own.arsenal?.shieldEnd || 0
+      }
+      for (const [i, r] of game.field.entries()) {
+        const row = room.players.find((p) => p.id === (i ? r.id : room.id))
+        r.team = row?.team
+        r.out = !row || row.stale
+        r.target = row?.p
+        if (row?.p) {
+          if (r.seenId !== row.id) {
+            r.seenId = row.id
+            r.name = callsign(row.id)
+            r.s = row.p.s
+            r.x = row.p.x
+          }
+          r.tick = row.tick
+          r.kit = row.kit
+        }
+      }
+    }
+    game.follow = (direction) => {
+      if (serial !== generation) return
+      const rows = room.players,
+        index = rows.findIndex((p) => p.id === room.id)
+      for (let n = 1; n < rows.length; n++) {
+        const next = rows[(index + direction * n + rows.length) % rows.length]
+        if (eligible(next)) return focusPilot(next)
+      }
+    }
+    focusPilot()
     const refresh = async () => {
       if (serial !== generation) return
       try {
@@ -398,31 +446,8 @@ export function onlineHub(profile, launch, stop) {
         lastGood = performance.now()
         room.players = data.players
         room.totals = data.totals
-        const followed = room.players.find((p) => p.id === target.id)
-        if (!followed || followed.stale || followed.finish) {
-          const next = room.players.find((p) => !p.stale && !p.finish && p.p && !p.p.cloak)
-          if (next) {
-            const other = game.enemies.find((r) => r.id === next.id)
-            if (other) other.id = target.id
-            target = next
-            room.id = next.id
-          }
-        }
-        const own = room.players.find((p) => p.id === target.id)
-        if (own) {
-          game.chassis = own.kit
-          if (game.combat) game.combat.shieldEnd = own.arsenal?.shieldEnd || 0
-        }
-        for (const [i, r] of game.field.entries()) {
-          const row = room.players.find((p) => p.id === (i ? r.id : target.id))
-          r.team = row?.team
-          r.out = !row || row.stale
-          if (row?.p) {
-            r.target = row.p
-            r.tick = row.tick
-            r.kit = row.kit
-          }
-        }
+        const followed = room.players.find((p) => p.id === room.id)
+        focusPilot(eligible(followed) ? followed : room.players.find(eligible))
         if (room.players.every((p) => p.stale || p.finish)) {
           finished = true
           stop(true)

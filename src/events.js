@@ -44,6 +44,12 @@ export function modeScreen(profile) {
       'Zwölf Duelle in drei Klassen. Triff drei Ringe in Folge und zünde den Extraschub.'
     ],
     ['rocket', 'rocket', 'Raketenrennen', 'E feuert, Q schützt. Turbofelder laden Munition nach.'],
+    [
+      'practice',
+      'track',
+      'Sektortraining',
+      'Übe einen Streckenabschnitt gegen deinen Geist. Fliegender Start und eigene Bestzeiten.'
+    ],
     ['daily', 'time', 'Tagessprint', 'Täglich ein neuer 2,4-km-Kurs mit Medaillen und Bestzeit.'],
     [
       'cup',

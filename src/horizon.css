@@ -232,3 +232,46 @@ body:not([data-mode='race']) #telemetry {
     min-height: 42px;
   }
 }
+
+#reelTools {
+  position: absolute;
+  top: 6%;
+  left: 5%;
+  display: flex;
+  gap: 6px;
+  z-index: 20;
+}
+#reelTools :is(select, button) {
+  background: #121226ed;
+  color: white;
+  border: 1px solid #645985;
+  padding: 8px;
+  font: 700 15px Barlow;
+  min-height: 44px;
+}
+#reelTools select {
+  width: clamp(110px, 36vw, 240px);
+  border-left: 3px solid var(--ice);
+}
+#reelTools button {
+  color: var(--ice);
+  min-width: 76px;
+}
+@media (max-width: 560px), (max-height: 420px) {
+  #reelTools {
+    top: 10px;
+    left: 10px;
+  }
+  #reelExit[data-do] {
+    top: 10px;
+    right: 10px;
+    font-size: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+  #reelExit:after {
+    content: '×';
+    font-size: 23px;
+  }
+}

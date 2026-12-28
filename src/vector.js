@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { driftFX } from './drift-fx.js'
 import { climate } from './climate.js'
 import { carPanels } from './cars.js'
 import { additions, firstCar } from './airframes.js'
@@ -8,9 +7,8 @@ import { altitude, offset, fork } from './storm.js'
 
 // Low-cost WebGL path: one streamed mesh, one depth buffer, same track,
 // flight path and perspective camera as the detailed renderer.
-export function vectorWorld(renderer, ships) {
+export function vectorWorld(renderer, ships, flight) {
   const scene = new T.Scene()
-  const spray = driftFX(scene)
   const geo = new T.BufferGeometry()
   const data = new T.InterleavedBuffer(new Float32Array(90000 * 6), 6).setUsage(T.StreamDrawUsage)
   geo.setAttribute('position', new T.InterleavedBufferAttribute(data, 3, 0))
@@ -31,13 +29,32 @@ export function vectorWorld(renderer, ships) {
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       depthWrite: false,
-      uniforms: { ...uniforms, top: { value: new T.Vector3() }, sun: { value: new T.Vector3() } },
+      uniforms: {
+        ...uniforms,
+        top: { value: new T.Vector3() },
+        middle: { value: new T.Vector3() },
+        planet: { value: new T.Vector2() },
+        sun: { value: new T.Vector3() }
+      },
       vertexShader: `varying vec3 ray;void main(){ray=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);gl_Position=vec4(position.xy,1.,1.);}`,
-      fragmentShader: `varying vec3 ray;uniform vec3 haze,top,sun;
+      fragmentShader: `varying vec3 ray;uniform vec3 haze,top,middle,sun;uniform vec2 planet;
  void main(){
    vec3 d=normalize(ray);
    float r=distance(d,vec3(.33,.18,-.93));
-   vec3 sky=mix(haze,top,smoothstep(.0,.56,d.y));
+   vec3 sky=mix(mix(haze,middle,smoothstep(.0,.29,d.y)),top,smoothstep(.16,.68,d.y));
+   // Stars and a rim-lit moon only on the orbital courses.
+   if(planet.y>0. && d.y>.1){
+     vec2 cell=floor(d.xy*205.);
+     float star=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
+     sky+=vec3(.45,.6,.9)*smoothstep(.996,1.,star)*smoothstep(.15,.52,d.y);
+     vec3 axis=normalize(vec3(planet.x,.34,-1.));
+     vec2 uv=(d.xy-axis.xy)/planet.y;
+     float radius=length(uv);
+     float limb=1.-smoothstep(.985,1.01,radius);
+     float shade=clamp(dot(vec3(uv,sqrt(max(0.,1.-radius*radius))),vec3(.73,.63,-.22)),0.,1.);
+     vec3 globe=mix(top*.57,middle*1.38,shade)+sun*.32*shade;
+     if(d.z<0.) sky=mix(sky,globe,limb)+sun*.28*exp(-abs(radius-1.)*12.);
+   }
    float w=d.x*8.+d.z*4.;
    float high=.119+.14*abs(fract(w*.22)-.5)+.07*abs(fract(w*.79)-.5);
    float ridge=1.-smoothstep(high-.006,high+.006,d.y);
@@ -45,6 +62,8 @@ export function vectorWorld(renderer, ships) {
    sky+=sun*(.015/(.03+r*r*2.)+1.-smoothstep(.066,.071,r));
    sky=mix(sky,mix(haze,top,.24),ridge*.87);
    sky=mix(sky,mix(haze,top,.52),valley*.75);
+   // Give the lower hemisphere depth when the camera faces down a loop.
+   sky=mix(sky,top*.48,smoothstep(.02,.93,-d.y)*.9);
    gl_FragColor=vec4(sky,1.);
  }`
     })
@@ -384,9 +403,35 @@ export function vectorWorld(renderer, ships) {
       vec(uniforms.haze.value, rgb(w.fog))
       vec(sky.material.uniforms.top.value, rgb(w.sky[0]))
       vec(sky.material.uniforms.sun.value, rgb(w.sky[4]))
+      vec(sky.material.uniforms.middle.value, rgb(w.sky[1]))
+      sky.material.uniforms.planet.value.set(w.planetX || 0, w.orbital ? w.planetRadius : 0)
     }
     let start = Math.floor((p.s - 20) / 5) * 5,
       a = course(start)
+    // Looking down from the top of a loop exposes its approach and exit
+    // simultaneously. Close the gaps outside the high-detail stream.
+    for (const stunt of g.track.stunts ?? []) {
+      if (stunt.type !== 'loop' || stunt.s > p.s + 480 || stunt.s + stunt.length < p.s - 28) continue
+      const low = stunt.s - 145,
+        high = stunt.s + stunt.length + 145
+      const deck = (from, to) => {
+        if (from >= to) return
+        let front = course(from)
+        for (let m = from; m < to; m += 8) {
+          const back = course(Math.min(to, m + 8))
+          quad(
+            road(front, -11, -0.25),
+            road(front, 11, -0.25),
+            road(back, 11, -0.25),
+            road(back, -11, -0.25),
+            0x303247
+          )
+          front = back
+        }
+      }
+      deck(low, Math.min(start, high))
+      deck(Math.max(p.s + 290, low), high)
+    }
     for (let m = start; m < p.s + 290;) {
       const step = m - p.s > 90 && m % 10 === 0 ? 10 : 5,
         b = course(m + step)
@@ -416,6 +461,11 @@ export function vectorWorld(renderer, ships) {
         }
         ribbon(dir * 9.85, 0.02, dir * 10.65, 0.02, m % 20 === 0 ? 0xffebba : led)
         if (m % 15 !== 0) ribbon(dir * 3.25, 0.035, dir * 3.36, 0.035, 0xa2a6b9)
+        if (a.loop && m % 20 === 0) {
+          const stripe = (x, h) => road(a, dir * x, h)
+          const rear = (x, h) => road(b, dir * x, h)
+          quad(stripe(8.6, 0.06), stripe(9.35, 0.06), rear(8.6, 0.06), rear(7.85, 0.06), 0xffc543)
+        }
         if (!a.stunt) {
           ribbon(dir * 11, -0.65, dir * 20, -2, shade)
           if (m % 20 === 0 && m - p.s < 68) {
@@ -577,8 +627,8 @@ export function vectorWorld(renderer, ships) {
     data.clearUpdateRanges()
     data.addUpdateRange(0, k)
     data.needsUpdate = true
+    if (flight.parent !== scene) scene.add(flight)
     camera.updateMatrixWorld()
-    spray(g, p, course, renderer, 0)
     renderer.render(scene, camera)
   }
 }

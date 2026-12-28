@@ -1,0 +1,123 @@
+#modal section:has(#trainingGrid) {
+  width: min(95vw, 580px);
+}
+#trainingGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+#trainingGrid button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px;
+  padding: clamp(10px, 2vmin, 18px);
+  background: linear-gradient(125deg, #382c55, #181832);
+  text-align: left;
+  border: 1px solid #6b5a8f;
+  border-left: 3px solid var(--ice);
+}
+#trainingGrid button:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  background: #453157;
+}
+#trainingGrid span,
+#trainingGrid strong {
+  font: italic 800 clamp(20px, 3vmin, 30px) var(--sport);
+  color: var(--gold);
+}
+#trainingGrid b {
+  text-align: right;
+  font-size: clamp(12px, 2vmin, 16px);
+}
+#trainingGrid em,
+#trainingGrid strong {
+  grid-column: 1/-1;
+}
+#trainingGrid em {
+  font: 700 13px Barlow;
+  color: var(--soft);
+  text-transform: none;
+  min-height: 1.15em;
+}
+#trainingGrid strong {
+  color: var(--ice);
+}
+@media (max-width: 420px) {
+  #modal section:has(#trainingGrid) {
+    padding-inline: 12px;
+  }
+  #trainingGrid {
+    gap: 6px;
+  }
+  #trainingGrid button {
+    padding: 8px;
+  }
+}
+#trainingGrid small {
+  grid-column: 1/-1;
+  font: 700 13px Barlow;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #e5e2fa;
+}
+#modal :is(small, strong)[data-medal='Gold'] {
+  color: var(--gold);
+}
+#modal :is(small, strong)[data-medal='Silber'] {
+  color: #dae4fe;
+}
+#modal :is(small, strong)[data-medal='Bronze'] {
+  color: #ffb176;
+}
+#modal p.trainingGoal {
+  color: var(--ice);
+  font-weight: 700;
+}
+
+@media (max-height: 620px) {
+  #modal section:has(#trainingGrid) {
+    padding-block: 12px;
+  }
+  #modal section:has(#trainingGrid) p {
+    margin: 6px 0;
+  }
+  #modal section:has(#trainingGrid) h2 {
+    margin-bottom: 6px;
+    font-size: 32px;
+  }
+  #trainingGrid {
+    margin: 7px 0;
+  }
+  #trainingGrid button {
+    gap: 3px;
+  }
+}
+@media (min-width: 560px) {
+  #modal section:has(#trainingActions) {
+    width: min(94vw, 570px);
+  }
+  #trainingActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+  }
+  #trainingActions button.primary {
+    grid-column: 1/-1;
+  }
+  #modal #trainingActions button {
+    margin: 0 auto;
+    height: 40px;
+  }
+}
+@media (min-width: 650px) and (max-height: 470px) {
+  #modal section:has(#trainingGrid) {
+    width: min(94vw, 760px);
+  }
+  #trainingGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #modal section:has(#trainingGrid) .strip {
+    margin: 0 auto;
+  }
+}
