@@ -68,6 +68,8 @@ try {
       send = WebSocket.prototype.send
     stats.sockets = 0
     WebSocket.prototype.send = function (raw) {
+      // A spectator has an independent sequence space and no drive inputs.
+      if (JSON.parse(raw).body.op === 'watch') return send.call(this, raw)
       if (!this.tracked) {
         this.tracked = true
         this.addEventListener('message', (e) => {
@@ -260,7 +262,49 @@ try {
     assert(Number.isFinite(stats.shield))
     assert(frames.length > 1)
   }
-  const [shots] = await Promise.all([Promise.all(pilots.map(race)), human()])
+  async function watch() {
+    // Sample a separate spectator stream in our own private room. Keep the
+    // renderer benchmark to one canvas and exclude this from driver RTT.
+    await wait(Math.max(0, start - Date.now() + 3000))
+    const seen = await page.evaluate(
+      ({ code, key }) =>
+        new Promise((resolve, reject) => {
+          const ws = new WebSocket('/api/live')
+          const timer = setTimeout(() => {
+            ws.close()
+            reject(Error('No spectator data'))
+          }, 12000)
+          const ticks = []
+          const poll = () =>
+            ws.send(JSON.stringify({ seq: ticks.length + 1, body: { op: 'watch', key, code } }))
+          ws.onopen = poll
+          ws.onmessage = (e) => {
+            const { seq, status, result } = JSON.parse(e.data)
+            if (
+              status !== 200 ||
+              seq !== ticks.length + 1 ||
+              !result.spectator ||
+              result.players.length !== 8 ||
+              result.snapshot ||
+              result.players.some((p) => p.arsenal?.ammo !== undefined)
+            ) {
+              clearTimeout(timer)
+              ws.close()
+              return reject(Error('Invalid spectator response'))
+            }
+            ticks.push(Math.max(...result.players.map((p) => p.tick)))
+            if (ticks.length < 10) return setTimeout(poll, 150)
+            clearTimeout(timer)
+            ws.close()
+            resolve(ticks)
+          }
+        }),
+      { code, key: randomBytes(32).toString('hex') }
+    )
+    assert.ok(seen.at(-1) > seen[0])
+    console.log('Spectator WS: 10 updates with 8 racers, ticks', seen[0], seen.at(-1))
+  }
+  const [shots] = await Promise.all([Promise.all(pilots.map(race)), human(), watch()])
   console.log(
     'Remote launches',
     shots.reduce((a, b) => a + b)

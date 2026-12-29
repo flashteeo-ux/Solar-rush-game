@@ -1,3 +1,4 @@
+import { duelMenu, shareDuel } from './duel-ui.js'
 import { PracticeRace, scoreTraining } from './practice.js'
 import { practiceMenu, practiceResult } from './practice-ui.js'
 import { medalRun, commentary } from './masters.js'
@@ -206,6 +207,7 @@ function home() {
   if (
     game.free ||
     game.practice ||
+    game.duelTrial ||
     game.flux ||
     game.apex ||
     game.chase ||
@@ -224,6 +226,7 @@ function home() {
 }
 function referenceRun() {
   if (game.practice) return game.practice.ghost
+  if (game.duelTrial) return game.duel || profile.soloRecords[game.variant]
   if (game.free) return null
   if (game.twin) return game.twin
   if (game.chase) return null
@@ -333,6 +336,7 @@ function start(skip = false) {
   if (game.rule === 'extreme') controls.notice.textContent = 'Gold + Turbo · Überfliege Hindernisse'
   if (game.online?.squad) controls.notice.textContent = 'Gold gegen Cyan · 4 gegen 4'
   if (game.free) controls.notice.textContent = 'Lenken · Turbo steigt · Bremse sinkt'
+  if (game.duel) controls.notice.textContent = 'Geisterduell · ' + formatTime(game.duel.time)
   if (game.practice) controls.notice.textContent = 'Training · Sektor ' + game.practice.sector
   controls.notice.className = 'goal'
   controls.count.textContent = ''
@@ -737,6 +741,19 @@ function abilities(slot = 0) {
   )
   document.querySelectorAll('[data-do=slot]')[slot].focus()
 }
+let duelInvite = location.hash.startsWith('#duell=') ? location.hash : ''
+function launchDuel(ghost) {
+  const index = ghost?.index ?? profile.index
+  const rebuild = game.practice || game.variant !== index
+  game = new Race(index, event, true)
+  game.duelTrial = true
+  game.duel = ghost
+  game.chassis = profile.chassis
+  game.wide = profile.wide
+  audio.setTrack(game.track.theme, game.track.world)
+  if (rebuild) world.setTrack(game)
+  start()
+}
 const views = ['Nah', 'Weit', 'Cockpit']
 function action(name, id) {
   if (name === 'follow' && game.spectator) return game.follow?.(id)
@@ -793,6 +810,22 @@ function action(name, id) {
     })
     return
   }
+  if (name === 'duels' && mode === 'menu') {
+    overlay = 'duels'
+    duelMenu(profile, dialog, duelInvite, launchDuel)
+    return
+  }
+  if (name === 'duelTrial' && mode === 'menu') {
+    launchDuel(null)
+    return
+  }
+  if (name === 'shareDuel' || name === 'copyDuel') {
+    const index = mode === 'finish' ? game.variant : profile.index
+    const run =
+      mode === 'finish' ? { time: game.player.finish, replay: game.replay } : profile.soloRecords[index]
+    shareDuel(index, run, name === 'copyDuel')
+    return
+  }
   if (name === 'practice') {
     if (mode === 'finish') home()
     overlay = 'practice'
@@ -809,9 +842,14 @@ function action(name, id) {
     $('[data-do=showLine]').focus()
     return
   }
+  if (name === 'duelRematch' && mode === 'finish' && game.practice?.challenge) {
+    return launchDuel(game.practice.challenge)
+  }
   if (name === 'runSector') {
     const track = game.variant
+    const challenge = game.duel || game.practice?.challenge
     game = new PracticeRace(track, id, event)
+    game.practice.challenge = challenge
     game.practice.ghost = trainingGhosts.get(game.practice.key)
     game.showLine = profile.showLine
     game.chassis = profile.chassis
@@ -1152,6 +1190,12 @@ function action(name, id) {
     return
   }
   if (name === 'advance') {
+    if (game.duelTrial) {
+      const next = (game.variant + 1) % tracks.length
+      selectTrack(next)
+      save(profile)
+      return launchDuel(null)
+    }
     const rule =
       game.rule === 'squad' ? 'squad' : game.armed ? 'launchRocket' : isSpecial(game) ? game.rule : null
     selectTrack(profile.index + 1)
@@ -1399,25 +1443,30 @@ function hud() {
     b.classList.toggle('wait', !!pilotState.cooldown && !ticks)
   }
   const r = game.player
-  const pos = game.practice
-    ? 'S' + game.practice.sector
-    : game.free
-      ? game.found.size + ' / 12'
-      : game.rule === 'stunt'
-        ? 'Stunt'
-        : game.chase
-          ? game.pursuit
-            ? 'Flucht'
-            : 'Staffel'
-          : game.twin
-            ? 'Zwilling'
-            : game.online?.players.length === 1
-              ? 'Ranglauf'
-              : game.solo && !game.online
-                ? game.ghost
-                  ? 'Geist'
-                  : 'Solo'
-                : game.position + '<i> / ' + (game.online?.players.length || game.field.length) + '</i>'
+  const pos = game.duel
+    ? 'Duell'
+    : game.practice
+      ? 'S' + game.practice.sector
+      : game.free
+        ? game.found.size + ' / 12'
+        : game.rule === 'stunt'
+          ? 'Stunt'
+          : game.chase
+            ? game.pursuit
+              ? 'Flucht'
+              : 'Staffel'
+            : game.twin
+              ? 'Zwilling'
+              : game.online?.players.length === 1
+                ? 'Ranglauf'
+                : game.solo && !game.online
+                  ? game.ghost
+                    ? 'Geist'
+                    : 'Solo'
+                  : game.position +
+                    '<i> / ' +
+                    (game.online?.players.length || game.field.length) +
+                    '</i>'
   if (controls.pos.dataset.value !== pos) {
     controls.pos.innerHTML = pos
     controls.pos.dataset.value = pos
@@ -1457,7 +1506,7 @@ function hud() {
       (side ? ' Gold' : ' Cyan')
   } else if (game.online && (!game.armed || game.spectator))
     controls.lap.textContent = game.spectator
-      ? 'Zuschauer · ' + game.track.name
+      ? 'Zuschauer · ' + (game.transport ? game.transport + ' · ' : '') + game.track.name
       : (game.transport || 'Online') +
         ' · ' +
         (game.ping ? game.ping + ' ms' : '…') +
@@ -1678,6 +1727,11 @@ async function boot() {
   show('#loading', false)
   document.body.dataset.ready = 'true'
   if (invited) action('online')
+  else if (duelInvite) action('duels')
+  addEventListener('hashchange', () => {
+    duelInvite = location.hash.startsWith('#duell=') ? location.hash : ''
+    if (duelInvite && mode === 'menu' && (!overlay || overlay === 'duels')) action('duels')
+  })
   requestAnimationFrame(frame)
 }
 boot().catch((error) => {

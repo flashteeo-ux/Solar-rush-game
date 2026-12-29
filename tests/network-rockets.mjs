@@ -8,6 +8,7 @@ const dir = process.env.SHOTS || 'test-results'
 await mkdir(dir, { recursive: true })
 const errors = []
 const streams = new Set()
+const watchers = new Set()
 const eight = process.env.FLEET === '1'
 if (eight && process.env.URL) throw Error('Fleet test requires an isolated local server')
 const port = process.env.TEST_PORT || '4187'
@@ -29,14 +30,15 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--disable-gpu-compositing']
 })
 try {
-  const make = async (code) => {
+  const make = async (code, watching = false) => {
     const page = await browser.newPage({
       deviceScaleFactor: 0.35,
       viewport: { width: 640, height: 420 }
     })
     page.on('websocket', (ws) =>
       ws.on('framereceived', (e) => {
-        if (JSON.parse(e.payload).status === 200) streams.add(page)
+        const frame = JSON.parse(e.payload)
+        if (frame.status === 200) (frame.result?.spectator ? watchers : streams).add(page)
       })
     )
     page.setDefaultTimeout(120000)
@@ -50,7 +52,7 @@ try {
     await page.addInitScript(() =>
       localStorage.setItem('solar-rush-profile-1', JSON.stringify({ index: 0, quality: 2, mute: true }))
     )
-    if (process.env.DROP_TEST && !process.env.URL && !code)
+    if (process.env.DROP_TEST && !process.env.URL && (!code || watching))
       await page.addInitScript(() => {
         const Original = WebSocket
         const stats = (window.recovery = { connections: 0, sends: 0, http: 0, recovered: false })
@@ -69,7 +71,12 @@ try {
         }
         const request = window.fetch
         window.fetch = (...args) => {
-          if (args[0] === '/api/race' && JSON.parse(args[1].body).op === 'drive') stats.http++
+          if (
+            args[0] === '/api/race' &&
+            stats.sends >= 7 &&
+            ['drive', 'watch'].includes(JSON.parse(args[1].body).op)
+          )
+            stats.http++
           return request(...args)
         }
       })
@@ -134,7 +141,7 @@ try {
   const code = (await a.locator('#modalTitle').textContent()).split(' ')[1]
   console.log('Private lobby')
   const guests = await Promise.all(Array.from({ length: eight ? 7 : 1 }, () => make(code)))
-  const viewer = eight && !process.env.URL ? await make(code) : null
+  const viewer = eight && !process.env.URL ? await make(code, true) : null
   const [b] = guests
   const clients = [a, ...guests]
   await b.waitForSelector('#roomKey')
@@ -230,11 +237,17 @@ try {
     }
   }
   if (process.env.DROP_TEST && !process.env.URL) {
-    const recovery = await a.evaluate(() => window.recovery)
-    console.log('Forced disconnect', recovery)
-    assert.ok(recovery.recovered && recovery.http > 0)
+    for (const client of viewer ? [a, viewer] : [a]) {
+      const recovery = await client.evaluate(() => window.recovery)
+      console.log('Forced disconnect', client === viewer ? 'spectator' : 'driver', recovery)
+      assert.ok(recovery.recovered && recovery.http > 0)
+    }
   }
-  if (eight) assert.equal(streams.size, 8)
+  if (eight) {
+    assert.equal(streams.size, 8)
+    assert.deepEqual([...watchers], [viewer])
+    console.log('8 driver streams + 1 spectator stream OK')
+  }
   const order = await results(a)
   assert.equal((order.match(/KI · /g) || []).length, 8 - clients.length)
   for (const p of guests) assert.equal(await results(p), order)

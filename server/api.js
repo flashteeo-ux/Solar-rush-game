@@ -381,12 +381,12 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
     check(code, 'Suche neu starten.', 409)
   }
   check(typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code), 'Bitte gib den sechsstelligen Code ein.')
-  // One consistent room read per drive, including all targets. If a
+  // One consistent room read per drive or spectator update, including all targets. If a
   // concurrent retry wins the conditional write, re-read the committed state.
   const fast =
     op === 'drive' && socketCache ? await socketBatch(socketCache, db, b, id, now, query, report) : null
   let grid = fast
-  if (op === 'drive' && !grid) grid = await many(gridSQL, code, now)
+  if ((op === 'drive' || op === 'watch') && !grid) grid = await many(gridSQL, code, now)
   if (fast) check(fast.length, 'Raum geschlossen oder abgelaufen.', 404)
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
@@ -676,7 +676,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
   let rows =
     grid ??
     (await many('SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id', code))
-  if (socketCache && grid) rememberGrid(socketCache, grid, id, code, now)
+  if (op === 'drive' && socketCache && grid) rememberGrid(socketCache, grid, id, code, now)
   check(op === 'watch' || rows.some((r) => r.id === id), 'Du bist nicht mehr im Raum.', 403)
   if (op === 'watch') check(rows.length > 0, 'Rennen beendet.', 404)
   const rockets = armedRoom(room)

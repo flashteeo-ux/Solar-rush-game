@@ -1,3 +1,5 @@
+import { duelResult, duelTrace } from './duel.js'
+import { sharePanel, duelGraph } from './duel-ui.js'
 import { matchingTracks } from './atlas.js'
 import { podium } from './masters.js'
 import { analysisFor } from './sector.js'
@@ -123,7 +125,9 @@ export function finishScreen(g, result) {
         ? 'Sieg!'
         : g.position + '. Platz'
   const title = result.best ? 'Neue Bestzeit' : 'Rennzeit'
-  const analysis = analysisFor(g, result.profile)
+  const duel = g.duel && duelResult(g.player.finish, g.duel.time)
+  const trace = duelTrace(g)
+  const analysis = !duel && analysisFor(g, result.profile)
   const value = g.player.finish
   const diff = result.previous ? value - result.previous : null
   const delta =
@@ -131,8 +135,10 @@ export function finishScreen(g, result) {
       ? ''
       : `<em class="${diff <= 0 ? 'gain' : ''}">${diff > 0 ? '+' : ''}${diff.toFixed(3).replace('.', ',')} s</em>`
   dialog(
-    modeResult(g) || name,
+    duel?.title || modeResult(g) || name,
     `
+    ${duel ? `<div class="duelScore"><span>Du · ${formatTime(value)}</span><span>Geist · ${formatTime(g.duel.time)}</span><b>${duel.margin}</b></div>` : ''}
+    ${duel ? duelGraph(trace) : ''}
     ${podium(g)}${result.master ? '<p class="fxAnalysis">' + result.master + '</p>' : ''}
     ${result.storm ? '<p class="fxAnalysis">' + result.storm.name + ' · ' + g.extra.rival.name + (result.storm.duel ? ' geschlagen' : ' vorne') + ' · +' + result.storm.delta + ' Punkte · ' + result.storm.points + ' gesamt · +' + result.storm.credits + ' CR Aufstieg</p>' : ''}
     ${g.reel?.length ? action('reel', 'Ganzes Rennen ansehen', false, 'play') : ''}
@@ -142,12 +148,13 @@ export function finishScreen(g, result) {
       <span>Turbofelder</span><strong>${g.pads} / ${g.layout.filter((r) => r.pad).length}</strong>
       <span>Kollisionen</span><strong>${g.hits}</strong>
     </div>
-    ${sectors(g, result)}
+    ${sectors(g, result, trace)}
     ${analysis ? `<p class="fxAnalysis">Ideale Zeit · <b>${formatTime(analysis.ideal)}</b> · ${analysis.loss > 0.005 ? 'Sektor ' + analysis.sector + ' · ' + analysis.loss.toFixed(2).replace('.', ',') + ' s Potenzial' : 'Vier Bestsektoren'}</p>` : ''}
     ${analysis && analysis.loss > 0.005 ? `<button class="strip" data-do="runSector" data-id="${analysis.sector}">Sektor ${analysis.sector} trainieren</button>` : ''}
     ${result.cr ? '<p class="salvo">+' + result.cr + ' CR · Kontostand ' + result.profile.sponsor.credits + ' CR</p>' : ''}
     ${coach(g)}
     ${g.daily ? '<p>Gold 22 s · Silber 25 s · Bronze 29 s</p>' : raceGoals(g)}</div>
+    ${g.solo && !g.daily && g.rule === 'classic' && !g.armed ? sharePanel() : ''}
     ${result.prize && paints[g.variant + 2] ? '<p class="prize">Lackierung freigeschaltet · ' + paints[g.variant + 2][0] + '</p>' : ''}
     ${result.saved ? '' : '<p>Speicher gesperrt. Dein Fortschritt bleibt bis zum Schließen dieser Seite erhalten.</p>'}
     <div class="resultActions">${action('restart', 'Nochmal', true, 'redo')}
@@ -279,7 +286,7 @@ export function dailyScreen(p, g) {
   )
 }
 
-function sectors(g, result) {
+function sectors(g, result, trace) {
   const times = [0, ...g.splitTimes, g.player.finish]
   const old = result.baseline
   const base = old ? [0, ...old.splits, old.time] : null
@@ -288,7 +295,7 @@ function sectors(g, result) {
     [1, 2, 3, 4]
       .map((i) => {
         const seconds = times[i] - times[i - 1]
-        const delta = base ? seconds - (base[i] - base[i - 1]) : 0
+        const delta = trace ? trace.losses[i - 1] / 1000 : base ? seconds - (base[i] - base[i - 1]) : 0
         return `<div>S${i}<b>${seconds.toFixed(2).replace('.', ',')} s</b>${base ? `<span class="${delta > 0 ? 'behind' : ''}">${delta > 0 ? '+' : ''}${delta.toFixed(2).replace('.', ',')}</span>` : ''}</div>`
       })
       .join('') +

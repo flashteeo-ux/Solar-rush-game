@@ -65,6 +65,7 @@ export function practiceResult(g, result, saved, dialog) {
     <p class="trainingGoal">${goal}${gap > 0 ? ' · Noch ' + (gap / 1000).toFixed(3).replace('.', ',') + ' s' : ''}</p>
     <p>${hint}</p>${saved ? '' : '<p>Speicher voll. Die Zeit bleibt nur in dieser Sitzung.</p>'}
     <div id="trainingActions">
+    ${g.practice.challenge ? '<button class="strip" data-do="duelRematch">Zurück zum Duell</button>' : ''}
     <button class="strip primary" data-do="restart">Gegen Trainingsgeist</button>
     <button class="strip" data-do="runSector" data-id="${(sector % 4) + 1}">Weiter zu Sektor ${(sector % 4) + 1}</button>
     <button class="strip" data-do="practice">Sektor wählen</button>

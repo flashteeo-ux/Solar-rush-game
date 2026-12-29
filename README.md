@@ -4,6 +4,12 @@
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
+## Geisterduell mit Freunden
+
+Öffne **Spielmodi → Geisterduell → Zeitfahren starten**. Nach dem Zieleinlauf kannst du deinen Flug mit **Geist teilen** als Link kopieren. Deine gespeicherte Bestzeit findest du auch später wieder im Geisterduell der gewählten Strecke.
+
+Jeder mit dem Link kann die Herausforderung öffnen oder den Link ins Duellmenü einfügen. Kontrolliere Strecke und Zeit und wähle **Duell starten**. Die Aufnahme steckt hinter dem `#` im Link. Sie enthält Strecke, Zeit und Fahrspur und wird beim Aufruf nicht an den Server übertragen. Nur deine eigene Fahrt kann deinen lokalen Rekord verbessern. Geteilte Zeiten sind ungeprüft und zählen nicht für die Weltrangliste. Die Zeitkurve zeigt deinen Abstand an 101 Punkten entlang der Strecke. Über **Sektor trainieren** kannst du gezielt den größten Zeitverlust üben. Wähle anschließend **Zurück zum Duell** für die Revanche. Mit `npm run test:duel` lässt sich der Ablauf in zwei getrennten Browserprofilen testen.
+
 ## Sektortraining und Wiederholungen
 
 1. Wähle eine Strecke und öffne **Spielmodi → Sektortraining**. Auf **Velocity Bay** findest du im ersten Viertel einen Looping und im dritten einen Sprung. Jeder der 400 Abschnitte beginnt mit 324 km/h und 65 % Turbo.
@@ -15,7 +21,7 @@ Für jeden Abschnitt gibt es **Bronze, Silber und Gold**. Die Zielzeiten stammen
 
 Unter **Ganzes Rennen ansehen → Momente** springst du kurz vor einen Drift-Boost, eine Kollision, eine Zwischenzeit oder das Ziel. Mit **C** oder der Kamerataste wechselst du zwischen Nahansicht, Weitwinkel und Cockpit. Auch ein pausiertes Bild lässt sich so aus einer anderen Perspektive betrachten. Deine Rennkamera bleibt erhalten.
 
-Im **Zuschauermodus** wechselst du mit **← / →** oder den Pfeilen neben dem Pilotennamen zwischen aktiven Piloten. Getarnte Piloten überspringt die Auswahl. Der Wechsel wird lokal aus den laufenden Renndaten berechnet.
+Im **Zuschauermodus** wechselst du mit **← / →** oder den Pfeilen neben dem Pilotennamen zwischen aktiven Piloten. Getarnte Piloten überspringt die Auswahl. Der Wechsel wird lokal aus den laufenden Renndaten berechnet. Die Zuschaueransicht nutzt WebSocket mit bis zu zehn Abfragen pro Sekunde. Bei Verbindungsproblemen springt HTTP ein, bis der WebSocket wieder verfügbar ist.
 
 Unter **Einstellungen → Ruhige Kamera** kannst du Erschütterungen, seitliches Kippen, Geschwindigkeitsschlieren und den Turbo-Zoom abschalten. Die Kamera folgt weiterhin den Loopings. Die Voreinstellung berücksichtigt die Bewegungspräferenz des Geräts.
 

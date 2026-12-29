@@ -6,6 +6,7 @@ export function bindRaceSocket(socket, db) {
   // Local SQLite already groups writes. D1 can batch writes and reads.
   const cache = db.drive ? null : {}
   let active = 0,
+    role,
     room,
     key
   socket.addEventListener('message', async (event) => {
@@ -21,14 +22,15 @@ export function bindRaceSocket(socket, db) {
     const { seq, body } = frame || {}
     if (
       !Number.isSafeInteger(seq) ||
-      body?.op !== 'drive' ||
+      (body?.op !== 'drive' && body?.op !== 'watch') ||
       typeof body.key !== 'string' ||
       typeof body.code !== 'string' ||
-      (key && (room !== body.code || key !== body.key))
+      (role && (role !== body.op || room !== body.code || key !== body.key))
     ) {
       socket.close(1008, 'Invalid race')
       return
     }
+    role = body.op
     key = body.key
     room = body.code
     const started = Date.now()
@@ -37,12 +39,12 @@ export function bindRaceSocket(socket, db) {
       status = 200
     try {
       const report =
-        body.preview === 1
+        role === 'drive' && body.preview === 1
           ? (preview) => {
               if (socket.readyState === 1) socket.send(JSON.stringify({ seq, preview }))
             }
           : null
-      result = await raceApi(db, body, started, cache, report)
+      result = await raceApi(db, body, started, role === 'drive' ? cache : null, report)
     } catch (e) {
       status = e.status || 503
       result = { error: e.status ? e.message : 'Rennserver vorübergehend nicht erreichbar.' }

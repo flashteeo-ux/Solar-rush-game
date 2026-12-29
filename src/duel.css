@@ -1,0 +1,109 @@
+#duel form,
+.duelShare > div,
+.duelSelf,
+.duelScore {
+  background: linear-gradient(108deg, #11364a, #211d3b);
+  border-left: 3px solid var(--ice);
+  padding: 12px;
+  margin-block: 12px;
+}
+#duel label,
+.duelShare label {
+  font-size: 15px;
+  font-weight: 700;
+}
+#duel input,
+.duelShare input {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin-top: 6px;
+  border: 1px solid #726993;
+  color: white;
+  background: #13122a;
+  font: 500 16px Barlow;
+  user-select: text;
+  touch-action: auto;
+}
+#duel input:focus-visible,
+.duelShare input:focus-visible {
+  outline: 2px solid var(--ice);
+}
+#duelStatus:empty {
+  display: none;
+}
+#duelStatus {
+  color: #ffb194;
+}
+#duelStatus.valid,
+.duelSelf strong,
+.duelScore b {
+  font: italic 800 clamp(20px, 3.7vh, 28px) var(--sport);
+  color: var(--ice);
+}
+.duelSelf,
+.duelScore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.duelSelf small {
+  flex-basis: 100%;
+}
+.duelSelf b {
+  overflow-wrap: anywhere;
+}
+#duel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.duelScore {
+  font-size: 14px;
+}
+.duelGraph {
+  padding: 12px 12px 4px;
+  margin-block: 10px;
+  background: #101125b8;
+  font-size: 14px;
+}
+.duelGraph > div:first-child {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.duelGraph strong {
+  margin-right: auto;
+}
+.duelGraph span {
+  color: #60f6ff;
+}
+.duelGraph span + span {
+  color: #ff9269;
+}
+#modal .duelGraph svg {
+  display: block;
+  width: 100%;
+  height: clamp(60px, 13vh, 96px);
+  overflow: visible;
+  margin: 10px 0 0;
+}
+.duelAxis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  color: #c0bfd3;
+}
+.duelAxis b {
+  padding-block: 4px;
+}
+.focusSector {
+  color: #ffde56;
+  background: #ffbe5417;
+}
+#modal .duelGraph .strip {
+  font-size: clamp(15px, 4.2vw, 20px);
+  white-space: normal;
+}

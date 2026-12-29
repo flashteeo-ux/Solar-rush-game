@@ -40,7 +40,9 @@ function identity() {
 async function api(payload, link, deadline) {
   const sent = performance.now()
   const frame =
-    link && payload.op === 'drive' ? await link.send({ ...payload, key: identity() }, deadline) : null
+    link && (payload.op === 'drive' || payload.op === 'watch')
+      ? await link.send({ ...payload, key: identity() }, deadline)
+      : null
   if (frame === superseded) return superseded
   if (frame) {
     if (frame.status !== 200) throw Object.assign(Error(frame.result.error), { status: frame.status })
@@ -439,18 +441,23 @@ export function onlineHub(profile, launch, stop) {
       }
     }
     focusPilot()
+    link.connect()
     const refresh = async () => {
       if (serial !== generation) return
+      const sent = performance.now()
       try {
-        const data = await api({ op: 'watch', code: room.code })
-        if (serial !== generation) return
-        lastGood = performance.now()
+        const data = await api({ op: 'watch', code: room.code }, link)
+        if (serial !== generation || data === superseded) return
+        lastGood = game.lastSync = performance.now()
+        game.ping = Math.round(lastGood - sent)
+        game.transport = link.ready ? 'WS' : 'HTTP'
         room.players = data.players
         room.totals = data.totals
         const followed = room.players.find((p) => p.id === room.id)
         focusPilot(eligible(followed) ? followed : room.players.find(eligible))
         if (room.players.every((p) => p.stale || p.finish)) {
           finished = true
+          link.close()
           stop(true)
           panel(
             room.squad ? scoreText(room) : 'Endstand',
@@ -467,12 +474,15 @@ export function onlineHub(profile, launch, stop) {
       } catch (e) {
         if (serial !== generation) return
         if (e.status === 404 || performance.now() - lastGood > 10000) {
+          link.close()
           stop(true)
           panel('Rennen beendet', actionHome())
           return
         }
+        return later(refresh, 300)
       }
-      later(refresh, 100)
+      // One outstanding request at a time. Count network time toward the 10 Hz interval.
+      later(refresh, Math.max(20, 100 - (performance.now() - sent)))
     }
     const actionHome = () => '<button class="strip primary" data-do="home">Hauptmenü</button>'
     refresh()

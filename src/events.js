@@ -50,6 +50,12 @@ export function modeScreen(profile) {
       'Sektortraining',
       'Übe einen Streckenabschnitt gegen deinen Geist. Fliegender Start und eigene Bestzeiten.'
     ],
+    [
+      'duels',
+      'time',
+      'Geisterduell',
+      'Teile deine Zeit als Link oder schlage den Geist eines Freundes.'
+    ],
     ['daily', 'time', 'Tagessprint', 'Täglich ein neuer 2,4-km-Kurs mit Medaillen und Bestzeit.'],
     [
       'cup',
