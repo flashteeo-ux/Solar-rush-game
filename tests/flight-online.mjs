@@ -222,6 +222,10 @@ try {
     assert.match(meter, /FPS.*GL.*×.*ms/)
     if (process.env.CAPTURE) await page.screenshot({ path: cwd + '/flight.png' })
     await page.waitForSelector('#finishes .net-row:nth-child(8)')
+    const report = page.locator('.raceReport')
+    await report.locator('summary').click()
+    assert.match(await report.innerText(), /Antwortzeit · Median/)
+    console.log('In-game report:', await report.locator('summary').textContent())
     const frames = await page.evaluate(() => window.framesInRace)
     const intervals = frames
       .slice(1)
@@ -261,6 +265,12 @@ try {
     })
     assert(Number.isFinite(stats.shield))
     assert(frames.length > 1)
+    if (process.env.CAPTURE) {
+      await page.setViewportSize({ width: 320, height: 690 })
+      await report.scrollIntoViewIfNeeded()
+      assert.ok(await report.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      await report.screenshot({ path: cwd + '/report.png' })
+    }
   }
   async function watch() {
     // Sample a separate spectator stream in our own private room. Keep the

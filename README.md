@@ -4,6 +4,21 @@
 
 [Spiel-ZIP herunterladen](https://github.com/flashteeo-ux/Solar-rush-game/raw/refs/heads/main/downloads/Solar-Rush-10.4.zip) · [Recherche mit Quellen](docs/upgrade-recherche.md) · [100 Kurse mit Zielen](docs/strecken.md) · [Projektplan](docs/projektplan.md)
 
+## Wie flüssig war dein Rennen?
+
+Öffne nach einem Online-Rennen den **Rennbericht** unter der Ergebnistabelle. Der Bericht bleibt im Arbeitsspeicher und gehört zu diesem einen Lauf. Du kannst auch während der Fahrt unter **Einstellungen → FPS und Ping** die Live-Anzeige einschalten.
+
+- **Bildrate und Bildabstand** zeigen, wie gleichmäßig dein Gerät Bilder ausgibt. Bei 60 FPS liegen etwa 16,7 ms zwischen zwei Bildern.
+- **Antwortzeit** misst die Zeit vom Senden der Fahrbefehle bis zur Serverantwort. Der Median ist der mittlere Wert der sortierten Messungen. Der 95-Prozent-Wert macht Ausreißer sichtbar.
+- **Serverzeit** erfasst den Teil, den der Server für WebSocket-Anfragen einschließlich Datenbank braucht. HTTP liefert diesen Teilwert nicht.
+- **Neue Spielstände** misst den Abstand zwischen bestätigten Fortschritten. Werden mehrere Fahrbefehle gleichzeitig verarbeitet, können neue Spielstände schneller eintreffen als die Antwort auf einen einzelnen Befehl.
+
+Der gehostete Server bündelt bei laufender WebSocket-Verbindung die Aktualisierung von Piloten, gegebenenfalls KI und das Lesen des Feldes in einer Datenbanktransaktion. Nach längeren Unterbrechungen und bei gewerteten Zieleinläufen greift der vollständige Prüfablauf. Lokal verwendet der Server weiterhin SQLite.
+
+### Tests
+
+`npm run test:fleet` zeigt acht Fahrzeuge und acht Raketen im selben 3D-Bild. `npm run test:eight` prüft acht getrennte Browserpiloten und einen Zuschauer mit vereinfachter Grafikausgabe. `npm run test:flight-online` prüft standardmäßig einen lokalen 3D-Client mit sieben simulierten Piloten und separaten Zuschauerabfragen. Mit `MIXED=1` füllen sechs KI-Piloten den Raum auf.
+
 ## Geisterduell mit Freunden
 
 Öffne **Spielmodi → Geisterduell → Zeitfahren starten**. Nach dem Zieleinlauf kannst du deinen Flug mit **Geist teilen** als Link kopieren. Deine gespeicherte Bestzeit findest du auch später wieder im Geisterduell der gewählten Strecke.

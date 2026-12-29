@@ -1679,6 +1679,7 @@ function frame(now, simulationOnly = false) {
     }
   }
   if (simulationOnly) return
+  if (mode === 'race') game.report?.frame(now)
   meter(now)
   // The clock still uses simulation time. Group DOM updates between paints.
   if (driving() && now - lastHud >= (game.vector ? 45 : 30)) {

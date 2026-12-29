@@ -71,7 +71,11 @@ export function vectorWorld(renderer, ships, flight) {
   sky.renderOrder = 1
   sky.frustumCulled = false
   scene.add(sky)
-  let k, style
+  // 64 five-metre slots cover the full 310 m window. A slot is reusable
+  // only while the track, weather, absolute distance and detail band match.
+  // The ring stays bounded even when scrubbing backwards through a replay.
+  const strips = new Array(64)
+  let k, style, previousCourse
   const rgb = (s) => (typeof s === 'number' ? s : parseInt(s.slice(1), 16))
   function vertex(p, c, light) {
     const a = data.array
@@ -86,6 +90,11 @@ export function vectorWorld(renderer, ships, flight) {
     vertex(a, t, l)
     vertex(b, t, l)
     vertex(c, t, l)
+  }
+  function facet(a, b, c, base, light, power = 1) {
+    vertex(a, light, power)
+    vertex(b, base, 1)
+    vertex(c, base, 0.68)
   }
   function quad(a, b, c, d, t, l = 1) {
     tri(a, b, c, t, l)
@@ -359,8 +368,9 @@ export function vectorWorld(renderer, ships, flight) {
         quad(prev[0], next[0], next[1], prev[1], j < 4 ? 0x505570 : 0x25283d)
         quad(prev[2], next[2], next[3], prev[3], ship.nozzle === 1 ? glow : accent)
         quad(prev[1], next[1], next[4], prev[4], j % 2 ? 0x485273 : 0x1c2037)
-        tri(prev[5], next[5], flame, glow, 1.35)
-        tri(prev[6], next[6], core, 0xe9ffff)
+        // Bright combustion core with a coloured rim, even at low resolution.
+        facet(flame, prev[5], next[5], glow, 0xf7ffff, 1.15)
+        facet(core, prev[6], next[6], glow, 0xe9ffff, 1.55)
         prev = next
       }
       quad(
@@ -401,6 +411,10 @@ export function vectorWorld(renderer, ships, flight) {
       led = rgb(w.led),
       shade = rgb(w.shade),
       lit = rgb(w.lit)
+    if (previousCourse !== course || style !== w) {
+      previousCourse = course
+      strips.fill(null)
+    }
     if (style !== w) {
       style = w
       vec(uniforms.haze.value, rgb(w.fog))
@@ -436,8 +450,20 @@ export function vectorWorld(renderer, ships, flight) {
       deck(Math.max(p.s + 290, low), high)
     }
     for (let m = start; m < p.s + 290;) {
-      const step = m - p.s > 90 && m % 10 === 0 ? 10 : 5,
-        b = course(m + step)
+      const distance = m - p.s
+      const band = distance < 68 ? 0 : distance < 90 ? 1 : distance < 100 ? 2 : distance < 185 ? 3 : 4
+      const step = distance > 90 && m % 10 === 0 ? 10 : 5
+      const index = (m / 5) & 63
+      const strip = strips[index]
+      if (strip && strip.m === m && strip.step === step && strip.band === band) {
+        data.array.set(strip.vertices, k)
+        k += strip.vertices.length
+        m += step
+        a = strip.end
+        continue
+      }
+      const first = k
+      const b = course(m + step)
       const ac = Math.cos(a.pitch),
         as = Math.sin(a.pitch),
         bc = Math.cos(b.pitch),
@@ -468,7 +494,7 @@ export function vectorWorld(renderer, ships, flight) {
         vertex(nextIn, asphalt, 1)
         ribbon(dir * 10.8, 0, dir * 10.8, 0.85, 0x171934)
         ribbon(dir * 10.8, 0.85, dir * 11.1, 0.85, led)
-        if (m - p.s < 90) {
+        if (band < 2) {
           ribbon(dir * 9.2, 0.018, dir * 9.75, 0.018, 0x1a2031)
           ribbon(dir * 9.8, 0.03, dir * 9.9, 0.03, 0xfff6dc)
         }
@@ -481,12 +507,12 @@ export function vectorWorld(renderer, ships, flight) {
         }
         if (!a.stunt) {
           ribbon(dir * 11, -0.65, dir * 20, -2, shade)
-          if (m % 20 === 0 && m - p.s < 68) {
+          if (m % 20 === 0 && band === 0) {
             box(a.x + dir * 11, a.y, a.z, 0.12, 1.45, 0.36, 0x1c1c36)
             box(a.x + dir * 11, a.y + 1.45, a.z, 0.16, 0.18, 0.4, led)
           }
         }
-        if (!a.stunt && m % 20 === 0 && m - p.s < 185) {
+        if (!a.stunt && m % 20 === 0 && band < 4) {
           const h = 19 + Math.sin(m * 3.2 + dir * 7) * 11
           const low = a.y - 11
           const x = a.x + dir * (26 + Math.cos(m) * 5)
@@ -496,16 +522,23 @@ export function vectorWorld(renderer, ships, flight) {
             // Window strips are flush against the facade. Avoid drawing
             // the five faces of a box for each narrow band of light.
             const wall = x - dir * 7.12
+            // Separate the window rows into occupied and dark apartments.
             for (let j = 0; j < 5; j++) {
               const y = a.y + h - 4 - j * 4
-              quad(
-                [wall, y, a.z - 6],
-                [wall, y, a.z + 6],
-                [wall, y + 0.46, a.z + 6],
-                [wall, y + 0.46, a.z - 6],
-                j % 2 ? lit : led,
-                0.75
-              )
+              const count = band < 3 ? 5 : 1
+              for (let col = 0; col < count; col++) {
+                const z = a.z - 6 + (col * 12) / count
+                const to = z + 12 / count - 0.42
+                const occupied = Math.sin(m * 0.77 + j * 11 + col * 2.1 + dir * 4.1)
+                quad(
+                  [wall, y, z],
+                  [wall, y, to],
+                  [wall, y + 0.68, to],
+                  [wall, y + 0.68, z],
+                  occupied < -0.25 ? shade : occupied > 0.72 ? 0xffdf9c : j % 2 ? lit : led,
+                  occupied < -0.25 ? 1.4 : 0.8
+                )
+              }
             }
           } else {
             const ridge = (u, y, d) => [x + dir * u, a.y + y, a.z + d]
@@ -517,15 +550,20 @@ export function vectorWorld(renderer, ships, flight) {
               toe = ridge(-9, -6, -6),
               far = ridge(-7, -4, -18)
             quad(ridge(-16, -4, -12), ridge(4, -7, -12), ridge(4, -7, 12), ridge(-16, -4, 12), shade)
-            tri(peak, top, ridge(58, -6, 24), lit, 0.85)
-            tri(top, wall, peak, shade, 1.3)
-            tri(top, bay, wall, lit, 0.92)
-            tri(top, bay, ridge(29, -7, 25), shade, 0.9)
-            tri(wall, toe, bay, shade, 0.8)
-            tri(wall, far, toe, lit, 0.62)
-            tri(bay, near, toe, lit, 0.87)
-            tri(bay, near, ridge(29, -7, 25), shade, 1.25)
-            if (m % 40 === 0 && m - p.s < 100) {
+            // Warm rims fade into the shadow at the foot of each cliff.
+            const key = dir > 0 ? 0.82 : 1.08
+            facet(peak, top, ridge(58, -6, 24), shade, lit, key)
+            facet(peak, top, wall, shade, lit, key * 0.67)
+            facet(top, bay, wall, shade, lit, key)
+            facet(top, bay, ridge(29, -7, 25), shade, lit, 0.56)
+            facet(bay, toe, wall, shade, lit, 0.39)
+            facet(wall, far, toe, shade, lit, 0.72)
+            const seam = ridge(1, h * 0.22, 2)
+            facet(bay, near, seam, shade, lit, key * 0.95)
+            facet(bay, seam, toe, shade, lit, key * 0.68)
+            facet(seam, near, toe, shade, lit, 0.42)
+            facet(bay, near, ridge(29, -7, 25), shade, lit, key * 0.64)
+            if (m % 40 === 0 && band < 3) {
               const post = ridge(-8, 0, 6)
               box(post[0], low, post[2], 0.22, 16, 0.22, shade)
               box(post[0], a.y + 4, post[2], 0.55, 0.7, 1.9, led)
@@ -533,6 +571,7 @@ export function vectorWorld(renderer, ships, flight) {
           }
         }
       }
+      strips[index] = { m, step, band, end: b, vertices: data.array.slice(first, k) }
       m += step
       a = b
     }

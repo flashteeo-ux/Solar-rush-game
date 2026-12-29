@@ -1,7 +1,7 @@
 import { sides, teamTotals } from './squads.js'
 import { validLook } from '../src/finish-code.js'
 import { modules } from '../src/modules.js'
-import { packId, fillGrid } from './bots.js'
+import { packId, fillGrid, planField } from './bots.js'
 import { packMarks, restoreMarks } from '../src/netstate.js'
 import { layoutFor } from '../src/race.js'
 import { arsenal, opponents, fight } from './rockets.js'
@@ -127,13 +127,28 @@ async function socketBatch(cache, db, b, id, now, query, report) {
   const room = cache.rows[0]
   if (!me.stamp || me.finish || b.from > me.tick || now < room.start || now - me.stamp > 1000)
     return null
-  const change = advance(room, { ...me }, b, now, opponents(cache.rows, id, now, room.listed === 8))
-  if (!change) return null
+  const armed = armedRoom(room)
+  // Target only committed rivals. A contested bot update must never let a
+  // speculative missile change a driver's authoritative state.
+  const others = armed ? opponents(cache.rows, id, now, room.listed === 8) : null
+  const change = advance(room, { ...me }, b, now, others)
+  // Ranked finishes need the complete scoring transaction further below.
+  if (!change || (change.finish && !armed)) return null
+  const field =
+    cache.pack &&
+    planField(
+      cache.rows.filter((r) => !r.bot),
+      cache.pack,
+      room,
+      now,
+      armed,
+      query
+    )
   previewWeapons(report, change)
   const next = { ...me, stamp: now, tick: change.tick, finish: change.finish, sim: change.sim }
   cache.tail = next
   try {
-    const [write, grid] = await db.batch([
+    const results = await db.batch([
       query(
         `UPDATE racers SET stamp=?,tick=?,sim=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0 AND stamp>0 AND sim IS ?
  AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=? AND expires>?)`,
@@ -149,28 +164,24 @@ async function socketBatch(cache, db, b, id, now, query, report) {
         room.start,
         now
       ),
+      ...(field ? [field.write] : []),
       query(gridSQL, b.code, now)
     ])
-    if (!write.meta.changes && cache.tail === next) cache.rows = null
-    return grid.results
+    if (!results[0].meta.changes && cache.tail === next) cache.rows = null
+    return results.at(-1).results
   } catch (e) {
     cache.rows = null
     throw e
   }
 }
-function rememberGrid(cache, rows, id, code, now) {
-  if (
-    !rows.length ||
-    !armedRoom(rows[0]) ||
-    rows.some((r) => r.id === packId || r.bot) ||
-    cache.read > now
-  )
-    return
+function rememberGrid(cache, rows, id, code, now, pack) {
+  if (!rows.length || cache.read > now || (pack && !pack.sim)) return
   const current = rows.find((r) => r.id === id)
   if (!current) return
   // Retain only DB values. Never share a mutable player object with advance().
   if (!cache.rows || cache.tail.tick <= current.tick) cache.tail = { ...current, state: undefined }
-  cache.rows = rows.map((row) => ({ ...row, state: undefined }))
+  cache.rows = rows.map((row) => ({ ...row, state: row.bot ? row.state : undefined }))
+  cache.pack = pack ? { ...pack } : null
   cache.code = code
   cache.id = id
   cache.read = now
@@ -390,6 +401,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
   if (fast) check(fast.length, 'Raum geschlossen oder abgelaufen.', 404)
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
+  const pack = grid?.find((r) => r.id === packId)
   const host = room.host === id
   const quick = [2, 5, 6].includes(room.listed)
   const squad = room.listed === 8
@@ -590,7 +602,7 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
     const me = grid.find((r) => r.id === id)
     check(me, 'Du bist nicht mehr im Rennen.', 403)
     if (squad) check(me.stamp !== 0, 'Rennen verlassen.', 403)
-    if (room.start && now >= room.start && grid.some((r) => r.id === packId))
+    if (room.start && now >= room.start && pack)
       grid = await fillGrid(grid, room, now, armedRoom(room), query, db)
     const others = armedRoom(room) ? opponents(grid, id, now, squad) : null
     const change = advance(room, me, b, now, others)
@@ -676,12 +688,12 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
   let rows =
     grid ??
     (await many('SELECT id,kit,stamp,tick,finish,sim FROM racers WHERE room=? ORDER BY id', code))
-  if (op === 'drive' && socketCache && grid) rememberGrid(socketCache, grid, id, code, now)
   check(op === 'watch' || rows.some((r) => r.id === id), 'Du bist nicht mehr im Raum.', 403)
   if (op === 'watch') check(rows.length > 0, 'Rennen beendet.', 404)
   const rockets = armedRoom(room)
   if (room.start && rows.some((r) => r.id === packId))
-    rows = await fillGrid(rows, room, now, rockets, query, db)
+    rows = await fillGrid(rows, room, now, rockets, query, db, !!fast)
+  if (op === 'drive' && socketCache && grid) rememberGrid(socketCache, rows, id, code, now, pack)
   const teams = squad ? sides(rows) : null
   const lean = b.compact === 2 || op === 'watch'
   const compact = rockets && (lean || b.compact === 1)

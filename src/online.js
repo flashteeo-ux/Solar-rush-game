@@ -1,3 +1,4 @@
+import { RaceReport } from './race-report.js'
 import { logFinish } from './progress.js'
 import { save } from './profile.js'
 import { encodeLook } from './finish-code.js'
@@ -46,6 +47,8 @@ async function api(payload, link, deadline) {
   if (frame === superseded) return superseded
   if (frame) {
     if (frame.status !== 200) throw Object.assign(Error(frame.result.error), { status: frame.status })
+    frame.result.transport = 'WS'
+    frame.result.serverMs = frame.serverMs
     return frame.result
   }
   const response = await fetch('/api/race', {
@@ -299,6 +302,7 @@ export function onlineHub(profile, launch, stop) {
       if (room.spectator) return spectate()
       link.connect()
       game = launch(room)
+      game.report = new RaceReport()
       game.lastSync = lastGood
       game.player.team = room.players.find((p) => p.id === room.id)?.team
       game.enemies = room.players
@@ -450,7 +454,7 @@ export function onlineHub(profile, launch, stop) {
         if (serial !== generation || data === superseded) return
         lastGood = game.lastSync = performance.now()
         game.ping = Math.round(lastGood - sent)
-        game.transport = link.ready ? 'WS' : 'HTTP'
+        game.transport = data.transport || 'HTTP'
         room.players = data.players
         room.totals = data.totals
         const followed = room.players.find((p) => p.id === room.id)
@@ -647,6 +651,7 @@ export function onlineHub(profile, launch, stop) {
         'Ziel erreicht',
         '<div id="finishes"></div><p id="cupStandings"></p><p id="wait"></p>' +
           (room.rockets ? '<p id="combatScore"></p>' : action('rank', 'Weltrangliste', true)) +
+          game.report.html() +
           (xp ? '<p>' + xp + '</p>' : '') +
           (game.reel?.length
             ? '<button class="strip" data-do="reel">Ganzes Rennen ansehen</button>'
@@ -751,10 +756,19 @@ export function onlineHub(profile, launch, stop) {
     }
     if (generation !== serial) return
     const me = data.players.find((p) => p.id === data.id)
-    const fresh = tracker.receive(seq, performance.now() - sent, me.tick, ack)
+    const received = performance.now()
+    const fresh = tracker.receive(seq, received - sent, me.tick, ack)
+    if (inputs.length && !finished)
+      game.report.reply(
+        received,
+        received - sent,
+        data.transport || 'HTTP',
+        data.serverMs,
+        me.tick > ack
+      )
     if (finished && !wasFinished) return
     game.ping = Math.round(tracker.rtt)
-    game.transport = link.ready ? 'WS' : 'HTTP'
+    game.transport = data.transport || 'HTTP'
     if (!fresh) {
       if (!finished) scheduleDrive()
       return

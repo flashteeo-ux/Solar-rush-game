@@ -118,42 +118,54 @@ function serialize(bots) {
     }))
   )
 }
-export async function fillGrid(rows, room, now, armed, query, db) {
+// Prepare against one committed field tick. Several pilots may propose the
+// next field in parallel, but only the first write at that tick can win.
+export function planField(people, pack, room, now, armed, query) {
+  const clock = Math.max(0, Math.floor((now - room.start) * 0.12))
+  if (pack.finish || clock - pack.tick < 10) return null
+  const tick = Math.min(clock, pack.tick + 600)
+  const bots = simulate(room, pack, people, now, tick, armed)
+  const next = { sim: serialize(bots), tick, stamp: now, finish: bots.every((r) => r.finish) ? 1 : 0 }
+  const write = query(
+    `UPDATE racers SET sim=?,tick=?,stamp=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0
+     AND EXISTS(SELECT 1 FROM rooms WHERE code=? AND start=? AND expires>?)`,
+    next.sim,
+    tick,
+    now,
+    next.finish,
+    room.code,
+    packId,
+    pack.tick,
+    room.code,
+    room.start,
+    now
+  )
+  return { bots, next, write }
+}
+
+export async function fillGrid(rows, room, now, armed, query, db, committedOnly = false) {
   const pack = rows.find((r) => r.id === packId)
   if (!pack) return rows
   const people = rows.filter((r) => r !== pack)
-  // Bound catch-up work after connectivity gaps. A concurrent winner's
-  // committed snapshot is authoritative for all readers, including retries.
-  const clock = Math.max(0, Math.floor((now - room.start) * 0.12))
-  // Reuse a committed grid between nearby heartbeats, even in rooms
-  // with seven human clients. Each physics step is still 1/120 s.
-  const end = pack.finish || clock - pack.tick < 10 ? pack.tick : Math.min(clock, pack.tick + 600)
-  let bots =
-    pack.sim && end === pack.tick ? JSON.parse(pack.sim) : simulate(room, pack, people, now, end, armed)
-  if (end > pack.tick && !pack.finish) {
-    const complete = bots.every((r) => r.finish) ? 1 : 0
-    const write = query(
-      'UPDATE racers SET sim=?,tick=?,stamp=?,finish=? WHERE room=? AND id=? AND tick=? AND finish=0',
-      serialize(bots),
-      end,
-      now,
-      complete,
-      room.code,
-      packId,
-      pack.tick
-    )
+  const plan = committedOnly ? null : planField(people, pack, room, now, armed, query)
+  let bots
+  if (plan) {
+    const { write, next } = plan
     const result = typeof db.drive === 'function' ? (await db.drive(write))[0] : await write.run()
-    if (result.meta.changes) pack.tick = end
-    else {
+    if (result.meta.changes) {
+      Object.assign(pack, next)
+      bots = plan.bots
+    } else {
       const latest = await query(
-        'SELECT sim,tick FROM racers WHERE room=? AND id=?',
+        'SELECT sim,tick,stamp,finish FROM racers WHERE room=? AND id=?',
         room.code,
         packId
       ).first()
-      pack.tick = latest.tick
-      bots = JSON.parse(latest.sim)
+      if (!latest) throw Object.assign(Error('Rennen beendet.'), { status: 404 })
+      Object.assign(pack, latest)
     }
   }
+  bots ??= pack.sim ? JSON.parse(pack.sim) : simulate(room, pack, people, now, pack.tick, armed)
   for (const r of bots) {
     people.push({
       id: r.id,
