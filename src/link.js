@@ -1,3 +1,4 @@
+import { backend } from './hosting.js'
 // Every drive batch starts at the last acknowledged tick. On a broken socket
 // only the newest overlapping batch needs HTTP. Explicit exits need no replay.
 export const superseded = Symbol('superseded')
@@ -33,8 +34,8 @@ export function raceLink(onPreview) {
       active = false
       return
     }
-    const url = new URL('/api/live', location.href)
-    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const url = new URL('/api/live', backend || location.href)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     try {
       const socket = (ws = new WebSocket(url))
       const lost = () => {

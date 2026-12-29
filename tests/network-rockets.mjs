@@ -13,7 +13,9 @@ const eight = process.env.FLEET === '1'
 if (eight && process.env.URL) throw Error('Fleet test requires an isolated local server')
 const port = process.env.TEST_PORT || '4187'
 let server
-if (!process.env.URL) {
+const split = process.env.SPLIT_FRONTEND
+if (split) assert.match(split, /^https:\/\/127[.]0[.]0[.]1:\d+\/$/)
+if (!process.env.URL && !split) {
   const cwd = await mkdtemp(dir + '/server-')
   await mkdir(cwd + '/dist')
   const { copyFile } = await import('node:fs/promises')
@@ -32,6 +34,7 @@ const browser = await chromium.launch({
 try {
   const make = async (code, watching = false) => {
     const page = await browser.newPage({
+      ignoreHTTPSErrors: !!split,
       deviceScaleFactor: 0.35,
       viewport: { width: 640, height: 420 }
     })
@@ -115,7 +118,7 @@ try {
     }
     if (code) page.on('request', record)
     await page.goto(
-      (process.env.URL || 'http://127.0.0.1:' + port + '/') + (code ? '?room=' + code : '')
+      (split || process.env.URL || 'http://127.0.0.1:' + port + '/') + (code ? '?room=' + code : '')
     )
     await page.waitForSelector('#lobby:visible')
     if (code) {

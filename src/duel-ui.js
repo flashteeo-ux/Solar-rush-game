@@ -1,9 +1,9 @@
+import { publicHome as live } from './hosting.js'
 import { tracks } from './course.js'
 import { formatTime } from './profile.js'
 import { decodeDuel, encodeDuel } from './duel.js'
 import './duel.css'
 
-const live = 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/'
 export function sharePanel() {
   return `<div class="duelShare">
     <button class="strip" type="button" data-do="shareDuel">Geist teilen</button>

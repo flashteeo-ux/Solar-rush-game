@@ -1,0 +1,13 @@
+.git
+.codex
+node_modules
+dist
+stage
+downloads
+tests
+docs
+art
+data
+test-results
+*.zip
+.env*

@@ -1,3 +1,4 @@
+import { backend, legacyHome as liveURL } from './hosting.js'
 import { RaceReport } from './race-report.js'
 import { logFinish } from './progress.js'
 import { save } from './profile.js'
@@ -18,7 +19,6 @@ import './online.css'
 const $ = (s) => document.querySelector(s)
 const ms = (t) => formatTime(t / 1000)
 const hulls = ['Solaris', 'Falcon', 'Titan']
-const liveURL = 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/'
 const action = (id, label, primary = false) =>
   '<button class="strip ' + (primary ? 'primary' : '') + '" data-net="' + id + '">' + label + '</button>'
 let key
@@ -51,7 +51,7 @@ async function api(payload, link, deadline) {
     frame.result.serverMs = frame.serverMs
     return frame.result
   }
-  const response = await fetch('/api/race', {
+  const response = await fetch(backend + '/api/race', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...payload, key: identity() }),

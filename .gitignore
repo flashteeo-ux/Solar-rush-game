@@ -4,3 +4,6 @@ test-results/
 *.blend1
 stage/
 data/
+
+.vercel/
+.wrangler/

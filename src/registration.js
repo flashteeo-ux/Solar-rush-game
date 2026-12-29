@@ -1,3 +1,4 @@
+import { backend } from './hosting.js'
 export function credentials(code) {
   const raw = code.replace(/[\s-]/g, '').toLowerCase()
   if (!/^[a-f0-9]{48}$/.test(raw)) throw Error('Der Anmeldecode muss 48 Zeichen enthalten.')
@@ -16,7 +17,7 @@ export function login(key) {
   else localStorage.removeItem(session)
 }
 export async function api(op, fields = {}, key = identity()) {
-  const res = await fetch('/api/club', {
+  const res = await fetch(backend + '/api/club', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...fields, op, key }),
