@@ -133,7 +133,29 @@ test('Two clients advancing the same AI tick read the same committed field', asy
       a.players.filter((p) => p.bot),
       b.players.filter((p) => p.bot)
     )
-    assert.equal(a.batched, i > 0)
-    assert.equal(b.batched, i > 0)
+    assert.equal(a.batched, true)
+    assert.equal(b.batched, true)
   }
+})
+
+test('Cold start and HTTP recovery use two round trips with six bots and preserve the winning update', async (t) => {
+  const { send, trips } = fixture(t)
+  await send('a', 'create', 1100, { rockets: true })
+  await send('b', 'join', 1300)
+  const { start } = await send('a', 'go', 1400)
+  const socket = {}
+  const drive = (i, lane) =>
+    send('a', 'drive', start + i * 100, { from: 0, inputs: Array(i * 12).fill(100 | 1024) }, lane)
+  let before = trips()
+  const first = await drive(1, socket)
+  assert.equal(first.batched, true)
+  assert.equal(trips() - before, 2)
+  before = trips()
+  const fallback = await drive(2, null)
+  assert.equal(trips() - before, 2)
+  const retry = await drive(3, socket)
+  assert.deepEqual(retry.snapshot, fallback.snapshot)
+  const next = await drive(4, socket)
+  assert.equal(next.players.find((p) => p.id === next.id).tick, 48)
+  assert.equal(next.players.filter((p) => p.bot).length, 6)
 })

@@ -125,7 +125,13 @@ async function socketBatch(cache, db, b, id, now, query, report) {
   if (!cache.rows || cache.id !== id || cache.code !== b.code || now - cache.read > 425) return null
   const me = cache.tail
   const room = cache.rows[0]
-  if (!me.stamp || me.finish || b.from > me.tick || now < room.start || now - me.stamp > 1000)
+  if (
+    !me.stamp ||
+    me.finish ||
+    b.from > me.tick ||
+    now < room.start ||
+    now - Math.max(me.stamp, room.start) > 1000
+  )
     return null
   const armed = armedRoom(room)
   // Target only committed rivals. A contested bot update must never let a
@@ -175,7 +181,7 @@ async function socketBatch(cache, db, b, id, now, query, report) {
   }
 }
 function rememberGrid(cache, rows, id, code, now, pack) {
-  if (!rows.length || cache.read > now || (pack && !pack.sim)) return
+  if (!rows.length || cache.read > now) return
   const current = rows.find((r) => r.id === id)
   if (!current) return
   // Retain only DB values. Never share a mutable player object with advance().
@@ -394,10 +400,25 @@ export async function raceApi(db, b, now = Date.now(), socketCache = null, repor
   check(typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code), 'Bitte gib den sechsstelligen Code ein.')
   // One consistent room read per drive or spectator update, including all targets. If a
   // concurrent retry wins the conditional write, re-read the committed state.
-  const fast =
+  let fast =
     op === 'drive' && socketCache ? await socketBatch(socketCache, db, b, id, now, query, report) : null
   let grid = fast
   if ((op === 'drive' || op === 'watch') && !grid) grid = await many(gridSQL, code, now)
+  // A cold mixed room used to wait for sequential field and pilot writes
+  // before the socket could reuse its first read. Seed it as soon as the
+  // committed field arrives. HTTP gets a one-request cache, never shared.
+  if (!fast && op === 'drive' && !db.drive && grid[0]?.start && now >= grid[0].start) {
+    const initial = grid.find((r) => r.id === packId)
+    if (initial && grid.some((r) => r.id === id && r.stamp > 0)) {
+      const cache = socketCache ?? {}
+      const view = await fillGrid(grid, grid[0], now, armedRoom(grid[0]), query, db, true)
+      if (!cache.rows || cache.read <= now) {
+        rememberGrid(cache, view, id, code, now, initial)
+        fast = await socketBatch(cache, db, b, id, now, query, report)
+        if (fast) grid = fast
+      }
+    }
+  }
   if (fast) check(fast.length, 'Raum geschlossen oder abgelaufen.', 404)
   const room = grid?.[0] ?? (await one('SELECT * FROM rooms WHERE code=? AND expires>?', code, now))
   check(room, 'Raum geschlossen oder abgelaufen.', 404)
