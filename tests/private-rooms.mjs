@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 if (process.env.SOLAR_PRIVATE_MATCH !== '1') throw Error('Live test requires SOLAR_PRIVATE_MATCH=1')
-const origin = 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site'
+const origin = 'https://solar-rush-game.flashteeo.workers.dev'
 const timings = []
 const seen = new Set()
 async function run(index) {

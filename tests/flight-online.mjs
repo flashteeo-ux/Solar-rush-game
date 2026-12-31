@@ -30,7 +30,7 @@ try {
         .split(' ')
         .at(-1)
   const origin = live
-    ? 'https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site'
+    ? 'https://solar-rush-game.flashteeo.workers.dev'
     : 'http://127.0.0.1:' + port
   browser = await chromium.launch({
     proxy: live && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined,

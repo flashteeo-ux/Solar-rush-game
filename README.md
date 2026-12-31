@@ -1,6 +1,8 @@
 # Solar Rush 10.4 · Horizon
 
-[Vercel und unabhängiger Rennserver](docs/vercel.md)
+[**Jetzt auf Cloudflare spielen**](https://solar-rush-game.flashteeo.workers.dev/) · [Hosting und Updates](docs/cloudflare.md)
+
+Spiel, WebSockets, Club und Ranglisten laufen im selben Cloudflare Worker mit D1. Beim Wechsel von der früheren Website im Apex Club unter **Spielstand als Datei** zuerst exportieren und auf der neuen Seite importieren. Der Import enthält keine Online-Konten, Freundeslisten oder Ranglisten.
 
 [Multiplayer-Messungen 8.0](docs/multiplayer-storm.md) · [Reaktionszeiten und Lasttest 6.1](docs/reaktionszeit.md) · [Online-KI und frühere Messungen](docs/lasttest.md)
 
@@ -64,7 +66,7 @@ Lass ab 10 % los. Je länger du driftest, desto stärker und länger ist dein ko
 
 ## Horizon 10.4 · Spurvorschau und stabilere Online-Rennen
 
-[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Mobile Rennansicht](docs/guide-104.png)
+[Jetzt spielen](https://solar-rush-game.flashteeo.workers.dev/) · [Mobile Rennansicht](docs/guide-104.png)
 
 Unter der Zeit erscheint vor der nächsten Sperre oder dem nächsten Turbofeld die **Spurvorschau**. Das weiße Dreieck zeigt deine Position. Gestreifte Felder markieren Sperren, türkise Pfeile zeigen Turbo und goldene Pfeile zeigen die Energieroute im Sturm- oder Extremrennen. Die Meterzahl gibt die verbleibende Strecke an. Die Anzeige lässt sich auch in der Pause unter **Einstellungen → Spurvorschau** ausschalten. Sie lenkt und bremst nie für dich.
 
@@ -82,7 +84,7 @@ Nach `npm ci` und `npm run build` prüfen `npm test` und `npm run test:touch` un
 
 ## Horizon 10.3 · Dein Hangar
 
-[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Hangar ansehen](docs/hangar-103.png)
+[Jetzt spielen](https://solar-rush-game.flashteeo.workers.dev/) · [Hangar ansehen](docs/hangar-103.png)
 
 Öffne **Hangar → Autos**, tippe auf ein Fahrzeug und wähle **Rennen starten**. Alle zehn Autos sind sofort verfügbar. Auf dem Handy kannst du durch die Liste wischen. Mit der Tastatur wechselst du mit den Pfeiltasten und bestätigst mit Enter. Ziehe am 3D-Modell, um es zu drehen.
 
@@ -94,7 +96,7 @@ Nach `npm ci` und `npm run build` prüfen `npm test` und `npm run test:touch` un
 
 ## Horizon 10.2
 
-[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Alle zehn neuen Autos in Werksfarben](docs/autos-102.png)
+[Jetzt spielen](https://solar-rush-game.flashteeo.workers.dev/) · [Alle zehn neuen Autos in Werksfarben](docs/autos-102.png)
 
 Wähle **Hangar → Werkstatt → 10 neue Autos**. Mit den oberen Pfeilen vergleichst du die Modelle. Mit **Werkslack wählen** übernimmst du die zum Auto passende Lackierung. Alle zehn Karosserien stehen sofort zur Verfügung. Fahrverhalten und Kollisionen richten sich weiterhin nach dem gewählten Chassis. In klassischen Einzelrennen fahren bei der Wahl eines Autos auch vier KI-Rivalen mit neuen Karosserien.
 
@@ -109,7 +111,7 @@ Die Tests mit `npm test`, `node tests/workshop.mjs` und `node tests/airframes.mj
 
 ## Horizon 10.1
 
-[Öffentlich spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Tests und Messwerte](docs/update-101.md)
+[Öffentlich spielen](https://solar-rush-game.flashteeo.workers.dev/) · [Tests und Messwerte](docs/update-101.md)
 
 - **Raketenrennen → Online mit Freunden → Teamkampf · 4 gegen 4** öffnet einen privaten Raum. Teile den Link oder Code und starte das Rennen. Freie Plätze übernehmen KI-Piloten. Die Teams werden beim Start festgelegt. Jeder Zielplatz bringt acht bis einen Punkt, jeder gegnerische Treffer zwei Punkte. Bei gleicher Zeit teilen sich die Piloten den Platz. Die globale Zeitrangliste bleibt getrennt.
 - Im Rennen siehst du dein Team links im Punktestand. Die Farbmarkierungen der Gleiter und das Radar zeigen Gold oder Cyan. **E** feuert auf Gegner, **Q** aktiviert den Schild. Auch Zuschauer sehen die Teamwertung.
@@ -119,7 +121,7 @@ Die Tests mit `npm test`, `node tests/workshop.mjs` und `node tests/airframes.mj
 
 ## Horizon 10.0
 
-[Jetzt spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) · [Messungen und Grenzen](docs/horizon.md)
+[Jetzt spielen](https://solar-rush-game.flashteeo.workers.dev/) · [Messungen und Grenzen](docs/horizon.md)
 
 ![Regen über der Skyline mit acht sichtbaren Gleitern und einer Explosion](docs/horizon.jpg)
 
@@ -225,7 +227,7 @@ Entpacke die [Spiel-ZIP](https://github.com/flashteeo-ux/Solar-rush-game/raw/ref
 | --- | --- |
 | Nur auf diesem Rechner | **Start.cmd** (Windows), **Start.command** (Mac/Linux) oder `node start.mjs` |
 | Mit Freunden im WLAN | `node start.mjs --lan` im Ordner der entpackten ZIP. Alle öffnen dieselbe angezeigte Adresse |
-| Öffentlich im Internet | [Webversion](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/) |
+| Öffentlich im Internet | [Webversion](https://solar-rush-game.flashteeo.workers.dev/) |
 
 **Apex Club → Spielstand als Datei** überträgt deinen Fortschritt zwischen Browsern und Servern. Exportiere vor einem Wechsel eine JSON-Datei. Beim Import legt das Spiel eine lokale Sicherung an. Mit **Vorigen Stand laden** kannst du den Import rückgängig machen. Die Datei enthält keine Zugangscodes.
 
@@ -269,7 +271,7 @@ Nur angemeldete Nutzer können Pilotennamen, Kürzel, veröffentlichte Kurse, Li
 
 ## Raketenrennen mit Freunden
 
-[Im Browser spielen](https://solar-rush-world-series-24.ict-bz-blj-0425.chatgpt.site/)
+[Im Browser spielen](https://solar-rush-game.flashteeo.workers.dev/)
 
 1. Wähle die Strecke und öffne **Raketenrennen → Online mit Freunden → Privater Raum für Freunde**. Alternativ findest du den Spezialmodus unter **Online**.
 2. Teile über **Link kopieren** die Einladung. Der Link öffnet direkt die Einladung mit dem sechsstelligen Code, ohne auf die Rangliste zu warten. Deine Freunde drücken **Beitreten**. Jeder braucht ein eigenes Gerät oder Browserprofil. Wer den Link kennt, kann bis zum Start beitreten.
